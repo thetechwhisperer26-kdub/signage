@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signage Player</title>
+<style>
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #000; cursor: none;
+    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  #stage { position: absolute; inset: 0; }
+
+  .layer {
+    position: absolute; inset: 0; opacity: 0;
+    transition: opacity var(--fade, 1.5s) ease-in-out;
+  }
+  .layer.show { opacity: 1; }
+  .layer iframe { width: 100%; height: 100%; border: 0; background: #000; display: block; }
+  .layer img.full { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+
+  /* Quick slides */
+  .quick {
+    position: absolute; inset: 0; box-sizing: border-box; overflow: hidden;
+    display: flex; align-items: center; gap: 5vw; padding: 10vh 7vw 8vh;
+  }
+  .quick::after {
+    content: ""; position: absolute; right: -12vw; bottom: -28vh;
+    width: 55vw; height: 55vw; border-radius: 50%;
+    background: currentColor; opacity: .07; pointer-events: none;
+  }
+  .quick .biz {
+    position: absolute; top: 5vh; left: 7vw;
+    font-size: 2.6vh; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; opacity: .85;
+  }
+  .quick .text { flex: 1; min-width: 0; position: relative; z-index: 1; }
+  .quick .bar { width: 10vw; height: 1vh; border-radius: 1vh; background: currentColor; opacity: .9; margin-bottom: 4vh; }
+  .quick h1 { font-size: 11vh; line-height: 1.05; font-weight: 800; margin: 0 0 4vh; letter-spacing: -.01em; }
+  .quick p { font-size: 4.6vh; line-height: 1.35; margin: 0; max-width: 72vw; opacity: .92; }
+  .quick .pic {
+    flex: 0 0 36vw; height: 62vh; border-radius: 3vh; position: relative; z-index: 1;
+    background-size: cover; background-position: center;
+  }
+  .layer.show .quick .text { animation: rise 1.4s ease-out both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(3vh); } to { opacity: 1; transform: none; } }
+
+  /* Pairing screen */
+  #pair {
+    position: absolute; inset: 0; display: none; z-index: 10;
+    background: #0F172A; color: #F8FAFC; box-sizing: border-box; padding: 8vh 8vw;
+    flex-direction: column; justify-content: center; align-items: center; text-align: center;
+  }
+  #pair.on { display: flex; }
+  #pair .label { font-size: 3vh; letter-spacing: .18em; text-transform: uppercase; color: #94A3B8; margin-bottom: 3vh; }
+  #pair .code {
+    font-size: 18vh; font-weight: 800; letter-spacing: .12em; line-height: 1;
+    padding: 3vh 5vw; border: .5vh solid #38BDF8; border-radius: 3vh; margin-bottom: 6vh; min-height: 18vh;
+  }
+  #pair ol { font-size: 3.4vh; line-height: 1.7; text-align: left; margin: 0 0 5vh; color: #CBD5E1; }
+  #pair .status { font-size: 2.8vh; color: #38BDF8; }
+
+  /* Info overlay (press I) */
+  #info {
+    position: absolute; left: 3vw; bottom: 3vh; z-index: 20; display: none;
+    background: rgba(0,0,0,.75); color: #fff; font-size: 2.2vh; line-height: 1.6;
+    padding: 2vh 2.5vw; border-radius: 1.5vh;
+  }
+  #info.on { display: block; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<div id="pair">
+  <div class="label">Pair this screen</div>
+  <div class="code" id="pairCode"></div>
+  <ol>
+    <li>Open the Signage Sheet and go to the <b>Screens</b> tab.</li>
+    <li>Find this code and type a screen name next to it.</li>
+    <li>Check the <b>Approved</b> box. This screen starts in a few seconds.</li>
+  </ol>
+  <div class="status" id="pairStatus"></div>
+</div>
+
+<div id="info"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------ settings */
+  // Your data feed address (the Web app URL ending in /exec).
+  var DEFAULT_FEED = 'https://script.google.com/macros/s/AKfycbxSF90tEpJjtjlkYziH8qnguXbwWTlWmJISJi3wWlAy80DX5UCtZ_W1Sx8ZXJJJnaSs/exec';
+
+  var params = new URLSearchParams(location.search);
+  var FEED = params.get('feed') || DEFAULT_FEED;
+  var PREFIX = 'signage:' + FEED.slice(-16) + ':';
+
+  var memory = {};
+  var store = {
+    get: function (k) { try { return localStorage.getItem(PREFIX + k); } catch (e) { return memory[k] || null; } },
+    set: function (k, v) { try { localStorage.setItem(PREFIX + k, v); } catch (e) { memory[k] = v; } },
+    del: function (k) { try { localStorage.removeItem(PREFIX + k); } catch (e) { delete memory[k]; } }
+  };
+
+  var state = {
+    code: params.get('code') || store.get('code'),
+    data: null,
+    index: -1,
+    showing: '',
+    playing: false,
+    current: null,
+    slideTimer: null,
+    checkTimer: null,
+    lastCheckIn: null,
+    online: true,
+    started: Date.now()
+  };
+
+  var stage = document.getElementById('stage');
+  var pair = document.getElementById('pair');
+  var pairCode = document.getElementById('pairCode');
+  var pairStatus = document.getElementById('pairStatus');
+  var info = document.getElementById('info');
+
+  /* ----------------------------------------------------------- data feed */
+  function api(query) {
+    var url = FEED + (FEED.indexOf('?') > -1 ? '&' : '?') + query + '&t=' + Date.now();
+    return fetch(url, { cache: 'no-store', redirect: 'follow' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  function register() {
+    showPair('', 'Getting a pairing code…');
+    api('action=register').then(function (res) {
+      if (!res.ok || !res.code) throw new Error(res.error || 'No code');
+      state.code = res.code;
+      store.set('code', res.code);
+      showPair(res.code, 'Waiting for approval…');
+      scheduleCheck(10);
+    }).catch(function () {
+      showPair('', 'Can’t reach the server. Trying again…');
+      setTimeout(register, 20000);
+    });
+  }
+
+  function checkIn() {
+    api('action=playlist&code=' + encodeURIComponent(state.code) +
+        '&showing=' + encodeURIComponent(state.showing || ''))
+      .then(function (res) {
+        state.online = true;
+        state.lastCheckIn = new Date();
+        if (!res.ok) {
+          if (res.error === 'unknown-code' || res.error === 'missing-code') {
+            store.del('code'); store.del('data');
+            state.code = null; state.data = null;
+            stopPlayback();
+            register();
+            return;
+          }
+          throw new Error(res.error || 'Feed error');
+        }
+        if (!res.approved) {
+          stopPlayback();
+          showPair(state.code, 'Waiting for approval…');
+          scheduleCheck(10);
+          return;
+        }
+        state.data = res;
+        store.set('data', JSON.stringify(res));
+        startPlayback();
+        scheduleCheck(checkMinutes() * 60);
+      })
+      .catch(function () {
+        state.online = false;
+        if (!state.data) {
+          var saved = store.get('data');
+          if (saved) { try { state.data = JSON.parse(saved); } catch (e) { state.data = null; } }
+        }
+        if (state.data && state.data.approved) {
+          startPlayback(); // keep playing the saved playlist
+        } else {
+          showPair(state.code || '', 'Can’t reach the server. Trying again…');
+        }
+        scheduleCheck(60);
+      });
+  }
+
+  function scheduleCheck(seconds) {
+    clearTimeout(state.checkTimer);
+    state.checkTimer = setTimeout(checkIn, seconds * 1000);
+  }
+
+  function setting(name, fallback) {
+    var s = state.data && state.data.settings;
+    return s && s[name] !== undefined && s[name] !== '' ? s[name] : fallback;
+  }
+  function checkMinutes() {
+    var m = Number(setting('Check-in minutes', 5));
+    return m >= 1 && m <= 60 ? m : 5;
+  }
+  function fadeSeconds() {
+    var f = Number(setting('Dissolve seconds', 1.5));
+    return f >= 0.2 && f <= 5 ? f : 1.5;
+  }
+
+  /* ------------------------------------------------------------ playback */
+  function pad(n) { return n < 10 ? '0' + n : String(n); }
+
+  function itemsForNow() {
+    var items = (state.data && state.data.items) || [];
+    var now = new Date();
+    var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    var day = now.getDay();
+    var weekend = day === 0 || day === 6;
+    return items.filter(function (it) {
+      if (it.start && today < it.start) return false;
+      if (it.end && today > it.end) return false;
+      if (it.days === 'Weekdays' && weekend) return false;
+      if (it.days === 'Weekends' && !weekend) return false;
+      return true;
+    });
+  }
+
+  function startPlayback() {
+    hidePair();
+    document.documentElement.style.setProperty('--fade', fadeSeconds() + 's');
+    if (!state.playing) {
+      state.playing = true;
+      next();
+    }
+  }
+
+  function stopPlayback() {
+    state.playing = false;
+    clearTimeout(state.slideTimer);
+    while (stage.firstChild) stage.removeChild(stage.firstChild);
+    state.current = null;
+    state.showing = '';
+  }
+
+  function next() {
+    clearTimeout(state.slideTimer);
+    if (!state.playing) return;
+
+    var list = itemsForNow();
+    var item;
+    if (!list.length) {
+      item = { type: 'Quick slide', name: '(nothing scheduled)', seconds: 30,
+               quick: { headline: setting('Business name', 'Welcome'), message: '', background: 'Dark', picture: '' } };
+    } else {
+      state.index = (state.index + 1) % list.length;
+      item = list[state.index];
+    }
+
+    var layer = buildLayer(item);
+    stage.appendChild(layer);
+
+    var revealed = false;
+    function reveal() {
+      if (revealed || !state.playing) return;
+      revealed = true;
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          layer.classList.add('show');
+          var old = state.current;
+          state.current = layer;
+          state.showing = item.name;
+          if (old) {
+            old.classList.remove('show');
+            setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); },
+                       fadeSeconds() * 1000 + 300);
+          }
+          state.slideTimer = setTimeout(next, Math.max(3, Number(item.seconds) || 15) * 1000);
+        });
+      });
+    }
+    layer.ready.then(reveal);
+    setTimeout(reveal, 8000); // never wait forever for a slow page
+  }
+
+  function buildLayer(item) {
+    var layer = document.createElement('div');
+    layer.className = 'layer';
+
+    if (item.type === 'Presentation') {
+      var frame = document.createElement('iframe');
+      frame.setAttribute('allow', 'autoplay; fullscreen');
+      frame.setAttribute('scrolling', 'no');
+      layer.ready = new Promise(function (resolve) { frame.onload = resolve; });
+      frame.src = item.link;
+      layer.appendChild(frame);
+
+    } else if (item.type === 'Picture') {
+      var img = document.createElement('img');
+      img.className = 'full';
+      img.alt = '';
+      layer.ready = new Promise(function (resolve) { img.onload = resolve; img.onerror = resolve; });
+      img.src = item.link;
+      layer.appendChild(img);
+
+    } else {
+      layer.appendChild(buildQuick(item.quick || {}));
+      var pic = item.quick && item.quick.picture;
+      layer.ready = pic ? new Promise(function (resolve) {
+        var pre = new Image(); pre.onload = resolve; pre.onerror = resolve; pre.src = pic;
+      }) : Promise.resolve();
+    }
+    return layer;
+  }
+
+  function validColor(c, fallback) {
+    c = String(c || '').trim();
+    return c && window.CSS && CSS.supports('color', c) ? c : fallback;
+  }
+
+  function buildQuick(q) {
+    var wrap = document.createElement('div');
+    wrap.className = 'quick';
+
+    var bg, fg;
+    if (q.background === 'Dark') { bg = '#111827'; fg = '#F9FAFB'; }
+    else if (q.background === 'Light') { bg = '#F5F5F0'; fg = '#111827'; }
+    else {
+      bg = validColor(setting('Brand color', '#1F6FEB'), '#1F6FEB');
+      fg = validColor(setting('Text color on brand', '#FFFFFF'), '#FFFFFF');
+    }
+    wrap.style.background = bg;
+    wrap.style.color = fg;
+
+    var biz = document.createElement('div');
+    biz.className = 'biz';
+    biz.textContent = setting('Business name', '');
+    wrap.appendChild(biz);
+
+    var text = document.createElement('div');
+    text.className = 'text';
+    var bar = document.createElement('div'); bar.className = 'bar';
+    var h1 = document.createElement('h1'); h1.textContent = q.headline || '';
+    text.appendChild(bar);
+    text.appendChild(h1);
+    if (q.message) {
+      var p = document.createElement('p'); p.textContent = q.message;
+      text.appendChild(p);
+    }
+    wrap.appendChild(text);
+
+    if (q.picture) {
+      var pic = document.createElement('div');
+      pic.className = 'pic';
+      pic.style.backgroundImage = 'url("' + q.picture.replace(/"/g, '%22') + '")';
+      wrap.appendChild(pic);
+    }
+    return wrap;
+  }
+
+  /* ------------------------------------------------------------- screens */
+  function showPair(code, status) {
+    pairCode.textContent = code || ' ';
+    pairStatus.textContent = status || '';
+    pair.classList.add('on');
+  }
+  function hidePair() { pair.classList.remove('on'); }
+
+  function toggleInfo() {
+    if (info.classList.contains('on')) { info.classList.remove('on'); return; }
+    var lines = [
+      'Screen code: ' + (state.code || 'none'),
+      'Screen name: ' + ((state.data && state.data.screenName) || '—'),
+      'Showing: ' + (state.showing || '—'),
+      'Last check-in: ' + (state.lastCheckIn ? state.lastCheckIn.toLocaleTimeString() : '—'),
+      'Connection: ' + (state.online ? 'online' : 'offline, playing saved copy')
+    ];
+    info.textContent = '';
+    lines.forEach(function (l) { var d = document.createElement('div'); d.textContent = l; info.appendChild(d); });
+    info.classList.add('on');
+    setTimeout(function () { info.classList.remove('on'); }, 15000);
+  }
+
+  function goFullscreen() {
+    var el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) {
+      el.requestFullscreen().catch(function () {});
+    }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'i' || e.key === 'I') toggleInfo();
+    else if (e.key === 'Enter' || e.key === 'f' || e.key === 'F') goFullscreen();
+  });
+  document.addEventListener('click', goFullscreen);
+
+  // Fresh start once a day around 3 a.m. keeps long-running screens healthy.
+  setInterval(function () {
+    var now = new Date();
+    if (now.getHours() === 3 && Date.now() - state.started > 2 * 3600 * 1000) location.reload();
+  }, 60000);
+
+  /* ---------------------------------------------------------------- start */
+  if (state.code) {
+    var saved = store.get('data');
+    if (saved) { try { state.data = JSON.parse(saved); } catch (e) { state.data = null; } }
+    if (state.data && state.data.approved) startPlayback();
+    else showPair(state.code, 'Connecting…');
+    checkIn();
+  } else {
+    register();
+  }
+})();
+</script>
+</body>
+</html>
