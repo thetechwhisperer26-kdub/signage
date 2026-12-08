@@ -1,0 +1,61 @@
+{
+  "about": "Whisper Screens catalog. Each template the client dashboard offers. To add one: put its file in templates/<category>/, a 640x360 picture in templates/thumbs/, and a line here.",
+  "categories": [["clocks", "Clocks"], ["weather", "Weather"], ["menus", "Menus"], ["daily", "Daily"], ["seasonal", "Seasonal"]],
+  "templates": [
+    {"id": "glass", "category": "clocks", "name": "Glass Clock", "path": "clocks/glass.html", "thumb": "thumbs/clock-glass.jpg",
+     "short": "Frosted glass over a live sky that follows the time of day",
+     "description": "The sky behind the glass changes from dawn to day, golden hour, dusk and a starry night. The card rises in and the time comes into focus.",
+     "clock": true, "message": true, "seconds": 15,
+     "options": {"param": "accent", "label": "Accent color", "choices": [
+       {"value": "ffb86b", "label": "Warm", "swatch": "#ffb86b"}, {"value": "7ef0d6", "label": "Mint", "swatch": "#7ef0d6"},
+       {"value": "ff8fab", "label": "Rose", "swatch": "#ff8fab"}, {"value": "e8c26b", "label": "Gold", "swatch": "#e8c26b"}]}},
+    {"id": "flip", "category": "clocks", "name": "Flip Clock", "path": "clocks/flip.html", "thumb": "thumbs/clock-flip.jpg",
+     "short": "Retro split-flap cards that flip each minute",
+     "description": "Cards drop in and spin to the time. A spotlight drifts across the wall with dust floating in the light.",
+     "clock": true, "message": true, "seconds": 15,
+     "options": {"param": "theme", "label": "Color", "choices": [
+       {"value": "charcoal", "label": "Charcoal", "swatch": "#26272b"}, {"value": "cream", "label": "Cream", "swatch": "#f4ede0"},
+       {"value": "midnight", "label": "Midnight", "swatch": "#16244a"}, {"value": "cherry", "label": "Cherry", "swatch": "#5a1220"}]}},
+    {"id": "analog", "category": "clocks", "name": "Classic Analog", "path": "clocks/analog.html", "thumb": "thumbs/clock-analog.jpg",
+     "short": "An elegant clock face with sweeping hands",
+     "description": "Hour marks draw in around the face and the hands sweep to the time. Soft gold lights drift behind it.",
+     "clock": true, "message": true, "seconds": 15,
+     "options": {"param": "theme", "label": "Color", "choices": [
+       {"value": "navy", "label": "Navy", "swatch": "#17264a"}, {"value": "ivory", "label": "Ivory", "swatch": "#fbf7ee"},
+       {"value": "emerald", "label": "Emerald", "swatch": "#124236"}, {"value": "onyx", "label": "Onyx", "swatch": "#26262a"}]}},
+    {"id": "split", "category": "clocks", "name": "Bold Split", "path": "clocks/split.html", "thumb": "thumbs/clock-split.jpg",
+     "short": "Magazine-style time and date in bold color",
+     "description": "The color block sweeps in and the digits roll up like a slot machine. Shapes float inside the block.",
+     "clock": true, "message": true, "seconds": 15,
+     "options": {"param": "theme", "label": "Color", "choices": [
+       {"value": "tomato", "label": "Tomato", "swatch": "#e63946"}, {"value": "cobalt", "label": "Cobalt", "swatch": "#2340d6"},
+       {"value": "mustard", "label": "Mustard", "swatch": "#f2b705"}, {"value": "mint", "label": "Mint", "swatch": "#2ec4a6"},
+       {"value": "ink", "label": "Ink", "swatch": "#141414"}]}},
+    {"id": "neon", "category": "clocks", "name": "Neon Clock", "path": "clocks/neon.html", "thumb": "thumbs/clock-neon.jpg",
+     "short": "Glowing neon signs on a brick wall",
+     "description": "The sign buzzes on and the time lights up one tube at a time. Great for restaurants and bars.",
+     "clock": true, "message": true, "seconds": 15,
+     "options": {"param": "theme", "label": "Neon color", "choices": [
+       {"value": "pink", "label": "Pink", "swatch": "#ff3fa4"}, {"value": "blue", "label": "Blue", "swatch": "#2fa8ff"},
+       {"value": "green", "label": "Green", "swatch": "#39ff88"}, {"value": "orange", "label": "Orange", "swatch": "#ff8a1f"},
+       {"value": "purple", "label": "Purple", "swatch": "#b04dff"}]}},
+    {"id": "arc", "category": "clocks", "name": "Day Arc", "path": "clocks/arc.html", "thumb": "thumbs/clock-arc.jpg",
+     "short": "The sun travels from sunrise to sunset",
+     "description": "A calm, minimal screen. The sun follows its real path across the day; at night the moon and stars take over.",
+     "clock": true, "message": true, "seconds": 15,
+     "options": {"param": "accent", "label": "Sun color", "choices": [
+       {"value": "e8833a", "label": "Orange", "swatch": "#e8833a"}, {"value": "d4a72c", "label": "Gold", "swatch": "#d4a72c"},
+       {"value": "e86a5c", "label": "Coral", "swatch": "#e86a5c"}]}},
+    {"id": "forecast", "category": "weather", "name": "Weather Forecast", "path": "weather/forecast.html", "thumb": "thumbs/weather-forecast.jpg",
+     "short": "A live sky that matches the weather outside",
+     "description": "Sunny, rain, storm, snow or night: the sky matches the real weather in Newnan. The temperature counts up and the 5-day cards fly in.",
+     "clock": false, "message": false, "seconds": 20},
+    {"id": "sky", "category": "weather", "name": "Animated Sky", "short": "Full-screen moving weather scene", "soon": true},
+    {"id": "week", "category": "weather", "name": "Week Ahead", "short": "Seven days at a glance", "soon": true},
+    {"id": "videomenu", "category": "menus", "name": "Video Menu Board", "short": "Your menu over moving food video", "soon": true},
+    {"id": "servicemenu", "category": "menus", "name": "Service Menu", "short": "Prices for shops and services", "soon": true},
+    {"id": "joke", "category": "daily", "name": "Joke of the Day", "short": "A new family-friendly joke every day", "soon": true},
+    {"id": "word", "category": "daily", "name": "Word of the Day", "short": "A new word and its meaning daily", "soon": true},
+    {"id": "christmas", "category": "seasonal", "name": "Merry Christmas", "short": "Plays December 1 to 25 on its own", "soon": true}
+  ]
+}
