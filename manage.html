@@ -375,7 +375,7 @@
     if (s.takeover) meta.appendChild(el('span', 'badge take', 'TAKEOVER'));
     if (s.screens && s.screens.length) meta.appendChild(el('span', 'badge', 'Only: ' + s.screens.join(', ')));
     meta.appendChild(el('span', 'badge', s.type === 'Quick slide' ? 'Quick slide' : s.type));
-    meta.appendChild(document.createTextNode(scheduleText(s)));
+    meta.appendChild(document.createTextNode(scheduleText(s) + ' · ' + (s.transition || 'Fade')));
     info.appendChild(meta);
     row.appendChild(info);
 
