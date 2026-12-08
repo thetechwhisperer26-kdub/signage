@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper Screens</title>
+<!-- Client dashboard, version 8: template catalog, screens per slide, transitions, play until done -->
+<link rel="icon" href="brand/whisper-icon.png">
+<style>
+  :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
+          --text:#1A1D21; --muted:#6B7280; --good:#16A34A; --bad:#DC2626; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; font-size:15px; }
+  header { background:var(--brand); color:var(--brandText); padding:20px 18px 18px; }
+  header .wrap, main { max-width:780px; margin:0 auto; }
+  header h1 { margin:0; font-size:22px; font-weight:800; }
+  header .sub { font-size:13px; opacity:.9; margin-top:3px; }
+  main { padding:6px 16px 70px; }
+  h2 { font-size:17px; margin:24px 0 6px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .note { color:var(--muted); font-size:13px; margin:0 0 12px; }
+  .screens { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
+  .scr { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .scr .top { display:flex; align-items:center; gap:8px; font-weight:700; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--good); flex:none; }
+  .scr.off .dot { background:var(--bad); }
+  .scr .st { margin-left:auto; font-size:11px; font-weight:700; color:var(--good); }
+  .scr.off .st { color:var(--bad); }
+  .scr .ln { color:var(--muted); font-size:13px; margin-top:4px; }
+  .scr .btn { margin-top:10px; padding:6px 12px; font-size:13px; }
+  .slide { background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:10px; overflow:hidden; }
+  .slide.paused .info { opacity:.55; }
+  .srow { display:flex; align-items:center; gap:12px; padding:12px 14px; }
+  .info { flex:1; min-width:0; }
+  .title { font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .meta { color:var(--muted); font-size:12.5px; margin-top:3px; }
+  .badge { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:#EEF2FF; color:#3730A3; margin-right:6px; }
+  .badge.take { background:#FEE2E2; color:#991B1B; }
+  .tools { display:flex; gap:6px; flex:none; }
+  .icon { border:1px solid var(--line); background:#fff; border-radius:8px; min-width:34px; height:34px; cursor:pointer; font-size:14px; color:var(--text); padding:0 10px; }
+  .icon:disabled { opacity:.35; cursor:default; }
+  .btn { border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 16px; cursor:pointer; font-size:14px; color:var(--text); }
+  .btn.primary { background:var(--brand); color:var(--brandText); border-color:transparent; font-weight:600; }
+  .btn.danger { color:var(--bad); margin-left:auto; }
+  .btn:disabled { opacity:.6; cursor:default; }
+  .btn.small { padding:5px 12px; font-size:13px; margin-top:8px; }
+  .switch { position:relative; width:46px; height:26px; flex:none; }
+  .switch input { opacity:0; width:0; height:0; }
+  .switch span { position:absolute; inset:0; background:#CBD5E1; border-radius:999px; transition:.2s; cursor:pointer; }
+  .switch span:before { content:""; position:absolute; width:20px; height:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; }
+  .switch input:checked + span { background:var(--good); }
+  .switch input:checked + span:before { transform:translateX(20px); }
+  .editor { border-top:1px solid var(--line); padding:4px 14px 14px; background:#FAFBFC; }
+  label { display:block; font-size:12.5px; font-weight:600; color:var(--muted); margin:12px 0 4px; }
+  input[type=text], input[type=url], input[type=number], input[type=date], input[type=time], select, textarea {
+    width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--text); }
+  textarea { min-height:64px; resize:vertical; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .group { margin-top:16px; padding-top:4px; border-top:1px dashed var(--line); }
+  .group-title { font-weight:700; font-size:13px; margin-top:10px; }
+  .check { display:flex; gap:10px; align-items:flex-start; margin-top:14px; font-size:14px; }
+  .check input { margin-top:3px; width:18px; height:18px; }
+  .check small { display:block; color:var(--muted); font-size:12.5px; }
+  .actions { display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+  .locked { color:var(--muted); font-size:13px; margin-top:12px; }
+  .preview { container-type:inline-size; aspect-ratio:16/9; border-radius:10px; overflow:hidden; position:relative;
+             margin-top:12px; display:flex; align-items:center; gap:5cqw; padding:5.6cqw 7cqw 4.5cqw; }
+  .preview::after { content:""; position:absolute; right:-12cqw; bottom:-15.7cqw; width:55cqw; height:55cqw; border-radius:50%; background:currentColor; opacity:.07; }
+  .preview .biz { position:absolute; top:2.8cqw; left:7cqw; font-size:1.5cqw; font-weight:600; letter-spacing:.14em; text-transform:uppercase; opacity:.85; }
+  .preview .txt { flex:1; min-width:0; position:relative; z-index:1; }
+  .preview .bar { width:10cqw; height:.56cqw; border-radius:1cqw; background:currentColor; opacity:.9; margin-bottom:2.2cqw; }
+  .preview h3 { font-size:6.2cqw; line-height:1.05; margin:0 0 2.2cqw; font-weight:800; }
+  .preview p { font-size:2.6cqw; line-height:1.35; margin:0; opacity:.92; }
+  .preview .pic { flex:0 0 36cqw; height:35cqw; border-radius:1.7cqw; background-size:cover; background-position:center; position:relative; z-index:1; }
+  .empty { color:var(--muted); font-size:14px; padding:6px 0; }
+  .hdr { display:flex; align-items:center; gap:16px; }
+  .hdr .mid { flex:1; min-width:0; text-align:center; }
+  .logo-l, .logo-r { flex:0 0 auto; width:170px; display:flex; align-items:center; }
+  .logo-r { justify-content:flex-end; }
+  .hdr img { max-height:56px; max-width:170px; display:none; }
+  #wsText { font-weight:800; font-size:13px; letter-spacing:.06em; text-transform:uppercase; opacity:.9; display:none; }
+  @media (max-width:640px) {
+    .logo-l, .logo-r { width:auto; }
+    .hdr img { max-height:34px; max-width:90px; }
+    .hdr h1 { font-size:19px; }
+    #wsText { font-size:10px; max-width:70px; }
+  }
+  header .who { font-size:13px; margin-top:8px; opacity:.95; }
+  header .who button { background:transparent; border:1px solid rgba(255,255,255,.6); color:inherit; border-radius:6px; padding:2px 10px; margin-left:8px; cursor:pointer; font-size:12px; }
+  .login { max-width:420px; margin:28px auto; padding:0 16px; }
+  .lcard { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px 16px; }
+  .lh { margin:0 0 6px; }
+  input[type=email] { width:100%; padding:10px 11px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  #code { font-size:22px; letter-spacing:.3em; text-align:center; }
+  .fine { color:var(--muted); font-size:12px; margin:16px 0 0; }
+  #toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 16px;
+           border-radius:10px; font-size:14px; display:none; z-index:9; max-width:92vw; text-align:center; }
+  @media (max-width:520px) { .two { grid-template-columns:1fr; } .srow { flex-wrap:wrap; } .tools { width:100%; justify-content:flex-end; } }
+  /* ---- version 8: catalog, screens, transitions ---- */
+  .hbtns { display:flex; gap:8px; flex-wrap:wrap; }
+  .btn.outline { background:#fff; color:var(--brand); border:2px solid var(--brand); font-weight:700; }
+  .thumb { width:96px; height:54px; border-radius:6px; object-fit:cover; flex:none; background:#E5E7EB; }
+  .picks { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:6px; }
+  .picks label { display:flex; align-items:center; gap:6px; margin:0; font-size:14px; font-weight:500; color:var(--text); }
+  .picks input { width:17px; height:17px; }
+  #catalog main, #catalog { max-width:1120px; margin:0 auto; }
+  #catalog { padding:6px 16px 70px; }
+  .back { background:none; border:none; color:var(--brand); font:inherit; font-weight:700; padding:12px 0; cursor:pointer; font-size:15px; }
+  .cat-title { font-size:28px; margin:2px 0 4px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 20px; }
+  .tab { border:1px solid #D5D9DE; background:#fff; border-radius:999px; padding:9px 16px; font:inherit; font-weight:700; cursor:pointer; color:var(--text); min-height:40px; }
+  .tab.on { background:#1A1D21; color:#fff; border-color:#1A1D21; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:18px; }
+  .tcard { text-align:left; background:#fff; border:1px solid var(--line); border-radius:14px; padding:0; overflow:hidden; cursor:pointer; font:inherit; color:var(--text);
+           box-shadow:0 6px 18px rgba(20,30,50,.06); transition:transform .15s, box-shadow .15s; }
+  .tcard:hover { transform:translateY(-2px); box-shadow:0 12px 26px rgba(20,30,50,.12); }
+  .tcard .im { position:relative; aspect-ratio:16/9; background:#E5E7EB; }
+  .tcard img { width:100%; height:100%; object-fit:cover; display:block; }
+  .tcard .tag { position:absolute; left:10px; top:10px; background:rgba(0,0,0,.6); color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:6px; letter-spacing:.05em; }
+  .tcard .bd { padding:12px 14px 14px; }
+  .tcard .nm { font-weight:800; font-size:16px; }
+  .tcard .sh { color:var(--muted); font-size:13.5px; margin-top:3px; }
+  .tcard.soon { cursor:default; border-style:dashed; box-shadow:none; }
+  .tcard.soon:hover { transform:none; }
+  .tcard.soon .im { display:flex; align-items:center; justify-content:center; color:var(--muted); font-weight:700; }
+  .tcard.soon .nm { color:var(--muted); }
+  .detail { display:flex; gap:26px; flex-wrap:wrap; margin-top:6px; }
+  .detail .left { flex:999 1 520px; min-width:0; }
+  .detail .right { flex:1 1 320px; min-width:0; background:#fff; border:1px solid var(--line); border-radius:14px; padding:6px 18px 18px; }
+  .pv16 { position:relative; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#000; box-shadow:0 16px 40px rgba(20,30,50,.18); }
+  .pv16 iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .pv16 .lbl { position:absolute; left:12px; top:12px; background:rgba(0,0,0,.6); color:#fff; font-size:12px; font-weight:700; padding:4px 9px; border-radius:6px; pointer-events:none; }
+  .swatches { display:flex; gap:8px; flex-wrap:wrap; }
+  .sw { display:flex; align-items:center; gap:8px; border:2px solid #D5D9DE; background:#fff; border-radius:10px; padding:7px 12px; font:inherit; font-size:14px; font-weight:700; cursor:pointer; min-height:42px; color:var(--text); }
+  .sw.on { border-color:var(--brand); }
+  .sw i { width:18px; height:18px; border-radius:50%; border:1px solid rgba(0,0,0,.15); display:inline-block; }
+  .seg { display:flex; gap:8px; }
+  .seg button { flex:1; border:2px solid var(--brand); background:#fff; color:var(--brand); border-radius:10px; padding:10px; font:inherit; font-weight:700; cursor:pointer; min-height:44px; }
+  .seg button.on { background:var(--brand); color:var(--brandText); }
+  .two > div { min-width:0; }
+  .two input { min-width:0; }
+  .btn.big { width:100%; padding:14px; font-size:16px; font-weight:800; margin-top:18px; background:var(--good); color:#fff; border-color:transparent; }
+</style>
+</head>
+<body>
+<header><div class="wrap hdr"><div class="logo-l"><img id="wsLogo" alt="Whisper Screens"><span id="wsText">Whisper Screens</span></div><div class="mid"><h1 id="biz">Your screens</h1><div class="sub" id="sub">Loading&hellip;</div><div class="who" id="who"></div></div><div class="logo-r"><img id="clLogo" alt=""></div></div></header>
+<section id="login" class="login" style="display:none">
+  <div class="lcard">
+    <h2 class="lh">Sign in</h2>
+    <div id="step1">
+      <p class="note">Enter your email and we will send you a 6-digit code.</p>
+      <label for="email">Email</label><input type="email" id="email" autocomplete="email" placeholder="you@example.com">
+      <div class="actions"><button class="btn primary" id="sendCode">Send me a code</button></div>
+    </div>
+    <div id="step2" style="display:none">
+      <p class="note" id="sentTo"></p>
+      <label for="code">6-digit code</label><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+      <div class="actions"><button class="btn primary" id="verify">Sign in</button><button class="btn" id="back">Use a different email</button></div>
+    </div>
+    <p class="fine">Only email addresses set up by Whisper Screens can sign in. You stay signed in on this device for 30 days.</p>
+  </div>
+</section>
+<main id="app" style="display:none">
+  <h2>Your screens</h2>
+  <div class="screens" id="screens"><div class="empty">Loading&hellip;</div></div>
+
+  <h2>What's playing <span class="hbtns"><button class="btn outline" id="catBtn">+ Add from catalog</button><button class="btn primary" id="addBtn">+ New quick slide</button></span></h2>
+  <p class="note" id="playNote">Slides play in this order. Switch one off to skip it.</p>
+  <div id="newBox"></div>
+  <div id="slides"></div>
+</main>
+<section id="catalog" style="display:none"></section>
+<div id="toast"></div>
+<script>
+  // The link names the client (?c=kims-tacos). Their Sheet's address comes from clients/<name>/config.json.
+  var params = new URLSearchParams(location.search);
+  var CLIENT = (params.get('c') || '').toLowerCase();
+  var LINK_OK = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(CLIENT) && CLIENT.length <= 60;
+  var FEED = '';
+  var TOKEN_KEY = 'ws-token-' + CLIENT;
+  var TOKEN = '';
+  try { TOKEN = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
+  var data = null;
+  var openKey = null;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.style.display = 'block';
+    clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 4000);
+  }
+
+  // Sends one request to the client's Google Sheet and returns its answer.
+  function api(name, args) {
+    return fetch(FEED, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ api: name, args: args || [] })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Could not reach the server. Please try again.');
+      return r.json();
+    }).then(function (res) {
+      if (!res.ok) throw new Error(res.error || 'Something went wrong. Please try again.');
+      return res.result;
+    }, function (e) {
+      throw new Error(e && e.message && e.message.indexOf('server') !== -1 ? e.message : 'Could not reach the server. Check your internet connection and try again.');
+    });
+  }
+
+  function call(fn, args, ok) {
+    api(fn, [TOKEN].concat(args || [])).then(ok || function () {}, function (e) {
+      var msg = (e && e.message) || '';
+      if (msg.indexOf('SIGNIN') !== -1) { showLogin(); return; }
+      toast(msg || 'Something went wrong. Please try again.'); load();
+    });
+  }
+
+  // Calls that work before sign-in (only the link is checked).
+  function callPublic(fn, args, ok, fail) {
+    api(fn, (args || []).slice()).then(ok || function () {}, function (e) {
+      (fail || function (m) { toast(m); })((e && e.message) || 'Something went wrong. Please try again.');
+    });
+  }
+
+  function saveToken(t) { TOKEN = t || ''; try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+
+  function brandColors(info) {
+    document.documentElement.style.setProperty('--brand', info.brand);
+    document.documentElement.style.setProperty('--brandText', info.brandText);
+    document.getElementById('biz').textContent = info.business || 'Your screens';
+    setLogos(info.logos || {});
+  }
+
+  // Show a logo only if its link loads; otherwise fall back to text (left) or nothing (right).
+  function setLogos(logos) {
+    var ws = document.getElementById('wsLogo'), wsText = document.getElementById('wsText'), cl = document.getElementById('clLogo');
+    if (logos.whisper && ws.getAttribute('src') !== logos.whisper) {
+      ws.onload = function () { ws.style.display = 'block'; wsText.style.display = 'none'; };
+      ws.onerror = function () { ws.style.display = 'none'; wsText.style.display = 'inline'; };
+      ws.src = logos.whisper;
+    } else if (!logos.whisper) { ws.style.display = 'none'; wsText.style.display = 'inline'; }
+    if (logos.client && cl.getAttribute('src') !== logos.client) {
+      cl.alt = (data && data.business) || document.getElementById('biz').textContent;
+      cl.onload = function () { cl.style.display = 'block'; };
+      cl.onerror = function () { cl.style.display = 'none'; };
+      cl.src = logos.client;
+    } else if (!logos.client) { cl.style.display = 'none'; cl.removeAttribute('src'); }
+  }
+
+  function showLogin() {
+    saveToken('');
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('login').style.display = '';
+    document.getElementById('who').textContent = '';
+    document.getElementById('sub').textContent = 'Please sign in to manage your screens.';
+    callPublic('loginInfo', [], brandColors, function (m) {
+      document.getElementById('login').style.display = 'none';
+      document.getElementById('sub').textContent = m;
+    });
+  }
+
+  function load() {
+    if (!TOKEN) { showLogin(); return; }
+    call('clientData', [], function (d) {
+      data = d;
+      document.getElementById('login').style.display = 'none';
+      document.getElementById('app').style.display = '';
+      render();
+    });
+  }
+
+  function prettyTime(hhmm) {
+    if (!hhmm) return '';
+    var p = hhmm.split(':'); var h = Number(p[0]); var ap = h >= 12 ? 'PM' : 'AM';
+    return (h % 12 || 12) + ':' + p[1] + ' ' + ap;
+  }
+  function prettyDate(ymd) {
+    if (!ymd) return '';
+    var p = ymd.split('-');
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).toLocaleDateString([], { month: 'short', day: 'numeric' });
+  }
+  function ago(m) {
+    if (m === null || m === undefined) return 'never';
+    if (m < 1) return 'just now';
+    if (m < 60) return m + ' min ago';
+    var h = Math.floor(m / 60);
+    return h < 48 ? h + ' hr ago' : Math.floor(h / 24) + ' days ago';
+  }
+
+  function scheduleText(s) {
+    var parts = [s.days || 'Every day'];
+    if (s.from || s.to) parts.push((prettyTime(s.from) || 'start of day') + ' to ' + (prettyTime(s.to) || 'end of day'));
+    else parts.push('all day');
+    if (s.start && s.end) parts.push(prettyDate(s.start) + ' to ' + prettyDate(s.end));
+    else if (s.start) parts.push('starting ' + prettyDate(s.start));
+    else if (s.end) parts.push('until ' + prettyDate(s.end));
+    return parts.join(' · ');
+  }
+
+  function render() {
+    var root = document.documentElement.style;
+    root.setProperty('--brand', data.brand);
+    root.setProperty('--brandText', data.brandText);
+    document.getElementById('biz').textContent = data.business || 'Your screens';
+    setLogos(data.logos || {});
+    document.getElementById('sub').textContent = 'Changes show on your screens within about ' + data.checkMinutes + ' minutes.';
+    var who = document.getElementById('who');
+    who.textContent = 'Signed in as ' + data.signedInAs;
+    var out = el('button', null, 'Sign out');
+    out.onclick = function () { callPublic('signOut', [TOKEN], function () { showLogin(); toast('Signed out.'); }); };
+    who.appendChild(out);
+    renderScreens();
+    renderSlides();
+  }
+
+  function renderScreens() {
+    var box = document.getElementById('screens');
+    box.textContent = '';
+    if (!data.screens.length) { box.appendChild(el('div', 'empty', 'No screens are connected yet.')); return; }
+    data.screens.forEach(function (s) {
+      var c = el('div', 'scr' + (s.online ? '' : ' off'));
+      var top = el('div', 'top');
+      top.appendChild(el('span', 'dot'));
+      top.appendChild(el('span', null, s.name));
+      top.appendChild(el('span', 'st', s.online ? 'ON' : 'OFFLINE'));
+      c.appendChild(top);
+      c.appendChild(el('div', 'ln', 'Showing: ' + (s.showing || '—')));
+      c.appendChild(el('div', 'ln', 'Checked in ' + ago(s.minutes)));
+      var b = el('button', 'btn', 'Restart screen');
+      b.onclick = function () {
+        b.disabled = true; b.textContent = 'Restarting…';
+        call('clientReload', [s.code], function () { b.textContent = 'Restart requested ✓'; toast('The screen will restart at its next check-in.'); });
+      };
+      c.appendChild(b);
+      box.appendChild(c);
+    });
+  }
+
+  function renderSlides() {
+    var box = document.getElementById('slides');
+    box.textContent = '';
+    if (!data.slides.length) box.appendChild(el('div', 'empty', 'No slides yet. Tap "New quick slide" to make one.'));
+    var takeoverActive = data.slides.some(function (s) { return s.on && s.takeover; });
+    document.getElementById('playNote').textContent = takeoverActive
+      ? 'A takeover slide is on: while it is scheduled, only takeover slides play.'
+      : 'Slides play in this order. Switch one off to skip it.';
+    data.slides.forEach(function (s, i) { box.appendChild(slideCard(s, i)); });
+  }
+
+  function slideCard(s, i) {
+    var card = el('div', 'slide' + (s.on ? '' : ' paused'));
+    var row = el('div', 'srow');
+
+    var sw = el('label', 'switch');
+    var cb = el('input'); cb.type = 'checkbox'; cb.checked = s.on;
+    cb.setAttribute('aria-label', 'Play this slide');
+    cb.onchange = function () {
+      var copy = JSON.parse(JSON.stringify(s)); copy.on = cb.checked;
+      call('saveSlide', [copy], function () { toast(cb.checked ? 'Slide switched on.' : 'Slide switched off.'); load(); });
+    };
+    sw.appendChild(cb); sw.appendChild(el('span'));
+    row.appendChild(sw);
+
+    var tpl = s.catalog ? templateForLink(s.link) : null;
+    if (tpl && tpl.thumb) { var th = el('img', 'thumb'); th.alt = ''; th.src = tplUrl(tpl.thumb); row.appendChild(th); }
+
+    var info = el('div', 'info');
+    info.appendChild(el('div', 'title', (s.quick && s.quick.headline) || s.name));
+    var meta = el('div', 'meta');
+    if (s.takeover) meta.appendChild(el('span', 'badge take', 'TAKEOVER'));
+    if (s.screens && s.screens.length) meta.appendChild(el('span', 'badge', 'Only: ' + s.screens.join(', ')));
+    meta.appendChild(el('span', 'badge', s.type === 'Quick slide' ? 'Quick slide' : s.type));
+    meta.appendChild(document.createTextNode(scheduleText(s)));
+    info.appendChild(meta);
+    row.appendChild(info);
+
+    var tools = el('div', 'tools');
+    var up = el('button', 'icon', '↑'); up.title = 'Move up'; up.disabled = i === 0;
+    up.onclick = function () { call('moveSlide', [s, -1], load); };
+    var down = el('button', 'icon', '↓'); down.title = 'Move down'; down.disabled = i === data.slides.length - 1;
+    down.onclick = function () { call('moveSlide', [s, 1], load); };
+    var edit = el('button', 'icon', openKey === s.name ? 'Close' : 'Edit');
+    edit.onclick = function () { openKey = openKey === s.name ? null : s.name; renderSlides(); };
+    tools.appendChild(up); tools.appendChild(down); tools.appendChild(edit);
+    row.appendChild(tools);
+    card.appendChild(row);
+
+    if (openKey === s.name) card.appendChild(editor(s, false));
+    return card;
+  }
+
+  function field(parent, labelText, input) {
+    parent.appendChild(el('label', null, labelText));
+    parent.appendChild(input);
+    return input;
+  }
+  function input(type, value, placeholder) {
+    var x = el(type === 'textarea' ? 'textarea' : 'input');
+    if (type !== 'textarea') x.type = type;
+    x.value = value || '';
+    if (placeholder) x.placeholder = placeholder;
+    return x;
+  }
+  function select(options, value) {
+    var x = el('select');
+    options.forEach(function (o) { var op = el('option', null, o); op.value = o; x.appendChild(op); });
+    x.value = value || options[0];
+    return x;
+  }
+
+  function editor(s, isNew) {
+    var box = el('div', 'editor');
+    var isQuick = isNew || s.type === 'Quick slide';
+    var q = (s.quick || {});
+    var f = {};
+
+    if (isQuick) {
+      f.headline = field(box, 'Headline (big text)', input('text', q.headline, 'Oil change special'));
+      f.headline.maxLength = 80;
+      f.message = field(box, 'Message (one or two sentences)', input('textarea', q.message, 'Just $39.99 this week. Ask the front desk.'));
+      f.message.maxLength = 300;
+      var two = el('div', 'two');
+      var c1 = el('div'), c2 = el('div');
+      f.background = field(c1, 'Background', select(['Brand color', 'Dark', 'Light'], q.background));
+      f.picture = field(c2, 'Picture link (optional)', input('url', q.picture, 'https://...'));
+      two.appendChild(c1); two.appendChild(c2); box.appendChild(two);
+      var pv = el('div', 'preview');
+      box.appendChild(pv);
+      var update = function () { drawPreview(pv, f.headline.value, f.message.value, f.background.value, f.picture.value); };
+      [f.headline, f.message, f.background, f.picture].forEach(function (x) { x.oninput = update; x.onchange = update; });
+      update();
+    } else {
+      box.appendChild(el('div', 'locked', s.catalog
+        ? 'This presentation came from the catalog. To change its look, delete it and add it again with new choices.'
+        : 'This ' + s.type.toLowerCase() + ' was built for you by Whisper Screens. You can switch it on or off and change when it plays.'));
+    }
+
+    var g = whenGroup(s, f, { canFinish: s.type === 'Presentation' });
+    box.appendChild(g);
+
+    var actions = el('div', 'actions');
+    var save = el('button', 'btn primary', isNew ? 'Add slide' : 'Save');
+    var cancel = el('button', 'btn', 'Cancel');
+    actions.appendChild(save); actions.appendChild(cancel);
+    if (!isNew && (isQuick || s.catalog)) {
+      var del = el('button', 'btn danger', 'Delete');
+      del.onclick = function () {
+        if (!del._armed) { del._armed = true; del.textContent = 'Tap again to delete'; return; }
+        del.disabled = true;
+        call('deleteSlide', [s], function () { openKey = null; toast('Slide deleted.'); load(); });
+      };
+      actions.appendChild(del);
+    }
+    box.appendChild(actions);
+
+    cancel.onclick = function () {
+      openKey = null;
+      document.getElementById('newBox').textContent = '';
+      renderSlides();
+    };
+    save.onclick = function () {
+      if (isQuick && !f.headline.value.trim()) { toast('Please type a headline.'); f.headline.focus(); return; }
+      if (isQuick && f.picture.value.trim() && !/^https:\/\//i.test(f.picture.value.trim())) {
+        toast('Picture links must start with https://'); f.picture.focus(); return;
+      }
+      var out = isNew ? { on: true } : JSON.parse(JSON.stringify(s));
+      if (!readWhen(f, out)) return;
+      if (isQuick) out.quick = { headline: f.headline.value, message: f.message.value, background: f.background.value, picture: f.picture.value.trim() };
+      save.disabled = true; save.textContent = 'Saving…';
+      call(isNew ? 'addQuickSlide' : 'saveSlide', [out], function () {
+        openKey = null;
+        document.getElementById('newBox').textContent = '';
+        toast(isNew ? 'Slide added. It will appear on your screens shortly.' : 'Saved. Your screens will update shortly.');
+        load();
+      });
+    };
+    return box;
+  }
+
+  // "When it plays" section, shared by the slide editor and the catalog.
+  function whenGroup(s, f, opts) {
+    opts = opts || {};
+    var g = el('div', 'group');
+    g.appendChild(el('div', 'group-title', 'When it plays'));
+    var t1 = el('div', 'two'), a = el('div'), b = el('div');
+    f.days = field(a, 'Days', select(['Every day', 'Weekdays', 'Weekends'], s.days));
+    f.seconds = field(b, 'Seconds on screen', input('number', s.seconds === 'done' ? 15 : (s.seconds || 15)));
+    f.seconds.min = 3; f.seconds.max = 600;
+    t1.appendChild(a); t1.appendChild(b); g.appendChild(t1);
+    if (opts.canFinish) {
+      var fin = el('label', 'check');
+      f.finish = el('input'); f.finish.type = 'checkbox'; f.finish.checked = s.seconds === 'done';
+      var ft = el('span', null, 'Play until it finishes');
+      ft.appendChild(el('small', null, 'For videos and multi-slide presentations. Clocks and weather keep playing, so use seconds for those.'));
+      fin.appendChild(f.finish); fin.appendChild(ft); g.appendChild(fin);
+      var syncFin = function () { f.seconds.disabled = f.finish.checked; };
+      f.finish.onchange = syncFin; syncFin();
+    }
+    // "All day" switch: checked = no time window, so the time boxes are hidden and cleared.
+    var allDay = el('label', 'check');
+    f.allDay = el('input'); f.allDay.type = 'checkbox'; f.allDay.checked = !s.from && !s.to;
+    var adText = el('span', null, 'All day');
+    adText.appendChild(el('small', null, 'Uncheck to show it only during certain hours, like a lunch special.'));
+    allDay.appendChild(f.allDay); allDay.appendChild(adText);
+    g.appendChild(allDay);
+    var t2 = el('div', 'two'), c = el('div'), d = el('div');
+    f.from = field(c, 'From time', input('time', s.from));
+    f.to = field(d, 'To time', input('time', s.to));
+    t2.appendChild(c); t2.appendChild(d); g.appendChild(t2);
+    var syncTimes = function () { t2.style.display = f.allDay.checked ? 'none' : ''; if (f.allDay.checked) { f.from.value = ''; f.to.value = ''; } };
+    f.allDay.onchange = syncTimes; syncTimes();
+    var t3 = el('div', 'two'), e = el('div'), h = el('div');
+    f.start = field(e, 'Start date (optional)', input('date', s.start));
+    f.end = field(h, 'End date (optional)', input('date', s.end));
+    t3.appendChild(e); t3.appendChild(h); g.appendChild(t3);
+    var clearDates = el('button', 'btn small', 'Clear dates');
+    clearDates.type = 'button';
+    clearDates.onclick = function () { f.start.value = ''; f.end.value = ''; };
+    g.appendChild(clearDates);
+
+    // Which screens (only shown when there is more than one).
+    var names = (data.screens || []).map(function (x) { return x.name; });
+    f.screenBoxes = [];
+    if (names.length > 1) {
+      g.appendChild(el('label', null, 'Play on'));
+      var picks = el('div', 'picks');
+      var chosen = (s.screens || []).map(function (x) { return x.toLowerCase(); });
+      var allL = el('label'); f.allScreens = el('input'); f.allScreens.type = 'checkbox'; f.allScreens.checked = !chosen.length;
+      allL.appendChild(f.allScreens); allL.appendChild(document.createTextNode('All screens')); picks.appendChild(allL);
+      names.forEach(function (n) {
+        var l = el('label'); var cbx = el('input'); cbx.type = 'checkbox'; cbx.value = n;
+        cbx.checked = chosen.indexOf(n.toLowerCase()) !== -1;
+        cbx.onchange = function () { if (cbx.checked) f.allScreens.checked = false; else if (!f.screenBoxes.some(function (x) { return x.checked; })) f.allScreens.checked = true; };
+        l.appendChild(cbx); l.appendChild(document.createTextNode(n)); picks.appendChild(l); f.screenBoxes.push(cbx);
+      });
+      f.allScreens.onchange = function () { if (f.allScreens.checked) f.screenBoxes.forEach(function (x) { x.checked = false; }); else if (!f.screenBoxes.some(function (x) { return x.checked; })) f.allScreens.checked = true; };
+      g.appendChild(picks);
+    }
+    f.transition = field(g, 'How it comes on screen', select(['Fade', 'Slide from left', 'Slide from right', 'None'], s.transition || 'Fade'));
+
+    var chk = el('label', 'check');
+    f.takeover = el('input'); f.takeover.type = 'checkbox'; f.takeover.checked = !!s.takeover;
+    var txt = el('span', null, 'Take over the screen');
+    txt.appendChild(el('small', null, 'While this slide is scheduled, it is the only thing that plays. Use it for urgent news, like "Closed today."'));
+    chk.appendChild(f.takeover); chk.appendChild(txt);
+    g.appendChild(chk);
+    return g;
+  }
+
+  // Copies the "When it plays" answers into out. Returns false (and explains) if something is missing.
+  function readWhen(f, out) {
+    out.days = f.days.value;
+    out.seconds = f.finish && f.finish.checked ? 'done' : (Number(f.seconds.value) || 15);
+    out.from = f.allDay.checked ? '' : f.from.value;
+    out.to = f.allDay.checked ? '' : f.to.value;
+    if (!f.allDay.checked && !out.from && !out.to) { toast('Pick a From time and To time, or check All day.'); f.from.focus(); return false; }
+    out.start = f.start.value; out.end = f.end.value;
+    out.takeover = f.takeover.checked;
+    out.transition = f.transition.value;
+    out.screens = f.screenBoxes && f.screenBoxes.length && !f.allScreens.checked
+      ? f.screenBoxes.filter(function (x) { return x.checked; }).map(function (x) { return x.value; }) : [];
+    return true;
+  }
+
+  /* ------------------------------------------------------------- catalog */
+  var CATALOG = null, catTab = 'all';
+  function tplUrl(p) { return new URL('templates/' + p, location.href).href; }
+  function loadCatalog(then) {
+    if (CATALOG) { then(); return; }
+    fetch('templates/catalog.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (j) { CATALOG = j; then(); }, function () { toast('The catalog could not be loaded. Please try again.'); });
+  }
+  loadCatalog(function () { if (data) renderSlides(); });
+  function templateForLink(link) {
+    if (!CATALOG || !link) return null;
+    var path = String(link).split('?')[0];
+    return (CATALOG.templates || []).filter(function (t) { return t.path && tplUrl(t.path) === path; })[0] || null;
+  }
+
+  function showCatalog(show) {
+    document.getElementById('app').style.display = show ? 'none' : '';
+    document.getElementById('catalog').style.display = show ? '' : 'none';
+    window.scrollTo(0, 0);
+  }
+
+  function openCatalog() { loadCatalog(function () { showCatalog(true); renderCatalog(); }); }
+
+  function renderCatalog() {
+    var box = document.getElementById('catalog'); box.textContent = '';
+    var back = el('button', 'back', '← Back to my screens'); back.onclick = function () { showCatalog(false); };
+    box.appendChild(back);
+    box.appendChild(el('h1', 'cat-title', 'Catalog'));
+    box.appendChild(el('p', 'note', 'Pick a ready-made screen. Tap one to preview it, choose your colors and add it.'));
+    var all = CATALOG.templates || [];
+    var tabs = el('div', 'tabs');
+    [['all', 'All']].concat(CATALOG.categories || []).forEach(function (c) {
+      var n = c[0] === 'all' ? all.length : all.filter(function (t) { return t.category === c[0]; }).length;
+      if (!n) return;
+      var b = el('button', 'tab' + (catTab === c[0] ? ' on' : ''), c[1] + ' (' + n + ')');
+      b.onclick = function () { catTab = c[0]; renderCatalog(); };
+      tabs.appendChild(b);
+    });
+    box.appendChild(tabs);
+    var grid = el('div', 'grid');
+    all.filter(function (t) { return catTab === 'all' || t.category === catTab; }).forEach(function (t) {
+      var card = el(t.soon ? 'div' : 'button', 'tcard' + (t.soon ? ' soon' : ''));
+      var im = el('div', 'im');
+      if (t.soon) im.textContent = 'Coming soon';
+      else { var img = el('img'); img.alt = 'Preview of ' + t.name; img.loading = 'lazy'; img.src = tplUrl(t.thumb); im.appendChild(img);
+             im.appendChild(el('span', 'tag', catName(t.category).toUpperCase())); }
+      card.appendChild(im);
+      var bd = el('div', 'bd'); bd.appendChild(el('div', 'nm', t.name)); bd.appendChild(el('div', 'sh', t.short || '')); card.appendChild(bd);
+      if (!t.soon) card.onclick = function () { renderDetail(t); };
+      grid.appendChild(card);
+    });
+    box.appendChild(grid);
+  }
+  function catName(id) { var c = (CATALOG.categories || []).filter(function (x) { return x[0] === id; })[0]; return c ? c[1] : id; }
+
+  function renderDetail(t) {
+    var box = document.getElementById('catalog'); box.textContent = ''; window.scrollTo(0, 0);
+    var back = el('button', 'back', '← Back to catalog'); back.onclick = renderCatalog; box.appendChild(back);
+    var d = el('div', 'detail'), left = el('div', 'left'), right = el('div', 'right');
+    var pv = el('div', 'pv16'); var fr = el('iframe'); fr.title = 'Live preview of ' + t.name; fr.setAttribute('scrolling', 'no');
+    pv.appendChild(fr); pv.appendChild(el('span', 'lbl', 'Live preview'));
+    left.appendChild(pv);
+    if (t.description) left.appendChild(el('p', 'note', t.description)).style.marginTop = '12px';
+
+    var choice = { option: t.options && t.options.choices && t.options.choices.length ? t.options.choices[0].value : '', h24: false, message: '' };
+    function link() {
+      var u = new URL(tplUrl(t.path));
+      if (t.options && choice.option) u.searchParams.set(t.options.param, choice.option);
+      if (t.clock && choice.h24) u.searchParams.set('hour', '24');
+      if (t.message && choice.message.trim()) u.searchParams.set('message', choice.message.trim().slice(0, 60));
+      return u.href;
+    }
+    var pvTimer;
+    function refresh(now) { clearTimeout(pvTimer); pvTimer = setTimeout(function () { fr.src = link(); }, now ? 0 : 700); }
+
+    right.appendChild(el('div', 'meta', catName(t.category).toUpperCase())).style.marginTop = '14px';
+    right.appendChild(el('h1', null, t.name)).style.margin = '2px 0 4px';
+    if (t.options && t.options.choices && t.options.choices.length > 1) {
+      right.appendChild(el('label', null, t.options.label || 'Color'));
+      var sws = el('div', 'swatches');
+      t.options.choices.forEach(function (c) {
+        var b = el('button', 'sw' + (choice.option === c.value ? ' on' : '')); b.type = 'button';
+        var dot = el('i'); dot.style.background = c.swatch || '#ccc'; b.appendChild(dot); b.appendChild(document.createTextNode(c.label));
+        b.onclick = function () { choice.option = c.value; Array.prototype.forEach.call(sws.children, function (x) { x.classList.remove('on'); }); b.classList.add('on'); refresh(true); };
+        sws.appendChild(b);
+      });
+      right.appendChild(sws);
+    }
+    if (t.clock) {
+      right.appendChild(el('label', null, 'Clock style'));
+      var seg = el('div', 'seg'), b12 = el('button', 'on', '1:30 PM'), b24 = el('button', null, '13:30');
+      b12.type = b24.type = 'button';
+      b12.onclick = function () { choice.h24 = false; b12.className = 'on'; b24.className = ''; refresh(true); };
+      b24.onclick = function () { choice.h24 = true; b24.className = 'on'; b12.className = ''; refresh(true); };
+      seg.appendChild(b12); seg.appendChild(b24); right.appendChild(seg);
+    }
+    if (t.message) {
+      var msg = field(right, 'Message line (optional)', input('text', '', 'Open until 9 PM'));
+      msg.maxLength = 60;
+      msg.oninput = function () { choice.message = msg.value; refresh(false); };
+    }
+    var f = {};
+    right.appendChild(whenGroup({ days: 'Every day', seconds: t.seconds || 15 }, f, { canFinish: !!t.canFinish }));
+    var add = el('button', 'btn big', 'Add to my screens');
+    add.onclick = function () {
+      var out = { on: true, name: t.name, link: link() };
+      if (!readWhen(f, out)) return;
+      add.disabled = true; add.textContent = 'Adding…';
+      call('addPresentation', [out], function () {
+        showCatalog(false); toast(t.name + ' was added. It will show on your screens within about ' + data.checkMinutes + ' minutes.'); load();
+      });
+    };
+    right.appendChild(add);
+    d.appendChild(left); d.appendChild(right); box.appendChild(d);
+    refresh(true);
+  }
+  document.getElementById('catBtn').onclick = openCatalog;
+
+  function drawPreview(pv, headline, message, background, picture) {
+    pv.textContent = '';
+    var bg, fg;
+    if (background === 'Dark') { bg = '#111827'; fg = '#F9FAFB'; }
+    else if (background === 'Light') { bg = '#F5F5F0'; fg = '#111827'; }
+    else { bg = data.brand; fg = data.brandText; }
+    pv.style.background = bg; pv.style.color = fg;
+    pv.appendChild(el('div', 'biz', data.business));
+    var t = el('div', 'txt');
+    t.appendChild(el('div', 'bar'));
+    t.appendChild(el('h3', null, headline || 'Your headline'));
+    if (message) t.appendChild(el('p', null, message));
+    pv.appendChild(t);
+    if (/^https:\/\//i.test(picture || '')) {
+      var p = el('div', 'pic');
+      p.style.backgroundImage = 'url("' + picture.replace(/"/g, '%22') + '")';
+      pv.appendChild(p);
+    }
+  }
+
+  document.getElementById('addBtn').onclick = function () {
+    openKey = null; renderSlides();
+    var box = document.getElementById('newBox');
+    box.textContent = '';
+    var card = el('div', 'slide');
+    var head = el('div', 'srow');
+    head.appendChild(el('div', 'title', 'New quick slide'));
+    card.appendChild(head);
+    card.appendChild(editor({ days: 'Every day', seconds: 15 }, true));
+    box.appendChild(card);
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  var emailBox = document.getElementById('email'), codeBox = document.getElementById('code');
+  document.getElementById('sendCode').onclick = function () {
+    var email = emailBox.value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Please enter a valid email address.'); emailBox.focus(); return; }
+    var b = this; b.disabled = true; b.textContent = 'Sending\u2026';
+    callPublic('requestCode', [email], function () {
+      b.disabled = false; b.textContent = 'Send me a code';
+      document.getElementById('sentTo').textContent = 'If ' + email + ' is set up for this business, a code is on its way. Check your inbox (and spam folder).';
+      document.getElementById('step1').style.display = 'none';
+      document.getElementById('step2').style.display = '';
+      codeBox.value = ''; codeBox.focus();
+    }, function (m) { b.disabled = false; b.textContent = 'Send me a code'; toast(m); });
+  };
+  document.getElementById('verify').onclick = function () {
+    var code = codeBox.value.replace(/\D/g, '');
+    if (code.length !== 6) { toast('The code has 6 digits.'); codeBox.focus(); return; }
+    var b = this; b.disabled = true; b.textContent = 'Checking\u2026';
+    callPublic('verifyCode', [emailBox.value.trim(), code], function (res) {
+      b.disabled = false; b.textContent = 'Sign in';
+      saveToken(res.token);
+      document.getElementById('step2').style.display = 'none';
+      document.getElementById('step1').style.display = '';
+      load();
+    }, function (m) { b.disabled = false; b.textContent = 'Sign in'; toast(m); });
+  };
+  codeBox.onkeydown = function (e) { if (e.key === 'Enter') document.getElementById('verify').click(); };
+  emailBox.onkeydown = function (e) { if (e.key === 'Enter') document.getElementById('sendCode').click(); };
+  document.getElementById('back').onclick = function () {
+    document.getElementById('step2').style.display = 'none';
+    document.getElementById('step1').style.display = '';
+    emailBox.focus();
+  };
+
+  function linkProblem(msg) { document.getElementById('sub').textContent = msg; }
+
+  if (!LINK_OK) {
+    linkProblem('This link is incomplete. Please use the full link from Whisper Screens.');
+  } else {
+    fetch('clients/' + CLIENT + '/config.json', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('missing'); return r.json(); })
+      .then(function (cfg) {
+        var feed = String((cfg && cfg.feed) || '').trim();
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(feed)) throw new Error('bad');
+        FEED = feed;
+        load();
+      })
+      .catch(function () {
+        linkProblem('We could not find this dashboard. Please check the link or ask Whisper Screens for help.');
+      });
+  }
+  setInterval(function () { if (TOKEN && !openKey && !document.getElementById('newBox').firstChild) load(); }, 60000);
+</script>
+</body>
+</html>
