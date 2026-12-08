@@ -215,13 +215,27 @@
     var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
     var day = now.getDay();
     var weekend = day === 0 || day === 6;
-    return items.filter(function (it) {
+    var clock = pad(now.getHours()) + ':' + pad(now.getMinutes());
+
+    var active = items.filter(function (it) {
       if (it.start && today < it.start) return false;
       if (it.end && today > it.end) return false;
       if (it.days === 'Weekdays' && weekend) return false;
       if (it.days === 'Weekends' && !weekend) return false;
-      return true;
+      return inTimeWindow(clock, it.from, it.to);
     });
+
+    // A "Takes over" item that is scheduled right now pushes everything else aside.
+    var takeovers = active.filter(function (it) { return it.takeover; });
+    return takeovers.length ? takeovers : active;
+  }
+
+  function inTimeWindow(clock, from, to) {
+    if (!from && !to) return true;
+    if (from && !to) return clock >= from;
+    if (!from && to) return clock < to;
+    if (from <= to) return clock >= from && clock < to;
+    return clock >= from || clock < to; // overnight window, like 10:00 PM to 2:00 AM
   }
 
   function startPlayback() {
@@ -395,7 +409,9 @@
   // Fresh start once a day around 3 a.m. keeps long-running screens healthy.
   setInterval(function () {
     var now = new Date();
-    if (now.getHours() === 3 && Date.now() - state.started > 2 * 3600 * 1000) location.reload();
+    // Only refresh when the internet is working, so a dropped connection never leaves a blank screen.
+    if (now.getHours() === 3 && Date.now() - state.started > 2 * 3600 * 1000 &&
+        state.online && navigator.onLine) location.reload();
   }, 60000);
 
   /* ---------------------------------------------------------------- start */
