@@ -89,7 +89,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '3';
+  var VERSION = '4';
   // Your data feed address (the Web app URL ending in /exec).
   var DEFAULT_FEED = 'https://script.google.com/macros/s/AKfycbxSF90tEpJjtjlkYziH8qnguXbwWTlWmJISJi3wWlAy80DX5UCtZ_W1Sx8ZXJJJnaSs/exec';
 
@@ -136,6 +136,11 @@
   function register() {
     showPair('', 'Getting a pairing code…');
     api('action=register').then(function (res) {
+      if (!res.ok && res.error === 'too-many-pending') {
+        showPair('', 'Too many screens are waiting for approval. Approve or delete waiting codes on the Screens tab.');
+        setTimeout(register, 60000);
+        return;
+      }
       if (!res.ok || !res.code) throw new Error(res.error || 'No code');
       state.code = res.code;
       store.set('code', res.code);
