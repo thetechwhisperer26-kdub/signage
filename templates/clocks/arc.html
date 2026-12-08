@@ -16,6 +16,7 @@
     - tz: IANA time zone, e.g., America/New_York, Europe/London, Asia/Tokyo (default: local)
     - accent: 6-digit hex color without # for the sun/moon and traveled arc (e.g., accent=ff9e22)
     - message: optional text line under the date (e.g., message=Open%20until%209%20PM)
+    - preview: fixed local test time in HH:MM (24-hour), e.g. preview=17:15
     - logo: optional logo image in top corner (URL or relative path)
     
     EXAMPLE LINKS:
@@ -91,7 +92,7 @@
       flex-direction: column;
       justify-content: flex-end;
       align-items: center;
-      padding-bottom: 75px;
+      padding-bottom: 28px;
     }
 
     /* Top Logo Area */
@@ -118,7 +119,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      font-size: 15px;
+      font-size: 30px;
       font-weight: 700;
       letter-spacing: 0.14em;
       text-transform: uppercase;
@@ -132,7 +133,7 @@
     #node-sunset { right: 145px; align-items: flex-end; }
 
     .node-label span {
-      font-size: 21px;
+      font-size: 44px;
       font-weight: 800;
       color: #ffffff;
       margin-top: 3px;
@@ -150,13 +151,13 @@
 
     .time-display {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: center;
     }
 
     .digit-slot {
       display: inline-block;
-      height: 210px;
+      height: 320px;
       overflow: hidden;
       position: relative;
     }
@@ -168,10 +169,10 @@
     }
 
     .digit-val {
-      height: 210px;
-      font-size: 210px;
-      font-weight: 300;
-      line-height: 210px;
+      height: 320px;
+      font-size: 320px;
+      font-weight: 500;
+      line-height: 320px;
       text-align: center;
       color: #ffffff;
       font-variant-numeric: tabular-nums;
@@ -180,9 +181,9 @@
     }
 
     .colon {
-      font-size: 165px;
+      font-size: 245px;
       font-weight: 200;
-      line-height: 210px;
+      line-height: 320px;
       padding: 0 12px;
       color: rgba(255, 255, 255, 0.75);
       animation: pulse-colon 1.5s infinite ease-in-out;
@@ -195,7 +196,7 @@
     }
 
     .ampm {
-      font-size: 52px;
+      font-size: 80px;
       font-weight: 600;
       letter-spacing: 0.08em;
       margin-left: 20px;
@@ -207,9 +208,9 @@
 
     /* Date Typography */
     .date-display {
-      font-size: 26px;
+      font-size: 54px;
       font-weight: 700;
-      letter-spacing: 0.16em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       color: rgba(255, 255, 255, 0.85);
       margin-top: 6px;
@@ -218,13 +219,13 @@
 
     /* Message Pill */
     .message-container {
-      margin-top: 18px;
+      margin-top: 8px;
       display: flex;
       align-items: center;
       gap: 12px;
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 10px 36px;
+      padding: 6px 36px;
       border-radius: 50px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
     }
@@ -241,7 +242,7 @@
       50% { transform: scale(1.35); opacity: 1; }
     }
     .message-text {
-      font-size: 20px;
+      font-size: 36px;
       font-weight: 700;
       color: #ffffff;
       letter-spacing: 0.08em;
@@ -299,19 +300,19 @@
       <!-- Time and Date -->
       <div id="time-block" class="time-block">
         <div class="time-display">
-          <div class="digit-slot" style="width: 90px;">
+          <div class="digit-slot" style="width: 210px;">
             <div id="h1" class="digit-strip"></div>
           </div>
-          <div class="digit-slot" style="width: 90px;">
+          <div class="digit-slot" style="width: 210px;">
             <div id="h2" class="digit-strip"></div>
           </div>
           
           <div class="colon">:</div>
 
-          <div class="digit-slot" style="width: 90px;">
+          <div class="digit-slot" style="width: 210px;">
             <div id="m1" class="digit-strip"></div>
           </div>
-          <div class="digit-slot" style="width: 90px;">
+          <div class="digit-slot" style="width: 210px;">
             <div id="m2" class="digit-strip"></div>
           </div>
 
@@ -344,11 +345,11 @@
     // --- CONFIG PARSING ---
     const params = new URLSearchParams(window.location.search);
     const config = {
-      lat: parseFloat(params.get('lat')) || 33.38,
-      lon: parseFloat(params.get('lon')) || -84.80,
+      lat: params.has('lat') && Number.isFinite(Number(params.get('lat'))) ? Number(params.get('lat')) : 33.38,
+      lon: params.has('lon') && Number.isFinite(Number(params.get('lon'))) ? Number(params.get('lon')) : -84.80,
       mode: params.get('mode') || 'auto',
       hour: params.get('hour') === '24' ? 24 : 12,
-      tz: params.get('tz') || undefined,
+      tz: params.get('tz') || 'America/New_York',
       accent: params.get('accent') ? `#${params.get('accent')}` : null,
       message: params.get('message') || '',
       logo: params.get('logo') || ''
@@ -369,6 +370,29 @@
     }
     const targetTz = timeZoneValid ? config.tz : undefined;
 
+    // Freeze at today's date in the display timezone, when preview is supplied.
+    const preview = params.get('preview') || '';
+    const previewMatch = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(preview);
+    function getPreviewInstant() {
+      if (!previewMatch) return null;
+      const formatter = new Intl.DateTimeFormat('en-GB', {
+        timeZone: targetTz, year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+      });
+      function parts(date) {
+        return Object.fromEntries(formatter.formatToParts(date).map(p => [p.type, p.value]));
+      }
+      const today = parts(new Date());
+      const wall = Date.UTC(+today.year, +today.month - 1, +today.day, +previewMatch[1], +previewMatch[2]);
+      let instant = wall;
+      for (let i = 0; i < 3; i++) {
+        const p = parts(new Date(instant));
+        instant += wall - Date.UTC(+p.year, +p.month-1, +p.day, +p.hour, +p.minute, +p.second);
+      }
+      return new Date(instant);
+    }
+    const previewInstant = getPreviewInstant();
+
     function setupDigitStrips() {
       const slots = ['h1', 'h2', 'm1', 'm2'];
       slots.forEach(id => {
@@ -387,7 +411,7 @@
     // --- SOLAR MATHEMATICS ---
     function getSunriseSunset(lat, lon, date) {
       const rad = Math.PI / 180;
-      const dayOfYear = Math.floor((date - new Date(date.getFullYear(), 0, 0)) / 86400000);
+      const dayOfYear = Math.round((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 1)) / 86400000) + 1;
       const lngHour = lon / 15;
       
       const calcTime = (isSunrise) => {
@@ -429,12 +453,12 @@
       night: { top: [4, 6, 16], mid: [8, 12, 32], bot: [14, 20, 48], status: 'Night' }
     };
 
-    function getSkyProfile(date) {
+    function getSkyProfile(date, instant) {
       if (config.mode === 'day') return skyThemes.day;
       if (config.mode === 'night') return skyThemes.night;
 
       const { riseUT, setUT } = getSunriseSunset(config.lat, config.lon, date);
-      const currentUT = (date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600) % 24;
+      const currentUT = instant.getUTCHours() + instant.getUTCMinutes() / 60 + instant.getUTCSeconds() / 3600;
 
       const lerpColor = (c1, c2, f) => c1.map((v, i) => Math.round(v + (c2[i] - v) * f));
       const lerpTheme = (t1, t2, f) => ({
@@ -443,20 +467,14 @@
         bot: lerpColor(t1.bot, t2.bot, f)
       });
 
-      const sunriseStart = (riseUT - 0.5 + 24) % 24;
-      const sunriseEnd = (riseUT + 0.5 + 24) % 24;
-      const goldenHourStart = (setUT - 1.1 + 24) % 24;
-      const sunsetEnd = (setUT + 0.7 + 24) % 24;
-
-      if (currentUT >= sunriseStart && currentUT < sunriseEnd) {
-        return lerpTheme(skyThemes.dawn, skyThemes.day, (currentUT - sunriseStart) / 1.0);
-      } else if (currentUT >= sunriseEnd && currentUT < goldenHourStart) {
-        return skyThemes.day;
-      } else if (currentUT >= goldenHourStart && currentUT < setUT) {
-        return lerpTheme(skyThemes.day, skyThemes.golden, (currentUT - goldenHourStart) / 1.1);
-      } else if (currentUT >= setUT && currentUT < sunsetEnd) {
-        return lerpTheme(skyThemes.golden, skyThemes.dusk, (currentUT - setUT) / 0.7);
-      }
+      const sinceRise = (currentUT - riseUT + 24) % 24;
+      const daylight = (setUT - riseUT + 24) % 24;
+      const sinceSet = (currentUT - setUT + 24) % 24;
+      if (sinceRise > 23.5) return lerpTheme(skyThemes.dawn, skyThemes.day, sinceRise - 23.5);
+      if (sinceRise < 0.5) return lerpTheme(skyThemes.dawn, skyThemes.day, sinceRise + 0.5);
+      if (sinceRise < daylight - 1.1) return skyThemes.day;
+      if (sinceRise < daylight) return lerpTheme(skyThemes.day, skyThemes.golden, (sinceRise - daylight + 1.1) / 1.1);
+      if (sinceSet < 0.7) return lerpTheme(skyThemes.golden, skyThemes.dusk, sinceSet / 0.7);
       return skyThemes.night;
     }
 
@@ -496,7 +514,8 @@
     // Fixed, graceful arc positioning (centered upper arch)
     const arcCenterX = 960;
     const arcCenterY = 550; // Horizontal ground line
-    const arcRadius = 760;  // Radius of arch dome
+    const arcRadius = 760;
+    const arcHeight = 410;  // Radius of arch dome
 
     let entranceProgress = 0;
     let entranceActive = false;
@@ -536,7 +555,7 @@
       lastDigits[id] = targetVal;
       const strip = document.getElementById(id);
       if (strip) {
-        strip.style.transform = `translateY(-${targetVal * 210}px)`;
+        strip.style.transform = `translateY(-${targetVal * 320}px)`;
       }
     }
 
@@ -550,7 +569,7 @@
       }
       lastFrameTime = now;
 
-      const d = new Date();
+      const d = previewInstant || new Date();
       let dateObj = d;
       if (targetTz) {
         const tzString = d.toLocaleString('en-US', { timeZone: targetTz });
@@ -558,19 +577,21 @@
       }
 
       const { riseUT, setUT } = getSunriseSunset(config.lat, config.lon, dateObj);
-      const currentUT = (dateObj.getUTCHours() + dateObj.getUTCMinutes() / 60 + dateObj.getUTCSeconds() / 3600) % 24;
+      const currentUT = d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600;
+      const daylight = (setUT - riseUT + 24) % 24;
+      const sinceRise = (currentUT - riseUT + 24) % 24;
 
-      let isNight = currentUT < riseUT || currentUT > setUT;
+      let isNight = sinceRise >= daylight;
       if (config.mode === 'day') isNight = false;
       if (config.mode === 'night') isNight = true;
 
       // Position along the arc: 0 (left sunrise) to 1 (right sunset)
       let arcProgress = 0;
       if (!isNight) {
-        arcProgress = Math.max(0, Math.min(1, (currentUT - riseUT) / (setUT - riseUT)));
+        arcProgress = Math.max(0, Math.min(1, sinceRise / daylight));
       } else {
         const totalNight = (riseUT + 24 - setUT) % 24;
-        const elapsedNight = (currentUT >= setUT) ? (currentUT - setUT) : (currentUT + 24 - setUT);
+        const elapsedNight = (currentUT - setUT + 24) % 24;
         arcProgress = Math.max(0, Math.min(1, elapsedNight / totalNight));
       }
 
@@ -587,7 +608,7 @@
       const activeArcProgress = arcProgress * entranceProgress;
 
       // 1. Sky Gradient
-      const sky = getSkyProfile(dateObj);
+      const sky = getSkyProfile(dateObj, d);
       const skyGrad = ctx.createLinearGradient(0, 0, 0, canvasH);
       skyGrad.addColorStop(0, `rgb(${sky.top.join(',')})`);
       skyGrad.addColorStop(0.45, `rgb(${sky.mid.join(',')})`);
@@ -655,7 +676,7 @@
 
       // 5. Draw Solar Arc (Arch Dome)
       const startAngle = Math.PI;
-      const endAngle = 0;
+      const endAngle = Math.PI * 2;
       const targetAngle = startAngle + (endAngle - startAngle) * activeArcProgress;
 
       // Traveled portion
@@ -666,7 +687,7 @@
       ctx.shadowBlur = 18;
       ctx.shadowColor = accentCol;
       ctx.beginPath();
-      ctx.arc(arcCenterX, arcCenterY, arcRadius, startAngle, startAngle + (endAngle - startAngle) * activeArcProgress);
+      ctx.ellipse(arcCenterX, arcCenterY, arcRadius, arcHeight, 0, startAngle, targetAngle);
       ctx.stroke();
       ctx.restore();
 
@@ -676,13 +697,13 @@
       ctx.lineWidth = 2.5;
       ctx.setLineDash([5, 10]);
       ctx.beginPath();
-      ctx.arc(arcCenterX, arcCenterY, arcRadius, startAngle + (endAngle - startAngle) * activeArcProgress, endAngle);
+      ctx.ellipse(arcCenterX, arcCenterY, arcRadius, arcHeight, 0, targetAngle, endAngle);
       ctx.stroke();
       ctx.restore();
 
       // 6. Draw Sun / Moon Celestial Body
       const bodyX = arcCenterX + arcRadius * Math.cos(targetAngle);
-      const bodyY = arcCenterY + arcRadius * Math.sin(targetAngle);
+      const bodyY = arcCenterY + arcHeight * Math.sin(targetAngle);
 
       ctx.save();
       if (!isNight) {
@@ -730,18 +751,11 @@
 
       // Nodes text
       const formatTime = (hoursFraction) => {
-        let h = Math.floor(hoursFraction);
-        let m = Math.floor((hoursFraction - h) * 60);
-        let ampm = 'AM';
-        if (config.hour === 12) {
-          ampm = h >= 12 ? 'PM' : 'AM';
-          h = h % 12;
-          h = h ? h : 12;
-          return `${h}:${m.toString().padStart(2, '0')} ${ampm}`;
-        }
-        return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+        const t = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()) + Math.round(hoursFraction * 60) * 60000);
+        return new Intl.DateTimeFormat('en-US', {timeZone: targetTz, hour: 'numeric', minute: '2-digit', hour12: config.hour === 12}).format(t);
       };
-
+      document.documentElement.style.setProperty('--accent-color', config.accent || (isNight ? '#90c2ff' : '#ffb339'));
+      document.documentElement.style.setProperty('--accent-glow', config.accent || (isNight ? '#90c2ff' : '#ffb339'));
       document.getElementById('sunrise-time').textContent = formatTime(riseUT);
       document.getElementById('sunset-time').textContent = formatTime(setUT);
 
