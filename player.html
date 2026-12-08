@@ -89,6 +89,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
+  var VERSION = '3';
   // Your data feed address (the Web app URL ending in /exec).
   var DEFAULT_FEED = 'https://script.google.com/macros/s/AKfycbxSF90tEpJjtjlkYziH8qnguXbwWTlWmJISJi3wWlAy80DX5UCtZ_W1Sx8ZXJJJnaSs/exec';
 
@@ -152,6 +153,7 @@
       .then(function (res) {
         state.online = true;
         state.lastCheckIn = new Date();
+        if (res.reload) { location.reload(); return; } // remote reload from the Sheet
         if (!res.ok) {
           if (res.error === 'unknown-code' || res.error === 'missing-code') {
             store.del('code'); store.del('data');
@@ -381,6 +383,7 @@
   function toggleInfo() {
     if (info.classList.contains('on')) { info.classList.remove('on'); return; }
     var lines = [
+      'Player version: ' + VERSION,
       'Screen code: ' + (state.code || 'none'),
       'Screen name: ' + ((state.data && state.data.screenName) || '—'),
       'Showing: ' + (state.showing || '—'),
