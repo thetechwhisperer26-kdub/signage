@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Whisper Screens – Time & Date: Day Arc</title>
+<!--
+  WHISPER SCREENS TEMPLATE: Time & Date: Day Arc   (version 1)
+  Lives at: signage/templates/clocks/arc.html
+
+  A sun travels an arc from sunrise to sunset; after sunset the screen turns
+  to night and a moon travels until sunrise. Sunrise/sunset are worked out
+  from the location (no internet service needed).
+
+  Settings go on the end of the link, after a ?  and joined with &
+    lat=      latitude  (default 33.38  = Newnan, GA)
+    lon=      longitude (default -84.80 = Newnan, GA)
+    mode=     auto (default), day, or night
+    accent=   sun color, 6 hex digits, no # (e8833a)
+    hour=     12 (default) or 24
+    tz=       time zone, e.g. America/New_York (default: the screen's own)
+    message=  a short line under the date
+    logo=     optional logo (repo path or https link), bottom right
+
+  Example:  templates/clocks/arc.html?lat=33.75&lon=-84.39
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;500&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;background:#000;overflow:hidden;cursor:none}
+  body{-webkit-font-smoothing:antialiased}
+  #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;transform-origin:center center}
+  #logo{display:none;max-height:120px;max-width:400px;object-fit:contain}
+
+  :root{--sky1:#f7f3ec;--sky2:#ece3d4;--ink:#2a2622;--muted:#9a9187;--track:#cdbfae;--sun:#e8833a}
+  #stage{background:linear-gradient(180deg,var(--sky1),var(--sky2));color:var(--ink);
+         font-family:'Manrope','Helvetica Neue',Arial,sans-serif;transition:background 2s}
+  #arc{position:absolute;left:0;top:0;width:1920px;height:1080px}
+  #time{position:absolute;left:0;right:0;top:690px;text-align:center;font-weight:200;font-size:200px;line-height:1;
+        letter-spacing:-2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #ampm{font-size:64px;font-weight:300;letter-spacing:4px;margin-left:16px;color:var(--muted)}
+  #date{position:absolute;left:0;right:0;top:925px;text-align:center;font-weight:500;font-size:36px;
+        letter-spacing:14px;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+  #message{position:absolute;left:0;right:0;top:990px;text-align:center;font-weight:300;font-size:36px;color:var(--ink)}
+  .lbl{position:absolute;top:618px;font-weight:500;font-size:26px;letter-spacing:5px;text-transform:uppercase;color:var(--muted)}
+  .lbl b{display:block;font-weight:300;font-size:40px;letter-spacing:1px;color:var(--ink);margin-top:6px}
+  #l1{left:150px}
+  #l2{right:150px;text-align:right}
+  #logo{position:absolute;right:70px;top:60px;max-height:100px}
+  #stage > *{animation:fade 1.6s ease-out both}
+  @keyframes fade{from{opacity:0}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="arc" viewBox="0 0 1920 1080"></svg>
+  <div class="lbl" id="l1"></div>
+  <div class="lbl" id="l2"></div>
+  <div id="time"></div>
+  <div id="date"></div>
+  <div id="message"></div>
+  <img id="logo" alt="">
+</div>
+<script>
+/* ---- Whisper Screens shared helpers ---- */
+var WS = (function(){
+  var p = new URLSearchParams(location.search);
+  function get(k, d){ var v = p.get(k); return (v === null || v === '') ? d : v; }
+  function yes(k, d){ return /^(yes|true|1|on)$/i.test(get(k, d ? 'yes' : 'no')); }
+  function resolve(u){
+    if (!u) return '';
+    if (/^(https?:)?\/\//i.test(u) || u.charAt(0) === '/' || /^data:/i.test(u)) return u;
+    // paths like clients/kims-tacos/logo.png start at the signage folder, wherever this template sits
+    var path = location.pathname, i = path.indexOf('/templates/');
+    var root = i >= 0 ? path.slice(0, i + 1) : './';
+    return root + u.replace(/^\.\//, '');
+  }
+  var tz = get('tz','');
+  try { if (tz) new Intl.DateTimeFormat('en-US',{timeZone:tz}); } catch(e){ tz = ''; }
+  var h24 = get('hour','12') === '24';
+  function opt(o){ if (tz) o.timeZone = tz; return o; }
+  var fParts = new Intl.DateTimeFormat('en-US', opt({year:'numeric',month:'long',day:'numeric',weekday:'long',
+                 hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}));
+  var fH = new Intl.DateTimeFormat('en-US', opt({hour:'numeric',hour12:false}));
+  function now(){
+    var d = new Date(), x = {};
+    fParts.formatToParts(d).forEach(function(q){ x[q.type] = q.value; });
+    var H = parseInt(fH.format(d), 10) % 24;
+    var h12 = H % 12 === 0 ? 12 : H % 12;
+    var hour = h24 ? (H < 10 ? '0' + H : '' + H) : '' + h12;
+    return { date:d, H:H, hour:hour, h12:h12, min:x.minute, sec:x.second, ampm:H < 12 ? 'AM' : 'PM',
+             weekday:x.weekday, month:x.month, day:x.day, year:x.year,
+             greeting: H < 5 ? 'Good evening' : H < 12 ? 'Good morning' : H < 17 ? 'Good afternoon' : 'Good evening',
+             ms: d.getMilliseconds() };
+  }
+  function every(fn){ fn(); setTimeout(function(){ fn(); setInterval(fn, 1000); }, 1000 - (Date.now() % 1000)); }
+  function logo(id){
+    var u = resolve(get('logo','')), el = document.getElementById(id || 'logo');
+    if (!u || !el) return;
+    el.onload = function(){ el.style.display = 'block'; };
+    el.src = u;
+  }
+  function accent(def){
+    var a = get('accent','');
+    return /^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(a) ? '#' + a : def;
+  }
+  function fit(){
+    var st = document.getElementById('stage');
+    function f(){ var s = Math.min(innerWidth / 1920, innerHeight / 1080);
+      st.style.transform = 'translate(-50%,-50%) scale(' + s + ')'; }
+    f(); addEventListener('resize', f);
+  }
+  return { get:get, yes:yes, resolve:resolve, h24:h24, tz:tz, now:now, every:every, logo:logo, accent:accent, fit:fit };
+})();
+
+(function(){
+  var lat = parseFloat(WS.get('lat','33.38')), lon = parseFloat(WS.get('lon','-84.80'));
+  if (isNaN(lat)) lat = 33.38; if (isNaN(lon)) lon = -84.80;
+  var mode = WS.get('mode','auto').toLowerCase();
+  var sunColor = WS.accent('#e8833a');
+
+  // ---- sunrise / sunset (standard sunrise equation) ----
+  var rad = Math.PI / 180;
+  function sunTimes(d){
+    var JD = d.getTime() / 86400000 + 2440587.5;
+    var n = Math.round(JD - 2451545.0 + 0.0008);
+    var Js = n - lon / 360;
+    var M = (357.5291 + 0.98560028 * Js) % 360;
+    var C = 1.9148 * Math.sin(M * rad) + 0.02 * Math.sin(2 * M * rad) + 0.0003 * Math.sin(3 * M * rad);
+    var L = (M + C + 180 + 102.9372) % 360;
+    var Jt = 2451545.0 + Js + 0.0053 * Math.sin(M * rad) - 0.0069 * Math.sin(2 * L * rad);
+    var sd = Math.sin(L * rad) * Math.sin(23.4397 * rad), cd = Math.cos(Math.asin(sd));
+    var cw = (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * sd) / (Math.cos(lat * rad) * cd);
+    cw = Math.max(-1, Math.min(1, cw));
+    var w = Math.acos(cw) / rad;
+    var toDate = function(J){ return new Date((J - 2440587.5) * 86400000); };
+    return { rise: toDate(Jt - w / 360), set: toDate(Jt + w / 360) };
+  }
+  var tfmt = new Intl.DateTimeFormat('en-US', Object.assign({hour:'numeric', minute:'2-digit', hour12:!WS.h24}, WS.tz ? {timeZone:WS.tz} : {}));
+
+  // ---- draw ----
+  var NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('arc');
+  function el(n, a, p){ var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); (p || svg).appendChild(e); return e; }
+  var CX = 960, CY = 600, RX = 720, RY = 420;
+  var defs = el('defs', {});
+  var gl = el('radialGradient', {id:'glow'}, defs);
+  var gs1 = el('stop', {offset:'0%', 'stop-color':sunColor, 'stop-opacity':.55}, gl);
+  var gs2 = el('stop', {offset:'100%', 'stop-color':sunColor, 'stop-opacity':0}, gl);
+  var arcD = 'M ' + (CX - RX) + ' ' + CY + ' A ' + RX + ' ' + RY + ' 0 0 1 ' + (CX + RX) + ' ' + CY;
+  el('line', {x1:80, y1:CY, x2:1840, y2:CY, stroke:'var(--track)', 'stroke-width':2});
+  var track = el('path', {d:arcD, fill:'none', stroke:'var(--track)', 'stroke-width':3, 'stroke-dasharray':'2 16', 'stroke-linecap':'round'});
+  var done = el('path', {d:arcD, fill:'none', stroke:sunColor, 'stroke-width':4, 'stroke-linecap':'round'});
+  var total = done.getTotalLength();
+  done.setAttribute('stroke-dasharray', total); done.setAttribute('stroke-dashoffset', total);
+  var halo = el('circle', {r:150, fill:'url(#glow)'});
+  var body = el('circle', {r:46, fill:sunColor});
+  var shadow = el('circle', {r:40, fill:'var(--sky1)', opacity:0});
+  el('circle', {cx:CX - RX, cy:CY, r:7, fill:'var(--track)'}); el('circle', {cx:CX + RX, cy:CY, r:7, fill:'var(--track)'});
+
+  var day = {sky1:'#f7f3ec', sky2:'#ece3d4', ink:'#2a2622', muted:'#9a9187', track:'#cdbfae'};
+  var night = {sky1:'#0e1426', sky2:'#1c2645', ink:'#eef1fa', muted:'#8d97b6', track:'#3a4670'};
+  var r = document.documentElement.style;
+  function palette(p){ Object.keys(p).forEach(function(k){ r.setProperty('--' + k, p[k]); }); }
+
+  var timeEl = document.getElementById('time'), dateEl = document.getElementById('date'),
+      l1 = document.getElementById('l1'), l2 = document.getElementById('l2');
+  function update(){
+    var n = WS.now(), now = n.date;
+    var today = sunTimes(now), yest = sunTimes(new Date(now - 86400000)), tom = sunTimes(new Date(+now + 86400000));
+    var isDay, start, end;
+    if (now >= today.rise && now < today.set){ isDay = true; start = today.rise; end = today.set; }
+    else if (now >= today.set){ isDay = false; start = today.set; end = tom.rise; }
+    else { isDay = false; start = yest.set; end = today.rise; }
+    var showDay = mode === 'day' ? true : mode === 'night' ? false : isDay;
+    var f = Math.max(0, Math.min(1, (now - start) / (end - start)));
+    var ang = Math.PI * (1 - f), x = CX + RX * Math.cos(ang), y = CY - RY * Math.sin(ang);
+    [halo, body].forEach(function(c){ c.setAttribute('cx', x); c.setAttribute('cy', y); });
+    shadow.setAttribute('cx', x + 24); shadow.setAttribute('cy', y - 16);
+    done.setAttribute('stroke-dashoffset', total * (1 - f));
+    var col = showDay ? sunColor : '#dfe6ff';
+    body.setAttribute('fill', col); done.setAttribute('stroke', col);
+    gs1.setAttribute('stop-color', col); gs2.setAttribute('stop-color', col);
+    shadow.setAttribute('opacity', showDay ? 0 : 1);
+    palette(showDay ? day : night);
+    l1.innerHTML = ''; l2.innerHTML = '';
+    var a = document.createElement('b'), b = document.createElement('b');
+    l1.appendChild(document.createTextNode(isDay ? 'Sunrise' : 'Sunset'));
+    a.textContent = tfmt.format(start); l1.appendChild(a);
+    l2.appendChild(document.createTextNode(isDay ? 'Sunset' : 'Sunrise'));
+    b.textContent = tfmt.format(end); l2.appendChild(b);
+
+    timeEl.innerHTML = '';
+    timeEl.appendChild(document.createTextNode(n.hour + ':' + n.min));
+    if (!WS.h24){ var s = document.createElement('span'); s.id = 'ampm'; s.textContent = n.ampm; timeEl.appendChild(s); }
+    dateEl.textContent = n.weekday + '  ·  ' + n.month + ' ' + n.day + ', ' + n.year;
+  }
+  WS.every(update);
+  document.getElementById('message').textContent = WS.get('message','');
+  WS.logo(); WS.fit();
+})();
+</script>
+</body>
+</html>
