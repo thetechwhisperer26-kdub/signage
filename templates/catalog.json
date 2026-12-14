@@ -1,61 +1,606 @@
 {
   "about": "Whisper Screens catalog. Each template the client dashboard offers. To add one: put its file in templates/<category>/, a 640x360 picture in templates/thumbs/, and a line here.",
-  "categories": [["clocks", "Clocks"], ["weather", "Weather"], ["menus", "Menus"], ["daily", "Daily"], ["seasonal", "Seasonal"]],
+  "categories": [
+    [
+      "clocks",
+      "Clocks"
+    ],
+    [
+      "weather",
+      "Weather"
+    ],
+    [
+      "menus",
+      "Menus"
+    ],
+    [
+      "daily",
+      "Daily"
+    ],
+    [
+      "seasonal",
+      "Seasonal"
+    ],
+    [
+      "church",
+      "Church"
+    ]
+  ],
   "templates": [
-    {"id": "glass", "category": "clocks", "name": "Glass Clock", "path": "clocks/glass.html", "thumb": "thumbs/clock-glass.jpg",
-     "short": "Frosted glass over a live sky that follows the time of day",
-     "description": "The sky behind the glass changes from dawn to day, golden hour, dusk and a starry night. The card rises in and the time comes into focus.",
-     "clock": true, "message": true, "seconds": 15,
-     "options": {"param": "accent", "label": "Accent color", "choices": [
-       {"value": "ffb86b", "label": "Warm", "swatch": "#ffb86b"}, {"value": "7ef0d6", "label": "Mint", "swatch": "#7ef0d6"},
-       {"value": "ff8fab", "label": "Rose", "swatch": "#ff8fab"}, {"value": "e8c26b", "label": "Gold", "swatch": "#e8c26b"}]}},
-    {"id": "flip", "category": "clocks", "name": "Flip Clock", "path": "clocks/flip.html", "thumb": "thumbs/clock-flip.jpg",
-     "short": "Retro split-flap cards that flip each minute",
-     "description": "Cards drop in and spin to the time. A spotlight drifts across the wall with dust floating in the light.",
-     "clock": true, "message": true, "seconds": 15,
-     "options": {"param": "theme", "label": "Color", "choices": [
-       {"value": "charcoal", "label": "Charcoal", "swatch": "#26272b"}, {"value": "cream", "label": "Cream", "swatch": "#f4ede0"},
-       {"value": "midnight", "label": "Midnight", "swatch": "#16244a"}, {"value": "cherry", "label": "Cherry", "swatch": "#5a1220"}]}},
-    {"id": "analog", "category": "clocks", "name": "Classic Analog", "path": "clocks/analog.html", "thumb": "thumbs/clock-analog.jpg",
-     "short": "An elegant clock face with sweeping hands",
-     "description": "Hour marks draw in around the face and the hands sweep to the time. Soft gold lights drift behind it.",
-     "clock": true, "message": true, "seconds": 15,
-     "options": {"param": "theme", "label": "Color", "choices": [
-       {"value": "navy", "label": "Navy", "swatch": "#17264a"}, {"value": "ivory", "label": "Ivory", "swatch": "#fbf7ee"},
-       {"value": "emerald", "label": "Emerald", "swatch": "#124236"}, {"value": "onyx", "label": "Onyx", "swatch": "#26262a"}]}},
-    {"id": "split", "category": "clocks", "name": "Bold Split", "path": "clocks/split.html", "thumb": "thumbs/clock-split.jpg",
-     "short": "Magazine-style time and date in bold color",
-     "description": "The color block sweeps in and the digits roll up like a slot machine. Shapes float inside the block.",
-     "clock": true, "message": true, "seconds": 15,
-     "options": {"param": "theme", "label": "Color", "choices": [
-       {"value": "tomato", "label": "Tomato", "swatch": "#e63946"}, {"value": "cobalt", "label": "Cobalt", "swatch": "#2340d6"},
-       {"value": "mustard", "label": "Mustard", "swatch": "#f2b705"}, {"value": "mint", "label": "Mint", "swatch": "#2ec4a6"},
-       {"value": "ink", "label": "Ink", "swatch": "#141414"}]}},
-    {"id": "neon", "category": "clocks", "name": "Neon Clock", "path": "clocks/neon.html", "thumb": "thumbs/clock-neon.jpg",
-     "short": "Glowing neon signs on a brick wall",
-     "description": "The sign buzzes on and the time lights up one tube at a time. Great for restaurants and bars.",
-     "clock": true, "message": true, "seconds": 15,
-     "options": {"param": "theme", "label": "Neon color", "choices": [
-       {"value": "pink", "label": "Pink", "swatch": "#ff3fa4"}, {"value": "blue", "label": "Blue", "swatch": "#2fa8ff"},
-       {"value": "green", "label": "Green", "swatch": "#39ff88"}, {"value": "orange", "label": "Orange", "swatch": "#ff8a1f"},
-       {"value": "purple", "label": "Purple", "swatch": "#b04dff"}]}},
-    {"id": "arc", "category": "clocks", "name": "Day Arc", "path": "clocks/arc.html", "thumb": "thumbs/clock-arc.jpg",
-     "short": "The sun travels from sunrise to sunset",
-     "description": "A calm, minimal screen. The sun follows its real path across the day; at night the moon and stars take over.",
-     "clock": true, "message": true, "seconds": 15,
-     "options": {"param": "accent", "label": "Sun color", "choices": [
-       {"value": "e8833a", "label": "Orange", "swatch": "#e8833a"}, {"value": "d4a72c", "label": "Gold", "swatch": "#d4a72c"},
-       {"value": "e86a5c", "label": "Coral", "swatch": "#e86a5c"}]}},
-    {"id": "forecast", "category": "weather", "name": "Weather Forecast", "path": "weather/forecast.html", "thumb": "thumbs/weather-forecast.jpg",
-     "short": "A live sky that matches the weather outside",
-     "description": "Sunny, rain, storm, snow or night: the sky matches the real weather in Newnan. The temperature counts up and the 5-day cards fly in.",
-     "clock": false, "message": false, "seconds": 20},
-    {"id": "sky", "category": "weather", "name": "Animated Sky", "short": "Full-screen moving weather scene", "soon": true},
-    {"id": "week", "category": "weather", "name": "Week Ahead", "short": "Seven days at a glance", "soon": true},
-    {"id": "videomenu", "category": "menus", "name": "Video Menu Board", "short": "Your menu over moving food video", "soon": true},
-    {"id": "servicemenu", "category": "menus", "name": "Service Menu", "short": "Prices for shops and services", "soon": true},
-    {"id": "joke", "category": "daily", "name": "Joke of the Day", "short": "A new family-friendly joke every day", "soon": true},
-    {"id": "word", "category": "daily", "name": "Word of the Day", "short": "A new word and its meaning daily", "soon": true},
-    {"id": "christmas", "category": "seasonal", "name": "Merry Christmas", "short": "Plays December 1 to 25 on its own", "soon": true}
+    {
+      "id": "glass",
+      "category": "clocks",
+      "name": "Glass Clock",
+      "path": "clocks/glass.html",
+      "thumb": "thumbs/clock-glass.jpg",
+      "short": "Frosted glass over a live sky that follows the time of day",
+      "description": "The sky behind the glass changes from dawn to day, golden hour, dusk and a starry night. The card rises in and the time comes into focus.",
+      "clock": true,
+      "message": true,
+      "seconds": 15,
+      "options": {
+        "param": "accent",
+        "label": "Accent color",
+        "choices": [
+          {
+            "value": "ffb86b",
+            "label": "Warm",
+            "swatch": "#ffb86b"
+          },
+          {
+            "value": "7ef0d6",
+            "label": "Mint",
+            "swatch": "#7ef0d6"
+          },
+          {
+            "value": "ff8fab",
+            "label": "Rose",
+            "swatch": "#ff8fab"
+          },
+          {
+            "value": "e8c26b",
+            "label": "Gold",
+            "swatch": "#e8c26b"
+          }
+        ]
+      }
+    },
+    {
+      "id": "flip",
+      "category": "clocks",
+      "name": "Flip Clock",
+      "path": "clocks/flip.html",
+      "thumb": "thumbs/clock-flip.jpg",
+      "short": "Retro split-flap cards that flip each minute",
+      "description": "Cards drop in and spin to the time. A spotlight drifts across the wall with dust floating in the light.",
+      "clock": true,
+      "message": true,
+      "seconds": 15,
+      "options": {
+        "param": "theme",
+        "label": "Color",
+        "choices": [
+          {
+            "value": "charcoal",
+            "label": "Charcoal",
+            "swatch": "#26272b"
+          },
+          {
+            "value": "cream",
+            "label": "Cream",
+            "swatch": "#f4ede0"
+          },
+          {
+            "value": "midnight",
+            "label": "Midnight",
+            "swatch": "#16244a"
+          },
+          {
+            "value": "cherry",
+            "label": "Cherry",
+            "swatch": "#5a1220"
+          }
+        ]
+      }
+    },
+    {
+      "id": "analog",
+      "category": "clocks",
+      "name": "Classic Analog",
+      "path": "clocks/analog.html",
+      "thumb": "thumbs/clock-analog.jpg",
+      "short": "An elegant clock face with sweeping hands",
+      "description": "Hour marks draw in around the face and the hands sweep to the time. Soft gold lights drift behind it.",
+      "clock": true,
+      "message": true,
+      "seconds": 15,
+      "options": {
+        "param": "theme",
+        "label": "Color",
+        "choices": [
+          {
+            "value": "navy",
+            "label": "Navy",
+            "swatch": "#17264a"
+          },
+          {
+            "value": "ivory",
+            "label": "Ivory",
+            "swatch": "#fbf7ee"
+          },
+          {
+            "value": "emerald",
+            "label": "Emerald",
+            "swatch": "#124236"
+          },
+          {
+            "value": "onyx",
+            "label": "Onyx",
+            "swatch": "#26262a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "split",
+      "category": "clocks",
+      "name": "Bold Split",
+      "path": "clocks/split.html",
+      "thumb": "thumbs/clock-split.jpg",
+      "short": "Magazine-style time and date in bold color",
+      "description": "The color block sweeps in and the digits roll up like a slot machine. Shapes float inside the block.",
+      "clock": true,
+      "message": true,
+      "seconds": 15,
+      "options": {
+        "param": "theme",
+        "label": "Color",
+        "choices": [
+          {
+            "value": "tomato",
+            "label": "Tomato",
+            "swatch": "#e63946"
+          },
+          {
+            "value": "cobalt",
+            "label": "Cobalt",
+            "swatch": "#2340d6"
+          },
+          {
+            "value": "mustard",
+            "label": "Mustard",
+            "swatch": "#f2b705"
+          },
+          {
+            "value": "mint",
+            "label": "Mint",
+            "swatch": "#2ec4a6"
+          },
+          {
+            "value": "ink",
+            "label": "Ink",
+            "swatch": "#141414"
+          }
+        ]
+      }
+    },
+    {
+      "id": "neon",
+      "category": "clocks",
+      "name": "Neon Clock",
+      "path": "clocks/neon.html",
+      "thumb": "thumbs/clock-neon.jpg",
+      "short": "Glowing neon signs on a brick wall",
+      "description": "The sign buzzes on and the time lights up one tube at a time. Great for restaurants and bars.",
+      "clock": true,
+      "message": true,
+      "seconds": 15,
+      "options": {
+        "param": "theme",
+        "label": "Neon color",
+        "choices": [
+          {
+            "value": "pink",
+            "label": "Pink",
+            "swatch": "#ff3fa4"
+          },
+          {
+            "value": "blue",
+            "label": "Blue",
+            "swatch": "#2fa8ff"
+          },
+          {
+            "value": "green",
+            "label": "Green",
+            "swatch": "#39ff88"
+          },
+          {
+            "value": "orange",
+            "label": "Orange",
+            "swatch": "#ff8a1f"
+          },
+          {
+            "value": "purple",
+            "label": "Purple",
+            "swatch": "#b04dff"
+          }
+        ]
+      }
+    },
+    {
+      "id": "arc",
+      "category": "clocks",
+      "name": "Day Arc",
+      "path": "clocks/arc.html",
+      "thumb": "thumbs/clock-arc.jpg",
+      "short": "The sun travels from sunrise to sunset",
+      "description": "A calm, minimal screen. The sun follows its real path across the day; at night the moon and stars take over.",
+      "clock": true,
+      "message": true,
+      "seconds": 15,
+      "options": {
+        "param": "accent",
+        "label": "Sun color",
+        "choices": [
+          {
+            "value": "e8833a",
+            "label": "Orange",
+            "swatch": "#e8833a"
+          },
+          {
+            "value": "d4a72c",
+            "label": "Gold",
+            "swatch": "#d4a72c"
+          },
+          {
+            "value": "e86a5c",
+            "label": "Coral",
+            "swatch": "#e86a5c"
+          }
+        ]
+      }
+    },
+    {
+      "id": "forecast",
+      "category": "weather",
+      "name": "Weather Forecast",
+      "path": "weather/forecast.html",
+      "thumb": "thumbs/weather-forecast.jpg",
+      "short": "A live sky that matches the weather outside",
+      "description": "Sunny, rain, storm, snow or night: the sky matches the real weather in Newnan. The temperature counts up and the 5-day cards fly in.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "sky",
+      "category": "weather",
+      "name": "Animated Sky",
+      "short": "Full-screen moving weather scene",
+      "soon": true
+    },
+    {
+      "id": "week",
+      "category": "weather",
+      "name": "Week Ahead",
+      "short": "Seven days at a glance",
+      "soon": true
+    },
+    {
+      "id": "videomenu",
+      "category": "menus",
+      "name": "Video Menu Board",
+      "short": "Your menu over moving food video",
+      "soon": true
+    },
+    {
+      "id": "servicemenu",
+      "category": "menus",
+      "name": "Service Menu",
+      "short": "Prices for shops and services",
+      "soon": true
+    },
+    {
+      "id": "joke",
+      "category": "daily",
+      "name": "Joke of the Day",
+      "short": "A new family-friendly joke every day",
+      "soon": true
+    },
+    {
+      "id": "word",
+      "category": "daily",
+      "name": "Word of the Day",
+      "short": "A new word and its meaning daily",
+      "soon": true
+    },
+    {
+      "id": "holidays-woods",
+      "category": "seasonal",
+      "name": "Christmas in the Woods",
+      "path": "seasonal/holidays-woods.html",
+      "thumb": "thumbs/seasonal-holidays-woods.png",
+      "short": "Snow falling on a cozy cabin in the woods",
+      "description": "A real winter scene with gently falling snow and a warm holiday greeting.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "holidays",
+      "category": "seasonal",
+      "name": "Winter Holidays",
+      "path": "seasonal/holidays.html",
+      "thumb": "thumbs/seasonal-holidays.png",
+      "short": "Happy Holidays with twinkling colored lights",
+      "description": "A festive greeting with strings of colored lights and falling snow.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "new-year",
+      "category": "seasonal",
+      "name": "New Year's Countdown",
+      "path": "seasonal/new-year.html",
+      "thumb": "thumbs/seasonal-new-year.png",
+      "short": "Counts down to midnight on New Year's Eve",
+      "description": "Counts the days, then the hours, to the new year, and celebrates when it arrives.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "welcome",
+      "category": "church",
+      "name": "Church Welcome",
+      "path": "church/welcome.html",
+      "thumb": "thumbs/church-welcome.png",
+      "short": "Welcome guests with service times and contact info",
+      "description": "A warm welcome screen with worship times, address and phone number in large, easy-to-read type.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "chapel-welcome",
+      "category": "church",
+      "name": "Bright Chapel Welcome",
+      "path": "church/chapel-welcome.html",
+      "thumb": "thumbs/church-chapel-welcome.png",
+      "short": "A light, airy welcome screen",
+      "description": "A bright, clean welcome with service times and contact information.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "events",
+      "category": "church",
+      "name": "Upcoming Events",
+      "path": "church/events.html",
+      "thumb": "thumbs/church-events.png",
+      "short": "Your church calendar, three events at a time",
+      "description": "Upcoming events with dates and times, shown three at a time in large type.",
+      "clock": false,
+      "message": false,
+      "seconds": 30
+    },
+    {
+      "id": "hymnal-events",
+      "category": "church",
+      "name": "Hymnal Page Events",
+      "path": "church/hymnal-events.html",
+      "thumb": "thumbs/church-hymnal-events.png",
+      "short": "Events styled like a page from a hymnal",
+      "description": "A traditional, printed-page look for upcoming events.",
+      "clock": false,
+      "message": false,
+      "seconds": 30
+    },
+    {
+      "id": "countdown",
+      "category": "church",
+      "name": "Countdown to Sunday",
+      "path": "church/countdown.html",
+      "thumb": "thumbs/church-countdown.png",
+      "short": "Stained-glass countdown to the next service",
+      "description": "A burgundy stained-glass look counting down to the next worship service.",
+      "clock": false,
+      "message": false,
+      "seconds": 15
+    },
+    {
+      "id": "navy-countdown",
+      "category": "church",
+      "name": "Navy & Brass Countdown",
+      "path": "church/navy-countdown.html",
+      "thumb": "thumbs/church-navy-countdown.png",
+      "short": "A classic countdown to the next service",
+      "description": "A navy and brass countdown to the next worship time.",
+      "clock": false,
+      "message": false,
+      "seconds": 15
+    },
+    {
+      "id": "supper",
+      "category": "church",
+      "name": "Wednesday Night Supper",
+      "path": "church/supper.html",
+      "thumb": "thumbs/church-supper.png",
+      "short": "Chalkboard menu for Wednesday supper",
+      "description": "A chalkboard-style menu with the meal, time and price.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "youth-night",
+      "category": "church",
+      "name": "Youth Night",
+      "path": "church/youth-night.html",
+      "thumb": "thumbs/church-youth-night.png",
+      "short": "Fun, bold screen for youth gatherings",
+      "description": "A colorful, energetic screen for youth events. Not a church announcement look.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "would-you-rather",
+      "category": "church",
+      "name": "Would You Rather",
+      "path": "church/would-you-rather.html",
+      "thumb": "thumbs/church-would-you-rather.png",
+      "short": "A fun youth game for the hallway screen",
+      "description": "Two-choice questions that get students talking.",
+      "clock": false,
+      "message": false,
+      "seconds": 30
+    },
+    {
+      "id": "missions",
+      "category": "church",
+      "name": "Missions Spotlight",
+      "path": "church/missions.html",
+      "thumb": "thumbs/church-missions.png",
+      "short": "Photos flip through like a scrapbook",
+      "description": "A missionary or mission-trip spotlight with photos that flip through like scrapbook pages.",
+      "clock": false,
+      "message": false,
+      "seconds": 40
+    },
+    {
+      "id": "bible-trivia",
+      "category": "church",
+      "name": "Bible Trivia",
+      "path": "church/bible-trivia.html",
+      "thumb": "thumbs/church-bible-trivia.png",
+      "short": "Bible questions with a countdown timer",
+      "description": "131 Bible questions (KJV) with a visible timer before each answer. Each screen remembers its place so questions don't repeat.",
+      "clock": false,
+      "message": false,
+      "seconds": 60
+    },
+    {
+      "id": "birthdays",
+      "category": "church",
+      "name": "Birthdays & Anniversaries",
+      "path": "church/birthdays.html",
+      "thumb": "thumbs/church-birthdays.png",
+      "short": "Celebrate the month's birthdays",
+      "description": "Honors church members' birthdays and anniversaries for the month.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "celebrations",
+      "category": "church",
+      "name": "Celebrations",
+      "path": "church/celebrations.html",
+      "thumb": "thumbs/church-celebrations.png",
+      "short": "Baptisms, new members and milestones",
+      "description": "Celebrates special moments in the life of the church.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "seasons",
+      "category": "church",
+      "name": "Seasons of the Church Year",
+      "path": "church/seasons.html",
+      "thumb": "thumbs/church-seasons.png",
+      "short": "Changes with the season on its own",
+      "description": "Shows the current season of the year with a matching verse.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "advent",
+      "category": "church",
+      "name": "Advent Wreath",
+      "path": "church/advent.html",
+      "thumb": "thumbs/church-advent.png",
+      "short": "A new candle lights each week of Advent",
+      "description": "Real candle flames light one more candle each week, with the week's theme, verse and days until Christmas.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "christmas",
+      "category": "church",
+      "name": "Christmas Nativity",
+      "path": "church/christmas.html",
+      "thumb": "thumbs/church-christmas.png",
+      "short": "The Nativity under a shining star",
+      "description": "Counts down to Christmas, then says Merry Christmas through January 5. Luke 2:11.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "lent",
+      "category": "church",
+      "name": "Lent",
+      "path": "church/lent.html",
+      "thumb": "thumbs/church-lent.png",
+      "short": "A candle in a quiet window",
+      "description": "For Ash Wednesday through Holy Week, with a softly flickering candle. Joel 2:13.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "easter",
+      "category": "church",
+      "name": "Easter Sunrise",
+      "path": "church/easter.html",
+      "thumb": "thumbs/church-easter.png",
+      "short": "The empty cross at sunrise",
+      "description": "Counts down to Easter, then proclaims He Is Risen! until Pentecost.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "easter-garden",
+      "category": "church",
+      "name": "Easter Flower Cross",
+      "path": "church/easter-garden.html",
+      "thumb": "thumbs/church-easter-garden.png",
+      "short": "A cross covered in spring flowers",
+      "description": "A springtime Easter screen with drifting petals.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "pentecost",
+      "category": "church",
+      "name": "Pentecost",
+      "path": "church/pentecost.html",
+      "thumb": "thumbs/church-pentecost.png",
+      "short": "Light pours in around the dove",
+      "description": "Rays of light and rising embers for Pentecost Sunday.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    },
+    {
+      "id": "thanksgiving",
+      "category": "church",
+      "name": "Thanksgiving",
+      "path": "church/thanksgiving.html",
+      "thumb": "thumbs/church-thanksgiving.png",
+      "short": "A harvest scene with falling leaves",
+      "description": "Counts down to Thanksgiving with Psalm 107:1 and soft falling leaves.",
+      "clock": false,
+      "message": false,
+      "seconds": 20
+    }
   ]
 }
