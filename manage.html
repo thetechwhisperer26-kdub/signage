@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 9: playlists, schedules, screens; template catalog; transitions -->
+<!-- Client dashboard, version 9.1: playlists, schedules with a calendar (week, month, list), screens; template catalog; transitions -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -194,6 +194,62 @@
   .vscr { position:relative; aspect-ratio:16/9; background:#000; border-radius:10px; overflow:hidden; }
   .vscr iframe, .vscr img { position:absolute; inset:0; width:100%; height:100%; border:0; object-fit:contain; }
   .vscr .preview { position:absolute; inset:0; margin:0; border-radius:0; }
+  /* name box (replaces the browser's own pop-up) */
+  #ask { position:fixed; inset:0; background:rgba(15,23,42,.45); display:none; align-items:flex-start; justify-content:center; z-index:30; padding:12vh 16px 16px; }
+  #ask.on { display:flex; }
+  #ask .box { background:#fff; border-radius:14px; width:min(440px,100%); padding:20px 22px 18px; box-shadow:0 24px 60px rgba(15,23,42,.3); border-top:5px solid var(--brand); }
+  #ask h3 { margin:0 0 4px; font-size:18px; }
+  #ask .actions { justify-content:flex-end; }
+  /* calendar (version 9.1) */
+  .ctop { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .ctop h3 { margin:0; font-size:18px; }
+  .spick { width:auto; min-width:170px; font-weight:700; }
+  .vseg { display:inline-flex; border:2px solid var(--brand); border-radius:10px; overflow:hidden; }
+  .vseg button { border:0; background:#fff; color:var(--brand); font:inherit; font-weight:700; padding:7px 16px; cursor:pointer; }
+  .vseg button.on { background:var(--brand); color:var(--brandText); }
+  .cnav { display:flex; align-items:center; gap:8px; margin-left:auto; }
+  .cnav b { min-width:170px; text-align:center; font-size:16px; }
+  .arrow { border:1px solid var(--line); background:#fff; border-radius:8px; width:36px; height:36px; font-size:18px; font-weight:700; cursor:pointer; color:var(--text); }
+  .cinfo { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between; margin:12px 0 10px; }
+  .cinfo .note { margin:0; flex:1; min-width:240px; }
+  .cbtns { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .wwrap { overflow-x:auto; }
+  .wgrid { display:grid; grid-template-columns:62px repeat(7, minmax(92px, 1fr)); border-top:1px solid var(--line); min-width:720px; }
+  .wdh { text-align:center; padding:8px 0; font-size:12.5px; color:var(--muted); font-weight:700; border-bottom:1px solid var(--line); }
+  .wdh big { display:block; font-size:20px; color:var(--text); margin-top:2px; }
+  .wdh.today big { background:var(--brand); color:var(--brandText); border-radius:50%; width:34px; height:34px; line-height:34px; margin:2px auto 0; }
+  .wtimes div { height:36px; font-size:11px; color:var(--muted); text-align:right; padding-right:8px; transform:translateY(-7px); }
+  .wcol { position:relative; border-left:1px solid var(--line); cursor:copy;
+          background-image:linear-gradient(to bottom, transparent calc(100% - 1px), #EEF0F3 calc(100% - 1px)); }
+  .wcol:hover { background-color:#FAFBFC; }
+  .wev { position:absolute; border:0; border-radius:7px; color:#fff; font:inherit; font-size:12px; font-weight:700; padding:5px 7px; text-align:left;
+         overflow:hidden; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.15); display:flex; flex-direction:column; justify-content:flex-start; }
+  .wev span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .wev small { font-weight:600; opacity:.92; font-size:11px; }
+  .wev:hover { filter:brightness(1.08); box-shadow:0 0 0 2px #fff, 0 0 0 4px var(--brand); z-index:4; }
+  .wev.take { z-index:3; border:2px solid #7F1D1D; background-image:repeating-linear-gradient(45deg, rgba(255,255,255,.22) 0 6px, transparent 6px 12px); }
+  .wnow { position:absolute; left:0; right:0; height:2px; background:#DC2626; z-index:5; pointer-events:none; }
+  .wnow::before { content:""; position:absolute; left:-5px; top:-4px; width:10px; height:10px; border-radius:50%; background:#DC2626; }
+  .mgrid { display:grid; grid-template-columns:repeat(7, 1fr); border-top:1px solid var(--line); border-left:1px solid var(--line); }
+  .mh { text-align:center; padding:8px 0; font-size:12px; font-weight:700; color:var(--muted); border-right:1px solid var(--line); border-bottom:1px solid var(--line); background:#FAFBFC; }
+  .mday { min-height:96px; border:0; border-right:1px solid var(--line); border-bottom:1px solid var(--line); padding:5px 6px; font:inherit; font-size:12px; text-align:left;
+          background:#fff; cursor:pointer; display:flex; flex-direction:column; align-items:stretch; min-width:0; color:var(--text); }
+  .mday:hover { background:#FAFBFC; } .mday.dim { background:#FAFBFC; color:#B6BCC6; }
+  .mday .n { font-weight:700; font-size:13px; }
+  .mday.today .n { background:var(--brand); color:var(--brandText); border-radius:50%; width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center; }
+  .dots { display:flex; gap:3px; margin:4px 0 2px; flex-wrap:wrap; } .dots i { width:9px; height:9px; border-radius:50%; }
+  .chip { display:block; border-radius:5px; color:#fff; font-weight:700; font-size:11px; padding:2px 6px; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chip.take { background-image:repeating-linear-gradient(45deg, rgba(255,255,255,.22) 0 5px, transparent 5px 10px); }
+  .clegend { display:flex; gap:14px; flex-wrap:wrap; margin-top:12px; font-size:13px; color:var(--muted); align-items:center; }
+  .clegend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+  .clegend i.take { background:#DC2626 repeating-linear-gradient(45deg, rgba(255,255,255,.35) 0 3px, transparent 3px 6px); }
+  .ctip { background:color-mix(in srgb, var(--brand) 8%, white); border:1px solid color-mix(in srgb, var(--brand) 25%, white); border-radius:10px; padding:10px 14px; font-size:13.5px; margin-top:12px; }
+  #panel { position:fixed; inset:0; background:rgba(15,23,42,.45); display:none; align-items:flex-start; justify-content:center; z-index:25; padding:6vh 16px 16px; overflow-y:auto; }
+  #panel.on { display:flex; }
+  .pbox { background:#fff; border-radius:14px; width:min(620px, 100%); box-shadow:0 24px 60px rgba(15,23,42,.3); border-top:5px solid var(--brand); padding:16px 20px 18px; }
+  .phd { display:flex; align-items:center; gap:10px; } .phd b { flex:1; font-size:18px; }
+  .pbox .rowform { background:none; border:0; padding:0; margin:0; }
+  .btn.small { margin-top:4px; }
+  @media (max-width:640px) { .cnav { margin-left:0; width:100%; justify-content:space-between; } .cnav b { min-width:0; } }
 </style>
 </head>
 <body>
@@ -226,8 +282,8 @@
   </section>
   <section class="page" id="p-schedules">
     <p class="note" style="margin-top:14px">A <b>schedule</b> decides which playlist plays on which days and at what times. Each screen follows one schedule.</p>
+    <div class="addrow" style="margin:0 0 12px"><button class="btn" id="newSched">+ New schedule</button></div>
     <div id="schedList"></div>
-    <button class="btn primary" id="newSched">+ New schedule</button>
   </section>
   <section class="page" id="p-screens">
     <p class="note" style="margin-top:14px">Pick which schedule each screen follows. A change shows up on the TV within a few minutes.</p>
@@ -236,6 +292,8 @@
 </main>
 <section id="catalog" style="display:none"></section>
 <div id="viewer"><div class="vbox"><div class="vhead"><span class="t" id="vTitle"></span><button class="mini" id="vClose">Close ✕</button></div><div class="vscr" id="vScr"></div></div></div>
+<div id="panel"><div class="pbox"><div class="phd"><b id="panelTitle"></b><button class="mini" id="panelClose">Close ✕</button></div><div id="panelBody"></div></div></div>
+<div id="ask"><div class="box"><h3 id="askTitle"></h3><p class="note" id="askNote" style="margin:0 0 6px"></p><input type="text" id="askInput" maxlength="40"><div class="actions"><button class="btn" id="askCancel">Cancel</button><button class="btn primary" id="askOk">OK</button></div></div></div>
 <div id="toast"></div>
 <script>
   // The link names the client (?c=kims-tacos). Their Sheet's address comes from clients/<name>/config.json.
@@ -250,8 +308,7 @@
   var openKey = null;       // the slide whose editor is open
   var PAGE = 'playlists';
   var CUR = null;           // the playlist shown on the Playlists page
-  var openRow = null;       // the schedule row whose editor is open ('new:<schedule>' for a new one)
-  var busy = false;         // true while a form is open, so the page doesn't refresh under you
+    var busy = false;         // true while a form is open, so the page doesn't refresh under you
   var TRANSITIONS = ['Fade', 'Slide from left', 'Slide from right', 'Wipe', 'Diagonal wipe', 'Circle reveal', 'Zoom in', 'Zoom out', 'None'];
 
   function el(tag, cls, text) {
@@ -389,6 +446,20 @@
     var t = el('span', null, text); if (small) t.appendChild(el('small', null, small));
     l.appendChild(c); l.appendChild(t); parent.appendChild(l); return c;
   }
+  // A name box that matches the dashboard (the browser's own pop-up shows the web address and looks out of place).
+  function askName(title, note, value, okText, then) {
+    var box = document.getElementById('ask'), inp = document.getElementById('askInput'), ok = document.getElementById('askOk');
+    document.getElementById('askTitle').textContent = title;
+    document.getElementById('askNote').textContent = note || '';
+    ok.textContent = okText || 'OK';
+    inp.value = value || ''; box.classList.add('on'); busy = true;
+    inp.focus(); inp.select();
+    function close() { box.classList.remove('on'); busy = !!openKey || document.getElementById('panel').classList.contains('on'); ok.onclick = null; inp.onkeydown = null; }
+    ok.onclick = function () { var v = inp.value.trim(); if (!v) { inp.focus(); return; } close(); then(v); };
+    document.getElementById('askCancel').onclick = close;
+    box.onclick = function (e) { if (e.target === box) close(); };
+    inp.onkeydown = function (e) { if (e.key === 'Enter') ok.click(); if (e.key === 'Escape') close(); };
+  }
   function confirmBtn(btn, text, go) {
     btn.onclick = function () {
       if (!btn._armed) { btn._armed = true; btn.textContent = text; setTimeout(function () { btn._armed = false; }, 4000); return; }
@@ -486,9 +557,9 @@
     });
     var add = el('button', 'pl add', '+ New playlist');
     add.onclick = function () {
-      var name = prompt('Name for the new playlist (for example: Lunch Menu)');
-      if (!name || !name.trim()) return;
-      call('createPlaylist', [name], function (n) { CUR = n; toast('Playlist “' + n + '” made. Now add some slides.'); load(); });
+      askName('New playlist', 'Give it a name, like Lunch Menu or Lobby.', '', 'Make playlist', function (name) {
+        call('createPlaylist', [name], function (n) { CUR = n; toast('Playlist “' + n + '” made. Now add some slides.'); load(); });
+      });
     };
     list.appendChild(add);
     renderPlaylistBody();
@@ -501,12 +572,15 @@
     head.appendChild(el('h2', null, CUR));
     var ren = el('button', 'mini', 'Rename'), cp = el('button', 'mini', 'Copy'), pv = el('button', 'mini', '▶ Preview'), del = el('button', 'mini danger', 'Delete');
     ren.onclick = function () {
-      var n = prompt('New name for “' + CUR + '”', CUR); if (!n || !n.trim() || n.trim() === CUR) return;
-      call('renamePlaylist', [CUR, n], function (nn) { CUR = nn; toast('Renamed.'); load(); });
+      askName('Rename playlist', 'Schedules that use it keep working with the new name.', CUR, 'Rename', function (n) {
+        if (n === CUR) return;
+        call('renamePlaylist', [CUR, n], function (nn) { CUR = nn; toast('Renamed.'); load(); });
+      });
     };
     cp.onclick = function () {
-      var n = prompt('Name for the copy', CUR + ' copy'); if (!n || !n.trim()) return;
-      call('copyPlaylist', [CUR, n], function (nn) { CUR = nn; toast('Copied. You are now looking at “' + nn + '”.'); load(); });
+      askName('Copy “' + CUR + '”', 'The copy gets all the same slides. Changing one never changes the other.', CUR + ' copy', 'Make copy', function (n) {
+        call('copyPlaylist', [CUR, n], function (nn) { CUR = nn; toast('Copied. You are now looking at “' + nn + '”.'); load(); });
+      });
     };
     pv.onclick = function () { previewPlaylist(CUR); };
     confirmBtn(del, 'Tap again to delete the playlist and its slides', function () {
@@ -515,7 +589,7 @@
     head.appendChild(ren); head.appendChild(cp); head.appendChild(pv); head.appendChild(del);
     box.appendChild(head);
     var used = schedulesUsing(CUR);
-    box.appendChild(el('p', 'note', used.length ? 'Used by the ' + used.join(', ') + ' schedule' + (used.length > 1 ? 's' : '') + '.'
+    box.appendChild(el('p', 'note', used.length ? 'On ' + (used.length > 1 ? 'these schedules: ' : 'this schedule: ') + used.join(', ') + '.'
       : 'Not on any schedule yet, so it is not playing. Add it to a schedule on the Schedules page.'));
     var newBox = el('div'); newBox.id = 'newBox'; box.appendChild(newBox);
     var list = slidesOf(CUR);
@@ -705,37 +779,263 @@
     v._stop = function () { clearTimeout(timer); box.textContent = ''; };
     v.classList.add('on'); busy = true; show();
   }
-  function closeViewer() { var v = document.getElementById('viewer'); if (v._stop) v._stop(); v.classList.remove('on'); busy = !!openKey || !!openRow; }
+  function closeViewer() { var v = document.getElementById('viewer'); if (v._stop) v._stop(); v.classList.remove('on'); busy = !!openKey || document.getElementById('panel').classList.contains('on'); }
   document.getElementById('vClose').onclick = closeViewer;
   document.getElementById('viewer').onclick = function (e) { if (e.target === this) closeViewer(); };
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeViewer(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('viewer').classList.contains('on')) closeViewer(); });
 
   /* ---------------------------------------------------------- schedules */
+  var SCHED = null;                 // the schedule shown on the Schedules page
+  var VIEW = 'week';                // week, month or list
+  var ANCHOR = new Date();          // a day inside the week or month being shown
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); x.setHours(0, 0, 0, 0); return x; }
+  function toMin(hhmm) { var p = hhmm.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+  function hourText(h) { return h === 0 || h === 24 ? '12 AM' : h === 12 ? '12 PM' : (h % 12) + (h < 12 ? ' AM' : ' PM'); }
+  function rangeText(r) {
+    if (!r.from && !r.to) return 'All day';
+    return (prettyTime(r.from) || 'Start of day') + ' – ' + (prettyTime(r.to) || 'close');
+  }
+  // Is this schedule row on for this date (ignoring the time of day)?
+  function rowOnDate(r, d) {
+    if (!r.on || !r.playlist) return false;
+    var day = ymd(d), wk = d.getDay() === 0 || d.getDay() === 6;
+    if (r.start && day < r.start) return false;
+    if (r.end && day > r.end) return false;
+    if (r.days === 'Weekdays' && wk) return false;
+    if (r.days === 'Weekends' && !wk) return false;
+    return true;
+  }
+  function curSched() {
+    if (!data.schedules.length) return null;
+    var s = data.schedules.filter(function (x) { return x.name === SCHED; })[0];
+    if (!s) { s = data.schedules[0]; SCHED = s.name; }
+    return s;
+  }
+
+  // A pop-up panel that holds the add/edit forms (matches the dashboard).
+  function openPanel(title, node) {
+    document.getElementById('panelTitle').textContent = title;
+    var b = document.getElementById('panelBody'); b.textContent = ''; b.appendChild(node);
+    document.getElementById('panel').classList.add('on'); busy = true;
+  }
+  function closePanel() { document.getElementById('panel').classList.remove('on'); document.getElementById('panelBody').textContent = ''; busy = !!openKey; }
+  document.getElementById('panelClose').onclick = closePanel;
+  document.getElementById('panel').onclick = function (e) { if (e.target === this) closePanel(); };
+
   function renderSchedules() {
     var box = document.getElementById('schedList'); box.textContent = '';
-    data.schedules.forEach(function (sc) { box.appendChild(scheduleCard(sc)); });
-  }
-  function scheduleCard(sc) {
+    var sc = curSched();
     var card = el('div', 'sched');
-    var head = el('div', 'shead');
-    head.appendChild(el('h3', null, sc.name));
-    var ren = el('button', 'mini', 'Rename'), del = el('button', 'mini danger', 'Delete');
-    ren.onclick = function () {
-      var n = prompt('New name for the “' + sc.name + '” schedule', sc.name); if (!n || !n.trim() || n.trim() === sc.name) return;
-      call('renameSchedule', [sc.name, n], function () { toast('Renamed.'); load(); });
-    };
-    confirmBtn(del, 'Tap again to delete', function () { call('deleteSchedule', [sc.name], function () { toast('Schedule deleted.'); load(); }); });
-    head.appendChild(ren); head.appendChild(del);
-    var users = data.screens.filter(function (x) { return x.schedule.toLowerCase() === sc.name.toLowerCase(); }).map(function (x) { return x.name; });
-    head.appendChild(el('span', 'uses', users.length ? 'Used by: ' + users.join(', ') : 'No screens use this schedule yet'));
-    card.appendChild(head);
-    card.appendChild(timeline(sc));
-    var now = playingText(sc, new Date()), nx = nextChange(sc);
-    card.appendChild(el('p', 'note', now ? 'Playing now: ' + now + (nx ? ' · ' + (nx.what ? nx.what : 'nothing') + ' starts ' + whenText(nx.at) : '')
-      : 'Nothing is scheduled right now, so screens on this schedule show only your business name.' + (nx && nx.what ? ' ' + nx.what + ' starts ' + whenText(nx.at) + '.' : '')));
+    // Top bar: schedule picker, view switch, arrows
+    var top = el('div', 'ctop');
+    top.appendChild(el('h3', null, 'Schedule:'));
+    var pick = select(data.schedules.map(function (x) { return x.name; }), sc ? sc.name : '');
+    pick.className = 'spick';
+    pick.onchange = function () { SCHED = pick.value; renderSchedules(); };
+    top.appendChild(pick);
+    var seg = el('div', 'vseg');
+    [['week', 'Week'], ['month', 'Month'], ['list', 'List']].forEach(function (v) {
+      var b = el('button', VIEW === v[0] ? 'on' : '', v[1]);
+      b.onclick = function () { VIEW = v[0]; renderSchedules(); };
+      seg.appendChild(b);
+    });
+    top.appendChild(seg);
+    if (VIEW !== 'list') {
+      var nav = el('div', 'cnav');
+      var prev = el('button', 'arrow', '‹'), next = el('button', 'arrow', '›'), today = el('button', 'mini', 'Today');
+      var label = el('b');
+      if (VIEW === 'week') {
+        var ws = weekStart(ANCHOR), we = addDays(ws, 6);
+        label.textContent = MONTHS[ws.getMonth()].slice(0, 3) + ' ' + ws.getDate() + ' – ' +
+          (we.getMonth() !== ws.getMonth() ? MONTHS[we.getMonth()].slice(0, 3) + ' ' : '') + we.getDate() + ', ' + we.getFullYear();
+      } else label.textContent = MONTHS[ANCHOR.getMonth()] + ' ' + ANCHOR.getFullYear();
+      prev.onclick = function () { shift(-1); }; next.onclick = function () { shift(1); };
+      today.onclick = function () { ANCHOR = new Date(); renderSchedules(); };
+      nav.appendChild(prev); nav.appendChild(label); nav.appendChild(next); nav.appendChild(today);
+      top.appendChild(nav);
+    }
+    card.appendChild(top);
+    if (!sc) { card.appendChild(el('div', 'empty', 'No schedules yet. Tap “+ New schedule” to make one.')); box.appendChild(card); return; }
 
+    // Second bar: who uses it, what's playing, schedule buttons
+    var info = el('div', 'cinfo');
+    var users = data.screens.filter(function (x) { return x.schedule.toLowerCase() === sc.name.toLowerCase(); }).map(function (x) { return x.name; });
+    var now = playingText(sc, new Date()), nx = nextChange(sc);
+    var txt = el('div', 'note');
+    txt.textContent = (users.length ? 'Used by: ' + users.join(', ') : 'No screens use this schedule yet') + ' · ' +
+      (now ? 'Playing now: ' + now : 'Nothing scheduled right now') + (nx ? ' · Next: ' + (nx.what || 'nothing') + ' at ' + whenText(nx.at) : '');
+    info.appendChild(txt);
+    var btns = el('div', 'cbtns');
+    var add = el('button', 'btn primary', '+ Add a playlist'), tk = el('button', 'btn', 'Takeover message…'),
+        ren = el('button', 'mini', 'Rename'), del = el('button', 'mini danger', 'Delete');
+    add.onclick = function () { openPanel('Add a playlist to ' + sc.name, rowForm(sc, null, {})); };
+    tk.onclick = function () { openPanel('Takeover message for ' + sc.name, takeoverForm(sc)); };
+    ren.onclick = function () {
+      askName('Rename schedule', 'Screens that follow it keep working with the new name.', sc.name, 'Rename', function (n) {
+        if (n === sc.name) return;
+        call('renameSchedule', [sc.name, n], function (nn) { SCHED = nn; toast('Renamed.'); load(); });
+      });
+    };
+    confirmBtn(del, 'Tap again to delete', function () { call('deleteSchedule', [sc.name], function () { SCHED = null; toast('Schedule deleted.'); load(); }); });
+    btns.appendChild(add); btns.appendChild(tk); btns.appendChild(ren); btns.appendChild(del);
+    info.appendChild(btns);
+    card.appendChild(info);
+
+    if (VIEW === 'week') card.appendChild(weekView(sc));
+    else if (VIEW === 'month') card.appendChild(monthView(sc));
+    else card.appendChild(listView(sc));
+    card.appendChild(legend(sc));
+    var tip = el('div', 'ctip');
+    tip.textContent = VIEW === 'week' ? '👆 Click an empty spot to put a playlist there. Click a colored block to change its times or days.'
+      : VIEW === 'month' ? '👆 Click a day to see its times, or to add something just for that date, like a holiday menu.'
+      : '👆 Tap Edit to change a playlist’s days, times or dates.';
+    card.appendChild(tip);
+    box.appendChild(card);
+  }
+  function weekStart(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; } // Monday
+  function shift(n) {
+    var a = new Date(ANCHOR);
+    if (VIEW === 'week') a.setDate(a.getDate() + 7 * n); else { a.setDate(1); a.setMonth(a.getMonth() + n); }
+    ANCHOR = a; renderSchedules();
+  }
+  function legend(sc) {
+    var lg = el('div', 'clegend'), seen = [];
+    sc.rows.forEach(function (r) {
+      if (!r.playlist || seen.indexOf(r.playlist) !== -1) return; seen.push(r.playlist);
+      var s = el('span'); var i = el('i'); i.style.background = color(r.playlist); s.appendChild(i); s.appendChild(document.createTextNode(r.playlist)); lg.appendChild(s);
+    });
+    if (VIEW === 'month') lg.appendChild(el('span', 'lnote', 'Dots = plays every week · Bars = only on certain dates'));
+    if (sc.rows.some(function (r) { return r.takeover; })) { var t = el('span'); var ti = el('i', 'take'); t.appendChild(ti); t.appendChild(document.createTextNode('Takeover')); lg.appendChild(t); }
+    return lg;
+  }
+
+  // Week: days across, hours down, a colored block for each playlist.
+  function weekView(sc) {
+    var HH = 36, ws = weekStart(ANCHOR), todayStr = ymd(new Date());
+    var first = 6;
+    sc.rows.forEach(function (r) { if (r.on && r.from) first = Math.min(first, Math.floor(toMin(r.from) / 60)); if (r.on && r.from && r.to && toMin(r.to) < toMin(r.from)) first = 0; });
+    var grid = el('div', 'wgrid');
+    grid.appendChild(el('div', 'wdh'));
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(ws, i), h = el('div', 'wdh' + (ymd(d) === todayStr ? ' today' : ''));
+      h.appendChild(document.createTextNode(DAYS[d.getDay()].slice(0, 3).toUpperCase()));
+      h.appendChild(el('big', null, String(d.getDate())));
+      grid.appendChild(h);
+    }
+    var times = el('div', 'wtimes');
+    for (var hr = first; hr < 24; hr++) times.appendChild(el('div', null, hourText(hr)));
+    grid.appendChild(times);
+    for (i = 0; i < 7; i++) grid.appendChild(dayColumn(sc, addDays(ws, i), first, HH, todayStr));
+    var wrap = el('div', 'wwrap'); wrap.appendChild(grid); return wrap;
+  }
+  function dayColumn(sc, d, first, HH, todayStr) {
+    var col = el('div', 'wcol'); col.style.height = ((24 - first) * HH) + 'px';
+    col.style.backgroundSize = '100% ' + HH + 'px';
+    var prev = addDays(d, -1), blocks = [];
+    sc.rows.forEach(function (r) {
+      var f = r.from ? toMin(r.from) : 0, t = r.to ? toMin(r.to) : 1440;
+      if (f < t) { if (rowOnDate(r, d)) blocks.push({ r: r, f: f, t: t }); }
+      else { // runs past midnight
+        if (rowOnDate(r, d)) blocks.push({ r: r, f: f, t: 1440 });
+        if (rowOnDate(r, prev)) blocks.push({ r: r, f: 0, t: t });
+      }
+    });
+    // Side by side when two playlists share the same time; takeovers lie on top.
+    var normal = blocks.filter(function (b) { return !b.r.takeover; }).sort(function (a, b) { return a.f - b.f || b.t - a.t; });
+    var clusters = [], cur = null;
+    normal.forEach(function (b) {
+      if (!cur || b.f >= cur.end) { cur = { end: b.t, items: [] }; clusters.push(cur); }
+      cur.end = Math.max(cur.end, b.t);
+      var lanes = cur.items.map(function (x) { return x.lane; }), lane = 0;
+      while (cur.items.some(function (x) { return x.lane === lane && x.t > b.f; })) lane++;
+      b.lane = lane; cur.items.push(b);
+    });
+    clusters.forEach(function (c) { var n = Math.max.apply(null, c.items.map(function (x) { return x.lane; })) + 1; c.items.forEach(function (x) { x.lanes = n; }); });
+    var all = normal.concat(blocks.filter(function (b) { return b.r.takeover; }).map(function (b) { b.lane = 0; b.lanes = 1; return b; }));
+    all.forEach(function (b) {
+      var top = Math.max(0, b.f - first * 60) / 60 * HH, bot = (b.t - first * 60) / 60 * HH;
+      if (bot <= 0) return;
+      var e = el('button', 'wev' + (b.r.takeover ? ' take' : ''));
+      e.style.top = top + 'px'; e.style.height = Math.max(18, bot - top - 3) + 'px';
+      e.style.left = 'calc(' + (b.lane / b.lanes * 100) + '% + 3px)'; e.style.width = 'calc(' + (100 / b.lanes) + '% - 6px)';
+      e.style.background = color(b.r.playlist);
+      e.appendChild(el('span', null, b.r.playlist));
+      e.appendChild(el('small', null, (b.r.takeover ? 'Takeover · ' : '') + rangeText(b.r)));
+      e.title = b.r.playlist + ' · ' + b.r.days + ' · ' + rangeText(b.r) + (b.r.start || b.r.end ? ' · ' + datesText(b.r) : '') + ' — click to change';
+      e.onclick = function (ev) { ev.stopPropagation(); openPanel('Change ' + b.r.playlist + ' on ' + sc.name, rowForm(sc, b.r)); };
+      col.appendChild(e);
+    });
+    if (ymd(d) === todayStr) {
+      var n = new Date(), nl = el('div', 'wnow'); nl.style.top = ((n.getHours() * 60 + n.getMinutes() - first * 60) / 60 * HH) + 'px';
+      if (n.getHours() >= first) col.appendChild(nl);
+    }
+    col.onclick = function (ev) {
+      var y = ev.clientY - col.getBoundingClientRect().top, hr = Math.min(23, first + Math.floor(y / HH));
+      var wk = d.getDay() === 0 || d.getDay() === 6;
+      openPanel('Add a playlist to ' + sc.name, rowForm(sc, null, { from: pad(hr) + ':00', to: hr < 23 ? pad(hr + 1) + ':00' : '', days: wk ? 'Weekends' : 'Weekdays', date: ymd(d) }));
+    };
+    return col;
+  }
+
+  // Month: dots for playlists that play every week, bars for playlists set for certain dates.
+  function monthView(sc) {
+    var first = new Date(ANCHOR.getFullYear(), ANCHOR.getMonth(), 1), start = addDays(first, -first.getDay()), todayStr = ymd(new Date());
+    var grid = el('div', 'mgrid');
+    ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].forEach(function (x) { grid.appendChild(el('div', 'mh', x)); });
+    for (var i = 0; i < 42; i++) {
+      var d = addDays(start, i);
+      if (i === 35 && d.getMonth() !== first.getMonth()) break;
+      grid.appendChild(monthDay(sc, d, d.getMonth() !== first.getMonth(), ymd(d) === todayStr));
+    }
+    return grid;
+  }
+  function monthDay(sc, d, dim, isToday) {
+    var c = el('button', 'mday' + (dim ? ' dim' : '') + (isToday ? ' today' : ''));
+    c.appendChild(el('span', 'n', String(d.getDate())));
+    var rows = sc.rows.filter(function (r) { return rowOnDate(r, d); });
+    var weekly = [], dots = el('div', 'dots');
+    rows.filter(function (r) { return !r.start && !r.end && !r.takeover; }).forEach(function (r) {
+      if (weekly.indexOf(r.playlist) !== -1) return; weekly.push(r.playlist);
+      var i = el('i'); i.style.background = color(r.playlist); i.title = r.playlist + ' · ' + rangeText(r); dots.appendChild(i);
+    });
+    if (weekly.length) c.appendChild(dots);
+    rows.filter(function (r) { return r.start || r.end || r.takeover; }).forEach(function (r) {
+      var ch = el('span', 'chip' + (r.takeover ? ' take' : ''), r.playlist + (r.from ? ' · ' + prettyTime(r.from) : ''));
+      ch.style.background = color(r.playlist); c.appendChild(ch);
+    });
+    c.onclick = function () { openPanel(DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate(), dayDetail(sc, d)); };
+    return c;
+  }
+  function dayDetail(sc, d) {
+    var box = el('div');
+    var rows = sc.rows.filter(function (r) { return rowOnDate(r, d); }).sort(function (a, b) { return (a.from || '') < (b.from || '') ? -1 : 1; });
+    if (!rows.length) box.appendChild(el('p', 'note', 'Nothing is scheduled on this day, so screens show only your business name.'));
     var t = el('table', 'rows');
-    var hr = el('tr'); ['Playlist', 'Days', 'From', 'To', 'Dates', ''].forEach(function (h, i) { var th = el('th', i === 4 ? 'hide-s' : null, h); hr.appendChild(th); }); t.appendChild(hr);
+    rows.forEach(function (r) {
+      var tr = el('tr'), td = el('td'), sw = el('span', 'sw2'); sw.style.background = color(r.playlist);
+      td.appendChild(sw); td.appendChild(document.createTextNode(r.playlist)); if (r.takeover) td.appendChild(el('span', 'tag', 'TAKEOVER'));
+      tr.appendChild(td); tr.appendChild(el('td', null, rangeText(r)));
+      tr.appendChild(el('td', null, r.start || r.end ? 'Only ' + datesText(r) : 'Every week'));
+      var te = el('td'); te.style.textAlign = 'right'; var eb = el('button', 'ebtn', '✎ Edit');
+      eb.onclick = function () { openPanel('Change ' + r.playlist + ' on ' + sc.name, rowForm(sc, r)); };
+      te.appendChild(eb); tr.appendChild(te); t.appendChild(tr);
+    });
+    if (rows.length) box.appendChild(t);
+    var acts = el('div', 'actions');
+    var add = el('button', 'btn primary', '+ Add something just for this date');
+    add.onclick = function () { openPanel('Add a playlist on ' + MONTHS[d.getMonth()] + ' ' + d.getDate(), rowForm(sc, null, { start: ymd(d), end: ymd(d) })); };
+    acts.appendChild(add); box.appendChild(acts);
+    return box;
+  }
+
+  // List: one row per playlist on this schedule.
+  function listView(sc) {
+    var t = el('table', 'rows');
+    var hr = el('tr'); ['Playlist', 'Days', 'From', 'To', 'Dates', ''].forEach(function (h, i) { hr.appendChild(el('th', i === 4 ? 'hide-s' : null, h)); }); t.appendChild(hr);
     sc.rows.forEach(function (r) {
       var tr = el('tr', r.on ? '' : 'off');
       var td = el('td'); var sw = el('span', 'sw2'); sw.style.background = color(r.playlist); td.appendChild(sw); td.appendChild(document.createTextNode(r.playlist));
@@ -746,59 +1046,17 @@
       tr.appendChild(el('td', null, prettyTime(r.to) || (r.from ? 'End of day' : '')));
       tr.appendChild(el('td', 'hide-s', datesText(r)));
       var te = el('td'); te.style.textAlign = 'right';
-      var eb = el('button', 'ebtn', openRow === r.row ? '✕ Close' : '✎ Edit');
-      eb.onclick = function () { openRow = openRow === r.row ? null : r.row; busy = !!openRow; renderSchedules(); };
+      var eb = el('button', 'ebtn', '✎ Edit');
+      eb.onclick = function () { openPanel('Change ' + r.playlist + ' on ' + sc.name, rowForm(sc, r)); };
       te.appendChild(eb); tr.appendChild(te); t.appendChild(tr);
-      if (openRow === r.row) { var fr = el('tr'), fd = el('td'); fd.colSpan = 6; fd.appendChild(rowForm(sc, r)); fr.appendChild(fd); t.appendChild(fr); }
     });
-    card.appendChild(t);
-    if (openRow === 'new:' + sc.name) card.appendChild(rowForm(sc, null));
-    if (openRow === 'take:' + sc.name) card.appendChild(takeoverForm(sc));
-    var addr = el('div', 'addrow');
-    var add = el('button', 'btn', '+ Add a playlist to this schedule');
-    add.onclick = function () { openRow = 'new:' + sc.name; busy = true; renderSchedules(); };
-    var tk = el('button', 'btn', 'Takeover message…');
-    tk.onclick = function () { openRow = 'take:' + sc.name; busy = true; renderSchedules(); };
-    addr.appendChild(add); addr.appendChild(tk); card.appendChild(addr);
-    return card;
+    if (!sc.rows.length) { var e = el('tr'), c = el('td', 'empty', 'No playlists on this schedule yet. Tap “+ Add a playlist”.'); c.colSpan = 6; e.appendChild(c); t.appendChild(e); }
+    return t;
   }
 
-  // Colored blocks for weekdays and weekends, 12 AM to 12 AM, with a line at the current time.
-  function timeline(sc) {
-    var tl = el('div', 'tl');
-    var hours = el('div', 'hours');
-    [[0, '12 AM'], [6, '6 AM'], [12, '12 PM'], [18, '6 PM'], [24, '12 AM']].forEach(function (h) { var s = el('span', null, h[1]); s.style.left = (h[0] / 24 * 100) + '%'; hours.appendChild(s); });
-    tl.appendChild(hours);
-    var now = new Date(), wkNow = now.getDay() === 0 || now.getDay() === 6;
-    var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
-    [['Weekdays', false], ['Weekends', true]].forEach(function (d) {
-      var day = el('div', 'tday'); day.appendChild(el('span', 'lbl', d[0] === 'Weekdays' ? 'Mon–Fri' : 'Sat–Sun'));
-      var rows = sc.rows.filter(function (r) {
-        if (!r.on || !r.playlist) return false;
-        if (r.days === 'Weekdays' && d[1]) return false;
-        if (r.days === 'Weekends' && !d[1]) return false;
-        return !(r.end && r.end < today); // finished rows are not drawn
-      });
-      rows.sort(function (a, b) { return (a.takeover ? 1 : 0) - (b.takeover ? 1 : 0); });
-      rows.forEach(function (r) {
-        var f = r.from ? toMin(r.from) : 0, t = r.to ? toMin(r.to) : 1440;
-        var spans = f < t ? [[f, t]] : [[f, 1440], [0, t]];
-        spans.forEach(function (sp) {
-          var b = el('div', 'blk' + (r.takeover ? ' take' : ''), r.playlist + (r.start || r.end ? ' (' + datesText(r) + ')' : ''));
-          b.style.left = (sp[0] / 1440 * 100) + '%'; b.style.width = ((sp[1] - sp[0]) / 1440 * 100) + '%';
-          b.style.background = color(r.playlist); b.title = r.playlist + ' · ' + (prettyTime(r.from) || 'start of day') + ' to ' + (prettyTime(r.to) || 'end of day');
-          day.appendChild(b);
-        });
-      });
-      if (d[1] === wkNow) { var nl = el('div', 'nowl'); nl.style.left = ((now.getHours() * 60 + now.getMinutes()) / 1440 * 100) + '%'; day.appendChild(nl); }
-      tl.appendChild(day);
-    });
-    return tl;
-  }
-  function toMin(hhmm) { var p = hhmm.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
-
-  function rowForm(sc, r) {
-    var isNew = !r; r = r || { on: true, days: 'Every day', playlist: CUR || (data.playlists[0] || {}).name };
+  function rowForm(sc, r, pre) {
+    var isNew = !r; pre = pre || {};
+    r = r || { on: true, days: pre.days || 'Every day', playlist: CUR || (data.playlists[0] || {}).name, from: pre.from || '', to: pre.to || '', start: pre.start || '', end: pre.end || '' };
     var box = el('div', 'rowform'), f = {};
     var t1 = el('div', 'two'), a = el('div'), b = el('div');
     f.playlist = field(a, 'Playlist', select(data.playlists.map(function (p) { return p.name; }), r.playlist));
@@ -813,26 +1071,33 @@
     var t3 = el('div', 'two'), e = el('div'), h = el('div');
     f.start = field(e, 'Start date (optional)', input('date', r.start)); f.end = field(h, 'End date (optional)', input('date', r.end));
     t3.appendChild(e); t3.appendChild(h); box.appendChild(t3);
-    box.appendChild(el('p', 'note', 'Leave the dates blank to play it every week. Add dates for seasonal playlists, like Easter.')).style.marginTop = '8px';
-    f.on = check(box, 'On', 'Uncheck to pause this row without deleting it.', r.on);
-    f.takeover = check(box, 'Take over the screen', 'While this row is playing, it is the only thing that plays on screens with this schedule. Use it for urgent news, like “Closed today.”', r.takeover);
+    var hint = el('p', 'note', 'Leave the dates blank to play it every week. Add dates for seasonal playlists, like Easter.'); hint.style.marginTop = '8px'; box.appendChild(hint);
+    if (pre.date) {
+      var dd = pre.date.split('-'), dt = new Date(Number(dd[0]), Number(dd[1]) - 1, Number(dd[2]));
+      var only = el('button', 'btn small', 'Only on ' + DAYS[dt.getDay()] + ', ' + MONTHS[dt.getMonth()].slice(0, 3) + ' ' + dt.getDate());
+      only.type = 'button';
+      only.onclick = function () { f.start.value = pre.date; f.end.value = pre.date; f.days.value = 'Every day'; toast('Set to play only on that date.'); };
+      box.appendChild(only);
+    }
+    f.on = check(box, 'On', 'Uncheck to pause this without deleting it.', r.on);
+    f.takeover = check(box, 'Take over the screen', 'While this is playing, it is the only thing that plays on screens with this schedule. Use it for urgent news, like “Closed today.”', r.takeover);
     var actions = el('div', 'actions');
     var save = el('button', 'btn primary', isNew ? 'Add to schedule' : 'Save'), cancel = el('button', 'btn', 'Cancel');
     actions.appendChild(save); actions.appendChild(cancel);
     if (!isNew) {
       var del = el('button', 'btn danger', 'Remove from schedule');
-      confirmBtn(del, 'Tap again to remove', function () { call('deleteScheduleRow', [{ row: r.row, schedule: sc.name, playlist: r.playlist }], function () { openRow = null; busy = false; toast('Removed.'); load(); }); });
+      confirmBtn(del, 'Tap again to remove', function () { call('deleteScheduleRow', [{ row: r.row, schedule: sc.name, playlist: r.playlist }], function () { closePanel(); toast('Removed.'); load(); }); });
       actions.appendChild(del);
     }
     box.appendChild(actions);
-    cancel.onclick = function () { openRow = null; busy = false; renderSchedules(); };
+    cancel.onclick = closePanel;
     save.onclick = function () {
       if (!f.allDay.checked && !f.from.value && !f.to.value) { toast('Pick a From time, or check All day.'); f.from.focus(); return; }
       if (f.start.value && f.end.value && f.end.value < f.start.value) { toast('The end date is before the start date.'); f.end.focus(); return; }
       var out = { row: isNew ? '' : r.row, schedule: sc.name, playlist: f.playlist.value, days: f.days.value, on: f.on.checked, takeover: f.takeover.checked,
                   from: f.allDay.checked ? '' : f.from.value, to: f.allDay.checked ? '' : f.to.value, start: f.start.value, end: f.end.value };
       save.disabled = true; save.textContent = 'Saving…';
-      call('saveScheduleRow', [out], function () { openRow = null; busy = false; toast('Schedule saved. Screens update within a few minutes.'); load(); },
+      call('saveScheduleRow', [out], function () { closePanel(); toast('Schedule saved. Screens update within a few minutes.'); load(); },
         function () { save.disabled = false; save.textContent = isNew ? 'Add to schedule' : 'Save'; });
     };
     return box;
@@ -840,7 +1105,6 @@
 
   function takeoverForm(sc) {
     var box = el('div', 'rowform'), f = {};
-    box.appendChild(el('div', 'group-title', 'Takeover message for ' + sc.name)).style.marginTop = '12px';
     box.appendChild(el('p', 'note', 'An urgent message that plays instead of everything else on screens with this schedule, like “Closed today because of weather.”'));
     f.headline = field(box, 'Headline (big text)', input('text', '', 'Closed today')); f.headline.maxLength = 80;
     f.message = field(box, 'Message (optional)', input('textarea', '', 'We are closed because of the weather. See you tomorrow!')); f.message.maxLength = 300;
@@ -849,26 +1113,26 @@
     var upd = function () { drawPreview(pv, f.headline.value, f.message.value, f.background.value, ''); };
     [f.headline, f.message, f.background].forEach(function (x) { x.oninput = upd; x.onchange = upd; }); upd();
     var t = el('div', 'two'), a = el('div'), b = el('div');
-    var td = new Date(), today = td.getFullYear() + '-' + pad(td.getMonth() + 1) + '-' + pad(td.getDate());
+    var today = ymd(new Date());
     f.start = field(a, 'Start date', input('date', today)); f.end = field(b, 'End date', input('date', today));
     t.appendChild(a); t.appendChild(b); box.appendChild(t);
     var actions = el('div', 'actions'), go = el('button', 'btn primary', 'Start takeover'), cancel = el('button', 'btn', 'Cancel');
     actions.appendChild(go); actions.appendChild(cancel); box.appendChild(actions);
-    cancel.onclick = function () { openRow = null; busy = false; renderSchedules(); };
+    cancel.onclick = closePanel;
     go.onclick = function () {
       if (!f.headline.value.trim()) { toast('Please type a headline.'); f.headline.focus(); return; }
       if (!f.end.value) { toast('Pick an end date so the message stops by itself.'); f.end.focus(); return; }
       go.disabled = true; go.textContent = 'Starting…';
       call('addTakeover', [{ schedule: sc.name, headline: f.headline.value, message: f.message.value, background: f.background.value, start: f.start.value, end: f.end.value }],
-        function () { openRow = null; busy = false; toast('Takeover is on. Screens switch within a few minutes.'); load(); },
+        function () { closePanel(); toast('Takeover is on. Screens switch within a few minutes.'); load(); },
         function () { go.disabled = false; go.textContent = 'Start takeover'; });
     };
     return box;
   }
   document.getElementById('newSched').onclick = function () {
-    var n = prompt('Name for the new schedule (for example: Dining Room)');
-    if (!n || !n.trim()) return;
-    call('createSchedule', [n], function () { toast('Schedule made. It starts with one playlist all day. Tap Edit to change it.'); load(); });
+    askName('New schedule', 'Give it a name, like Dining Room or Lobby.', '', 'Make schedule', function (n) {
+      call('createSchedule', [n], function (nn) { SCHED = nn; toast('Schedule made. It starts with one playlist all day. Click its block to change it.'); load(); });
+    });
   };
 
   /* ------------------------------------------------------------ screens */
