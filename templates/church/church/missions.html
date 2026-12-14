@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper Screens – Missions Spotlight</title>
+<!--
+  Whisper Screens template: Church / Missions Spotlight — scrapbook with photos that drop in one at a time
+  Options (add to the end of the link):
+    ?trip=San José, Costa Rica
+    &dates=June 8–16, 2027
+    &blurb=Our team is partnering with field personnel to share Christ's love.
+    &ask=Pray for our team
+    &photos=https://.../photo1.jpg|Caption one;https://.../photo2.jpg|Caption two      (as many as you like)
+    &every=7        seconds per photo
+  Photos can live in the client's GitHub folder, e.g. clients/central-baptist/missions/photo1.jpg
+  Without &photos= it shows sample picture frames.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cardo:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000}
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .frame{position:relative;width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;overflow:hidden;font-size:calc(min(100vw,177.78vh)/100)}
+  canvas.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  @keyframes rise{from{opacity:0;transform:translateY(.9em)}to{opacity:1;transform:none}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .in{opacity:0;animation:rise 1.1s cubic-bezier(.2,.8,.2,1) forwards}
+  .frame{background:#c9a777;font-family:'Montserrat',sans-serif;color:#2c2118}
+  #paper{position:absolute;inset:0;width:100%;height:100%}
+  .left{position:absolute;left:5.5%;top:6%;width:41%}
+  .stampbox{display:inline-block;border:.18em solid #a8322a;color:#a8322a;padding:.35em .8em;font-weight:700;letter-spacing:.22em;font-size:2em;transform:rotate(-4deg);
+    border-radius:.2em;opacity:0;animation:stampIn .5s cubic-bezier(.2,1.6,.4,1) .3s forwards;mix-blend-mode:multiply}
+  @keyframes stampIn{from{opacity:0;transform:rotate(-4deg) scale(2)}to{opacity:.9;transform:rotate(-4deg) scale(1)}}
+  .trip{font-family:'Cardo';font-weight:700;font-size:4.6em;line-height:1;margin:.35em 0 .1em;animation-delay:.7s}
+  .dates{font-family:'Caveat','Cardo',cursive;font-weight:700;font-size:3.2em;color:#a8322a;animation-delay:1s}
+  .blurb{font-family:'Cardo';font-size:2.5em;line-height:1.3;margin-top:.6em;color:#3d2f24;animation-delay:1.3s}
+  .route{margin-top:.3em;width:70%;height:3.6em;animation-delay:1.6s} .route svg{width:100%;height:100%;overflow:visible}
+  .route path{stroke-dasharray:6 8;animation:dash 3s linear infinite} @keyframes dash{to{stroke-dashoffset:-56}}
+  .ask{display:inline-block;margin-top:1.2em;background:#2c2118;color:#f3e6cc;font-weight:700;letter-spacing:.12em;font-size:2em;padding:.7em 1.2em;text-transform:uppercase;animation-delay:1.9s}
+  .verse{font-family:'Cardo';font-style:italic;font-size:2.2em;color:#5a4636;margin-top:.8em;animation-delay:2.1s}
+  .stack{position:absolute;right:5%;top:7%;width:50%;height:86%}
+  .pol{position:absolute;left:50%;top:50%;width:34em;background:#fbf8f2;padding:1.3em 1.3em 0;box-shadow:0 .8em 2em rgba(40,25,10,.35);
+       transform-origin:50% 50%;transition:transform 1.1s cubic-bezier(.2,1,.3,1),opacity .8s}
+  .pol .img{width:100%;aspect-ratio:4/3;overflow:hidden;background:#ddd}
+  .pol img,.pol .ph{width:100%;height:100%;object-fit:cover;display:block;animation:kb 9s ease-out forwards}
+  @keyframes kb{from{transform:scale(1.12) translate(2%,1%)}to{transform:scale(1) translate(0,0)}}
+  .pol .cap{font-family:'Caveat','Cardo',cursive;font-weight:700;font-size:2.8em;text-align:center;padding:.25em .3em .35em;color:#2c2118;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tape{position:absolute;top:-1.1em;left:50%;width:9em;height:2.4em;margin-left:-4.5em;background:rgba(240,225,170,.75);transform:rotate(-3deg);box-shadow:0 .1em .2em rgba(0,0,0,.1)}
+  .count{position:absolute;right:6%;bottom:4%;font-family:'Caveat','Cardo',cursive;font-weight:700;font-size:2.4em;color:#5a4636}
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame" id="frame">
+  <canvas id="paper"></canvas>
+  <div class="left">
+    <div class="stampbox">MISSIONS SPOTLIGHT</div>
+    <div class="trip in" id="trip"></div>
+    <div class="dates in" id="dates"></div>
+    <div class="blurb in" id="blurb"></div>
+    <div class="route in"><svg viewBox="0 0 400 90"><path d="M20 70 Q200 -20 380 40" fill="none" stroke="#a8322a" stroke-width="3"/>
+      <circle cx="20" cy="70" r="7" fill="#2c2118"/><path d="M380 40m-9 0a9 9 0 1 1 18 0c0 9-9 20-9 20s-9-11-9-20z" fill="#a8322a" transform="translate(0,-20)"/>
+      <g fill="#2c2118" transform="translate(190,8) rotate(15)"><path d="M0 6h22l6-6h3l-3 6h7l3-3h2l-2 4 2 4h-2l-3-3h-7l3 6h-3l-6-6H0z"/></g></svg></div>
+    <div class="ask in" id="ask"></div>
+    <div class="verse in">“Go into all the world and preach the gospel.” — Mark 16:15</div>
+  </div>
+  <div class="stack" id="stack"></div>
+  <div class="count" id="count"></div>
+</div></div>
+<script>
+function makeCanvas(frame,before){const c=document.createElement('canvas');c.className='fx';before?frame.insertBefore(c,before):frame.appendChild(c);
+  const x=c.getContext('2d');const o={c,x,W:0,H:0};const D=Math.min(devicePixelRatio||1,2);
+  const rs=()=>{o.W=frame.clientWidth;o.H=frame.clientHeight;c.width=o.W*D;c.height=o.H*D;x.setTransform(D,0,0,D,0,0);};addEventListener('resize',rs);rs();return o;}
+(function(){
+
+  const q=new URLSearchParams(location.search), v=(k,d)=>q.get(k)||d, frame=document.getElementById('frame');
+  document.getElementById('trip').textContent=v('trip','San José, Costa Rica');
+  document.getElementById('dates').textContent=v('dates','June 8–16, 2027');
+  document.getElementById('blurb').textContent=v('blurb',"Our team is serving local families, leading kids' clubs and sharing Christ's love.");
+  document.getElementById('ask').textContent=v('ask','Pray for our team');
+  // kraft paper texture
+  (function(){const c=document.getElementById('paper'),W=frame.clientWidth,H=frame.clientHeight;c.width=W;c.height=H;const x=c.getContext('2d');
+    const g=x.createRadialGradient(W*.4,H*.4,0,W*.5,H*.5,W*.75);g.addColorStop(0,'#d9bb8c');g.addColorStop(1,'#b48f5e');x.fillStyle=g;x.fillRect(0,0,W,H);
+    const img=x.getImageData(0,0,W,H);for(let i=0;i<img.data.length;i+=4){const n=(Math.random()-.5)*22;img.data[i]+=n;img.data[i+1]+=n;img.data[i+2]+=n;}x.putImageData(img,0,0);
+    for(let i=0;i<500;i++){x.strokeStyle=`rgba(90,60,30,${Math.random()*.08})`;x.beginPath();const X=Math.random()*W,Y=Math.random()*H;x.moveTo(X,Y);x.lineTo(X+Math.random()*30-15,Y+Math.random()*6-3);x.stroke();}})();
+  // sample frames when no photos are given
+  const SAMPLES=[['#e9a95b','#8fb7c9','Serving together'],['#c97b5a','#f1d08a','Kids club'],['#7fa36b','#d9e7c4','Building day'],['#6f8fb8','#f2c48f','Evening worship'],['#d7875f','#9fc3b0','Team photo']];
+  const sample=(a,b,t)=>'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><g fill="none" stroke="rgba(255,255,255,.8)" stroke-width="6"><rect x="160" y="110" width="80" height="58" rx="8"/><circle cx="200" cy="139" r="16"/><path d="M180 110l8-12h24l8 12"/></g><text x="200" y="210" text-anchor="middle" font-family="sans-serif" font-size="18" fill="rgba(255,255,255,.9)">Mission photo goes here</text></svg>`);
+  const photos=q.get('photos')?q.get('photos').split(';').map(s=>s.split('|')).filter(p=>p[0]).map(p=>({src:p[0].trim(),cap:(p[1]||'').trim()}))
+                              :SAMPLES.map(([a,b,t])=>({src:sample(a,b,t),cap:t}));
+  const stack=document.getElementById('stack'), count=document.getElementById('count'), every=(+q.get('every')||7)*1000;
+  let i=0; const live=[];
+  function drop(){ const p=photos[i%photos.length]; const el=document.createElement('div'); el.className='pol';
+    const r=(Math.random()*10-5).toFixed(1), dx=(Math.random()*8-4).toFixed(1), dy=(Math.random()*6-3).toFixed(1);
+    el.innerHTML='<div class="tape"></div><div class="img"><img alt=""></div><div class="cap"></div>';
+    el.querySelector('img').src=p.src; el.querySelector('.cap').textContent=p.cap||' ';
+    el.style.transform=`translate(-50%,-50%) translate(60%,-120%) rotate(${(+r)+25}deg) scale(1.15)`; el.style.opacity='0';
+    stack.appendChild(el); void el.offsetWidth;
+    el.style.opacity='1'; el.style.transform=`translate(-50%,-50%) translate(${dx}%,${dy}%) rotate(${r}deg)`;
+    live.push(el); if(live.length>3){ const old=live.shift(); old.style.opacity='0'; setTimeout(()=>old.remove(),900); }
+    live.slice(0,-1).forEach(o=>o.querySelector('img').style.animation='none');
+    count.textContent=photos.length>1?`${(i%photos.length)+1} of ${photos.length}`:''; i++; }
+  setTimeout(()=>{drop(); setInterval(drop,every);},1200);
+
+})();
+</script>
+</body>
+</html>

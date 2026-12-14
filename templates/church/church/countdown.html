@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper Screens – Countdown to Worship</title>
+<!--
+  Whisper Screens template: Church / Countdown to Worship (traditional)
+  Counts down to the next service. When the service starts it shows a welcome for 30 minutes,
+  then counts down to the following service.
+  Options (add to the end of the link):
+    ?name=Grace Fellowship Church             church name
+    &services=Sun 8:30,Sun 11:00,Wed 19:00    service days and start times (24-hour clock)
+    &theme=burgundy | navy | forest           color style
+    &sub=Please silence your cell phones      small line at the bottom
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cardo:ital,wght@0,400;0,700;1,400&family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg1:#2b0d14; --bg2:#14070c; --gold:#e3c27a; --gold2:#b8904a; --ink:#fbf3e4; --soft:rgba(251,243,228,.78);
+         --card:rgba(255,240,215,.06); --edge:rgba(227,194,122,.35);
+         --glass:'#c0392b,#e3a83a,#2e6fb5,#2f8f5b,#8e44ad,#e8d27a'; }
+  body.navy{ --bg1:#0f1d3a; --bg2:#070d1c; --gold:#e6c98a; --gold2:#b9975a; --card:rgba(220,230,255,.06); --edge:rgba(230,201,138,.35); }
+  body.forest{ --bg1:#12261c; --bg2:#08130d; --gold:#e3c785; --gold2:#b39356; --card:rgba(230,255,235,.05); --edge:rgba(227,199,133,.35); }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000}
+  body{font-family:'Crimson Text',Georgia,serif;color:var(--ink)}
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .frame{position:relative;width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;overflow:hidden;
+    background:radial-gradient(80% 90% at 50% 0%,var(--bg1) 0%,var(--bg2) 100%);
+    font-size:calc(min(100vw,177.78vh)/100)}   /* 1em = 1% of the screen width */
+  canvas.bgfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+  .label{font-family:'Montserrat',sans-serif;font-weight:600;letter-spacing:.38em;text-transform:uppercase;color:var(--gold)}
+  .ornament{display:flex;align-items:center;justify-content:center;gap:1em}
+  .ornament i{display:block;height:1px;width:9em;background:linear-gradient(90deg,transparent,var(--gold))}
+  .ornament i:last-child{background:linear-gradient(270deg,transparent,var(--gold))}
+  .ornament svg{width:1.6em;height:2.2em}
+  .in{opacity:0;animation:rise 1.1s cubic-bezier(.2,.8,.2,1) forwards}
+  @keyframes rise{from{opacity:0;transform:translateY(.9em)}to{opacity:1;transform:none}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+
+  .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-bottom:2em}
+  .church{font-family:'Cardo';font-size:3.4em;color:var(--soft);animation-delay:.3s}
+  .center .label{font-size:2.2em;margin:1.4em 0 .2em;animation-delay:.6s;padding-left:.38em}
+  .clock{font-family:'Cardo';font-size:17em;line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;
+    text-shadow:0 0 .25em rgba(227,194,122,.25),0 .04em .12em rgba(0,0,0,.5);animation-delay:.9s;display:flex;align-items:baseline}
+  .clock .d{display:inline-block;width:.55em;text-align:center}
+  .clock .c{display:inline-block;width:.32em;text-align:center;color:var(--gold);animation:blink 2s ease-in-out infinite}
+  .clock.long{font-size:13em}
+  .clock .when{font-size:.5em;font-style:italic;letter-spacing:0;display:block;padding:.15em 0 .25em}
+  @keyframes blink{50%{opacity:.35}}
+  .next{font-family:'Crimson Text';font-style:italic;font-size:3.4em;color:var(--soft);margin:.3em 0 1em;animation-delay:1.2s}
+  .center .ornament{animation-delay:1.4s}
+  .sub{font-family:'Montserrat';font-weight:600;letter-spacing:.14em;font-size:2.1em;color:var(--soft);margin-top:1.4em;animation-delay:1.6s;text-transform:uppercase}
+  .welcome{display:none}
+  body.live .count{display:none} body.live .welcome{display:block}
+  .welcome h1{font-family:'Cardo';font-style:italic;font-weight:400;font-size:9em;line-height:1.05;text-shadow:0 0 .3em rgba(227,194,122,.3)}
+  .welcome p{font-size:3em;font-style:italic;color:var(--soft);margin:.4em 0 1em}
+  .final .clock{animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.03)}}
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame" id="frame">
+  <div class="center">
+    <div class="church in" id="church"></div>
+    <div class="count">
+      <div class="label in">Worship Begins In</div>
+      <div class="clock in" id="clock"></div>
+      <div class="next in" id="next"></div>
+    </div>
+    <div class="welcome">
+      <div class="label in" style="margin:1.4em 0 .6em">Welcome</div>
+      <h1 class="in" style="animation-delay:.5s">Let Us Worship</h1>
+      <p class="in" style="animation-delay:.9s">“This is the day the Lord has made.”</p>
+    </div>
+    <div class="in"><div class="ornament"><i></i><svg viewBox="0 0 16 22"><path d="M6.6 0h2.8v6.2H16V9H9.4v13H6.6V9H0V6.2h6.6z" fill="var(--gold)"/></svg><i></i></div></div>
+    <div class="sub in" id="sub"></div>
+  </div>
+  <div class="vignette"></div>
+</div></div>
+<script>
+
+function sanctuaryBackground(frame){
+  const c=document.createElement('canvas'); c.className='bgfx'; frame.prepend(c);
+  const x=c.getContext('2d'); let W=0,H=0; const DPR=Math.min(devicePixelRatio||1,2);
+  function rs(){W=frame.clientWidth;H=frame.clientHeight;c.width=W*DPR;c.height=H*DPR;x.setTransform(DPR,0,0,DPR,0,0);}
+  addEventListener('resize',rs); rs();
+  const glass=['#c0392b','#e3a83a','#2e6fb5','#2f8f5b','#8e44ad','#e8d27a','#d35400','#1f5f99'];
+  // a tall arched stained-glass window, off to one side, shown as a soft blurred glow
+  const cells=[]; let s=5; const R=()=>{s=(s*9301+49297)%233280;return s/233280;};
+  for(let r=0;r<9;r++)for(let k=0;k<4;k++)cells.push({r,k,col:glass[Math.floor(R()*glass.length)],ph:R()*6.28,sp:.2+R()*.4});
+  const motes=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.8,v:.004+Math.random()*.01,ph:Math.random()*6.28,a:.25+Math.random()*.5}));
+  const rays=[{x:.16,w:.05,a:.10,sp:.21},{x:.24,w:.08,a:.07,sp:.15},{x:.33,w:.04,a:.09,sp:.27},{x:.41,w:.07,a:.05,sp:.11}];
+  let last=performance.now();
+  function draw(now){
+    const dt=Math.min(.05,(now-last)/1000); last=now; const t=now/1000;
+    x.clearRect(0,0,W,H);
+    // stained glass glow (top-left, very soft)
+    const wx=W*.02, wy=-H*.05, ww=W*.16, wh=H*.78, cw=ww/4, ch=wh/9;
+    x.save(); x.filter=`blur(${Math.round(W/70)}px)`; x.globalAlpha=.55;
+    cells.forEach(o=>{ const b=.55+.45*Math.sin(t*o.sp+o.ph); x.globalAlpha=.30*b+.12; x.fillStyle=o.col;
+      x.fillRect(wx+o.k*cw+2,wy+o.r*ch+2,cw-4,ch-4); });
+    x.restore();
+    // light rays falling from the window, gently breathing
+    x.save(); x.globalCompositeOperation='lighter';
+    rays.forEach(r=>{ const a=r.a*(.65+.35*Math.sin(t*r.sp*2+r.x*10));
+      const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,`rgba(255,226,170,${a})`); g.addColorStop(1,'rgba(255,226,170,0)');
+      x.fillStyle=g; x.beginPath(); const X=r.x*W, w=r.w*W;
+      x.moveTo(X-w*.3,0); x.lineTo(X+w*.3,0); x.lineTo(X+w*3.2+W*.25,H); x.lineTo(X+W*.25-w*.6,H); x.closePath(); x.fill(); });
+    x.restore();
+    // floating dust in the light
+    motes.forEach(m=>{ m.y-=m.v*dt; m.x+=Math.sin(t*.3+m.ph)*.0008*dt*10; if(m.y<-.02){m.y=1.02;m.x=Math.random();}
+      const a=m.a*(.6+.4*Math.sin(t*1.3+m.ph)); x.fillStyle=`rgba(255,228,170,${a})`;
+      x.beginPath(); x.arc(m.x*W,m.y*H,m.r*(W/1920),0,6.283); x.fill(); });
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+function applyTheme(q){ const t=(q.get('theme')||'burgundy').toLowerCase(); if(t==='navy'||t==='forest') document.body.classList.add(t); }
+
+(function(){
+
+  const q=new URLSearchParams(location.search); applyTheme(q);
+  sanctuaryBackground(document.getElementById('frame'));
+  document.getElementById('church').textContent=q.get('name')||'Grace Fellowship Church';
+  document.getElementById('sub').textContent=q.get('sub')||'Please silence your cell phones';
+  const DOW={sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6};
+  const DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const list=(q.get('services')||'Sun 11:00').split(',').map(s=>{const m=s.trim().toLowerCase().match(/^(\w{3})\w*\s+(\d{1,2}):(\d{2})/);
+    return m&&DOW[m[1]]!=null?{dow:DOW[m[1]],h:+m[2],m:+m[3]}:null;}).filter(Boolean);
+  const LIVE=30*60*1000;
+  function upcoming(now){ // next start time, and whether a service started within the last 30 minutes
+    let best=null, live=false;
+    list.forEach(s=>{ for(let k=-1;k<=7;k++){ const d=new Date(now); d.setDate(d.getDate()+k); d.setHours(s.h,s.m,0,0);
+      if(d.getDay()!==s.dow) continue; const diff=d-now;
+      if(diff<=0&&diff>-LIVE) live=true; if(diff>0&&(!best||d<best)) best=d; } });
+    return {best,live}; }
+  const fmtTime=d=>d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  const clock=document.getElementById('clock'), next=document.getElementById('next');
+  let lastTxt='';
+  function tick(){
+    const now=new Date(); const {best,live}=upcoming(now);
+    document.body.classList.toggle('live',live);
+    if(live||!best) return;
+    let s=Math.max(0,Math.floor((best-now)/1000));
+    const same=best.toDateString()===now.toDateString();
+    const label=document.querySelector('.count .label');
+    if(s>7200){ // more than 2 hours away: show the day and time instead of a long countdown
+      label.textContent='Join Us for Worship';
+      const t=(same?'Today':DAYN[best.getDay()])+' · '+fmtTime(best);
+      if(t!==lastTxt){ clock.innerHTML='<span class="when"></span>'; clock.querySelector('.when').textContent=t; lastTxt=t; }
+      clock.classList.remove('long'); next.textContent=''; return; }
+    label.textContent='Worship Begins In';
+    const h=Math.floor(s/3600), m=Math.floor(s%3600/60), ss=s%60;
+    const parts=h>0?[h,m,ss]:[m,ss]; const txt=parts.map((v,i)=>i===0&&h===0?String(v).padStart(2,'0'):String(v).padStart(2,'0')).join(':');
+    if(txt!==lastTxt){ clock.innerHTML=txt.split('').map(ch=>ch===':'?'<span class="c">:</span>':`<span class="d">${ch}</span>`).join(''); lastTxt=txt; }
+    clock.classList.toggle('long',h>0);
+    document.querySelector('.count').classList.toggle('final',s<=60);
+    document.querySelector('.center').classList.toggle('final',s<=60);
+    next.textContent=(same?'Today':DAYN[best.getDay()])+' at '+fmtTime(best);
+  }
+  tick(); setInterval(tick,250);
+})();
+</script>
+</body>
+</html>
