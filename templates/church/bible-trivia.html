@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper Screens – Bible Trivia</title>
+<!--
+  Whisper Screens template: Church / Bible Trivia — game-show style, for all ages
+  131 questions built in (easy, medium and hard), shown in a mix. Answer choices show, a timer runs,
+  then the right answer lights up with the Bible reference. Verses are quoted from the King James Version.
+  Options (add to the end of the link):
+    ?level=mix | easy | medium | hard      (default mix)
+  Each screen remembers where it left off: every time this comes up in the playlist it continues with the
+  next question, and it shows every question once before starting a fresh shuffled order.
+    &think=12        seconds to think before the answer shows
+    &show=7          seconds the answer stays up
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cardo:ital,wght@0,400;0,700;1,400&family=Crimson+Text:ital,wght@0,600;0,700;1,600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000}
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .frame{position:relative;width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;overflow:hidden;font-size:calc(min(100vw,177.78vh)/100)}
+  canvas.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  @keyframes rise{from{opacity:0;transform:translateY(.9em)}to{opacity:1;transform:none}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .in{opacity:0;animation:rise 1.1s cubic-bezier(.2,.8,.2,1) forwards}
+  .frame{background:#0b1430;font-family:'Montserrat',sans-serif;color:#fff}
+  #sky,#spark{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .shade{position:absolute;inset:0;pointer-events:none;background:
+     radial-gradient(ellipse 75% 45% at 50% 33%,rgba(8,14,36,.55),rgba(8,14,36,0) 75%),
+     linear-gradient(180deg,rgba(6,10,28,.25),rgba(6,10,28,0) 30%,rgba(6,10,28,0) 60%,rgba(6,10,28,.55))}
+  .logo{position:absolute;left:4%;top:5.5%;display:flex;align-items:center;gap:.7em}
+  .logo svg{width:3.4em;height:3.4em}
+  .logo .t{font-family:'Cardo',serif;font-size:2.9em;letter-spacing:.06em;color:#f6e7c1;text-shadow:0 .05em .2em rgba(0,0,0,.5)}
+  .logo .t b{font-weight:700}
+  .badges{position:absolute;right:4%;top:5.2%;display:flex;gap:.8em;align-items:center}
+  .cat,.lvl{font-weight:800;font-size:2.5em;letter-spacing:.05em;text-transform:uppercase;padding:.3em .75em;border-radius:.4em;white-space:nowrap;
+            box-shadow:0 .2em .6em rgba(0,0,0,.35)}
+  .cat{background:#f6e7c1;color:#13204a}
+  .lvl{background:#f2c86b;color:#1b1608}
+  .lvl b{letter-spacing:0;margin-right:.35em}
+  .qbox{position:absolute;left:7%;right:7%;top:18%;height:28%;display:flex;align-items:center;justify-content:center;text-align:center}
+  .qtext{font-family:'Crimson Text',Georgia,serif;font-weight:700;font-size:5em;line-height:1.15;text-shadow:0 .05em .35em rgba(0,0,0,.6)}
+  .qtext.quote{font-style:italic;font-weight:600;font-size:5.2em}
+  .grid{position:absolute;left:7%;right:7%;top:50%;bottom:16%;display:grid;grid-template-columns:1fr 1fr;gap:1.6em 2.2em}
+  .opt{display:flex;align-items:center;gap:1em;background:rgba(10,18,44,.55);border:1px solid rgba(246,231,193,.4);border-radius:.6em;padding:0 1.4em;
+       backdrop-filter:blur(.5em);-webkit-backdrop-filter:blur(.5em);box-shadow:0 .6em 1.6em rgba(0,0,0,.3);
+       opacity:0;transform:translateY(1em);transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .8s,background .8s,border-color .8s,box-shadow .8s,filter .8s}
+  .opt.show{opacity:1;transform:none}
+  .opt .l{flex:none;width:2.1em;height:2.1em;border-radius:50%;border:2px solid #f2c86b;color:#f2c86b;display:flex;align-items:center;justify-content:center;font-family:'Cardo';font-weight:700;font-size:2.2em}
+  .opt .a{font-family:'Crimson Text',Georgia,serif;font-weight:600;font-size:3.5em;line-height:1.1}
+  .opt.right{background:linear-gradient(180deg,rgba(242,200,107,.95),rgba(214,165,70,.95));border-color:#fff2cf;color:#1b1608;box-shadow:0 0 3em rgba(255,214,130,.55)}
+  .opt.right .l{background:#1b1608;border-color:#1b1608;color:#f6e7c1}
+  .opt.wrong{opacity:.35;filter:saturate(.4)}
+  .foot{position:absolute;left:7%;right:7%;bottom:4.5%;height:8%;display:flex;align-items:center;justify-content:center}
+  .clock{position:relative;flex:none;width:6.2em;height:6.2em;margin-right:1.4em}
+  .clock svg{position:absolute;inset:0;transform:rotate(-90deg)} .clock .trk{fill:rgba(10,18,44,.6);stroke:rgba(246,231,193,.25);stroke-width:5}
+  .clock .arc{fill:none;stroke:#f2c86b;stroke-width:5;stroke-linecap:round;stroke-dasharray:276.5;stroke-dashoffset:0}
+  .clock span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Cardo';font-weight:700;font-size:3em;color:#f6e7c1}
+  .clock.low span{animation:beat 1s ease-in-out infinite} @keyframes beat{50%{transform:scale(1.12)}}
+  .timer{flex:1;height:.55em;border-radius:1em;background:rgba(246,231,193,.18);overflow:hidden}
+  .timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#f6e7c1,#f2c86b);transform-origin:left}
+  .foot .ref{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Cardo';font-style:italic;font-size:3.2em;color:#f6e7c1;opacity:0;transform:translateY(.5em);transition:all .7s;text-shadow:0 .05em .3em rgba(0,0,0,.6)}
+  .foot .ref.show{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame" id="frame">
+  <canvas id="sky"></canvas>
+  <div class="shade"></div>
+  <canvas id="spark"></canvas>
+  <div class="logo"><svg viewBox="0 0 64 64"><g fill="none" stroke="#f2c86b" stroke-width="2.4" stroke-linejoin="round"><path d="M32 18c-6-4-14-5-24-4v34c10-1 18 0 24 4 6-4 14-5 24-4V14c-10-1-18 0-24 4z"/><path d="M32 18v34"/></g><path d="M32 4v8M28 8h8" stroke="#f2c86b" stroke-width="2.4" stroke-linecap="round"/></svg><div class="t"><b>Bible</b> Trivia</div></div>
+  <div class="badges"><div class="cat" id="cat"></div><div class="lvl" id="lvl"></div></div>
+  <div class="qbox"><div class="qtext" id="qt"></div></div>
+  <div class="grid" id="grid"></div>
+  <div class="foot"><div class="clock" id="clock"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="trk"/><circle cx="50" cy="50" r="44" class="arc" id="arc"/></svg><span id="secs"></span></div><div class="timer" id="timer"><i id="bar"></i></div><div class="ref" id="ref"></div></div>
+</div></div>
+<script>
+function makeCanvas(frame,before){const c=document.createElement('canvas');c.className='fx';before?frame.insertBefore(c,before):frame.appendChild(c);
+  const x=c.getContext('2d');const o={c,x,W:0,H:0};const D=Math.min(devicePixelRatio||1,2);
+  const rs=()=>{o.W=frame.clientWidth;o.H=frame.clientHeight;c.width=o.W*D;c.height=o.H*D;x.setTransform(D,0,0,D,0,0);};addEventListener('resize',rs);rs();return o;}
+(function(){
+
+  const Q=[["easy", "Bible People", "Who built an ark to survive the great flood?", ["Noah", "Moses", "Abraham", "David"], "Genesis 6:14"], ["easy", "Bible People", "Who was swallowed by a great fish?", ["Jonah", "Peter", "Elijah", "Paul"], "Jonah 1:17"], ["easy", "Numbers", "How many disciples did Jesus choose?", ["12", "10", "7", "40"], "Matthew 10:1"], ["easy", "Bible People", "Who defeated the giant Goliath?", ["David", "Samson", "Saul", "Joshua"], "1 Samuel 17:50"], ["easy", "Books of the Bible", "What is the first book of the Bible?", ["Genesis", "Exodus", "Matthew", "Psalms"], "Genesis 1:1"], ["easy", "Places", "In what town was Jesus born?", ["Bethlehem", "Nazareth", "Jerusalem", "Jericho"], "Matthew 2:1"], ["easy", "Bible People", "Who led the Israelites out of Egypt?", ["Moses", "Noah", "Jacob", "Gideon"], "Exodus 3:10"], ["easy", "Creation", "What did God create on the first day?", ["Light", "Animals", "The sun and moon", "People"], "Genesis 1:3"], ["easy", "Bible People", "Who was thrown into the lions' den?", ["Daniel", "Jonah", "Elisha", "Joseph"], "Daniel 6:16"], ["easy", "Numbers", "How many days and nights did it rain during the flood?", ["40", "7", "12", "100"], "Genesis 7:12"], ["easy", "Books of the Bible", "What is the last book of the Bible?", ["Revelation", "Malachi", "Jude", "Acts"], "Revelation 22:21"], ["easy", "Finish the Verse", "“The LORD is my shepherd; I shall not ___.”", ["want", "fear", "fall", "wander"], "Psalm 23:1"], ["easy", "Bible People", "What was the name of Abraham's wife?", ["Sarah", "Rachel", "Ruth", "Leah"], "Genesis 17:15"], ["easy", "Bible People", "Which disciple betrayed Jesus?", ["Judas Iscariot", "Thomas", "Peter", "Andrew"], "Matthew 26:14–16"], ["medium", "Who Said It?", "“Whither thou goest, I will go.”", ["Ruth", "Naomi", "Esther", "Rebekah"], "Ruth 1:16"], ["medium", "Books of the Bible", "In which book are the Ten Commandments first given?", ["Exodus", "Genesis", "Leviticus", "Deuteronomy"], "Exodus 20"], ["medium", "Where Is It?", "“For God so loved the world, that he gave his only begotten Son…” — which book?", ["John", "Romans", "Matthew", "Psalms"], "John 3:16"], ["medium", "Bible People", "Who was the first king of Israel?", ["Saul", "David", "Solomon", "Samuel"], "1 Samuel 10:1"], ["medium", "Who Wrote It?", "Which king is known for writing many of the Psalms?", ["David", "Solomon", "Saul", "Hezekiah"], "2 Samuel 23:1"], ["medium", "Bible People", "Which disciple denied knowing Jesus three times?", ["Peter", "John", "Thomas", "James"], "Luke 22:61"], ["medium", "Places", "Which sea did God part for Moses and the Israelites?", ["The Red Sea", "The Dead Sea", "The Sea of Galilee", "The Mediterranean"], "Exodus 14:21"], ["medium", "Bible People", "Who was sold into slavery by his brothers?", ["Joseph", "Benjamin", "Isaac", "Esau"], "Genesis 37:28"], ["medium", "Miracles", "At a wedding in Cana, Jesus turned water into…", ["Wine", "Milk", "Oil", "Honey"], "John 2:9"], ["medium", "Numbers", "How many books are in the Old Testament?", ["39", "27", "66", "40"], "Protestant Bible"], ["medium", "Bible People", "Which queen risked her life to save her people?", ["Esther", "Jezebel", "The Queen of Sheba", "Vashti"], "Esther 4:16"], ["medium", "Who Said It?", "“Here am I; send me.”", ["Isaiah", "Jeremiah", "Samuel", "Moses"], "Isaiah 6:8"], ["medium", "Bible People", "Which disciple was a tax collector?", ["Matthew", "Luke", "Andrew", "Philip"], "Matthew 9:9"], ["medium", "Bible People", "Who climbed a sycamore tree to see Jesus?", ["Zacchaeus", "Nicodemus", "Bartimaeus", "Lazarus"], "Luke 19:4"], ["medium", "Where Is It?", "“Trust in the LORD with all thine heart…” — which book?", ["Proverbs", "Psalms", "Isaiah", "James"], "Proverbs 3:5"], ["medium", "Numbers", "How many years did Israel wander in the wilderness?", ["40", "7", "12", "70"], "Numbers 14:33"], ["hard", "Who Wrote It?", "“I can do all things through Christ which strengtheneth me.”", ["Paul", "Peter", "John", "James"], "Philippians 4:13"], ["hard", "Bible People", "Who is the oldest person recorded in the Bible?", ["Methuselah", "Noah", "Adam", "Abraham"], "Genesis 5:27"], ["hard", "Bible People", "Which judge of Israel was left-handed?", ["Ehud", "Gideon", "Samson", "Othniel"], "Judges 3:15"], ["hard", "Finish the Verse", "The shortest verse in the King James Bible is “Jesus ___.”", ["wept", "prayed", "spoke", "rose"], "John 11:35"], ["hard", "Bible People", "Which prophet was taken up to heaven in a whirlwind?", ["Elijah", "Elisha", "Enoch", "Ezekiel"], "2 Kings 2:11"], ["hard", "Bible People", "Which prophet was told to marry a woman named Gomer?", ["Hosea", "Amos", "Micah", "Joel"], "Hosea 1:3"], ["hard", "Bible People", "Who was the father of John the Baptist?", ["Zacharias", "Joseph", "Simeon", "Zebedee"], "Luke 1:13"], ["hard", "Places", "On what island was John when he received the Revelation?", ["Patmos", "Crete", "Cyprus", "Malta"], "Revelation 1:9"], ["hard", "Numbers", "How many people were saved on Noah's ark?", ["8", "2", "12", "40"], "1 Peter 3:20"], ["hard", "Who Said It?", "“Am I my brother's keeper?”", ["Cain", "Esau", "Jacob", "Joseph"], "Genesis 4:9"], ["hard", "Books of the Bible", "Which book comes right after Malachi?", ["Matthew", "Mark", "Acts", "Genesis"], "First book of the New Testament"], ["hard", "Bible People", "Who read the mysterious handwriting on the wall?", ["Daniel", "Joseph", "Ezekiel", "Nehemiah"], "Daniel 5:17"], ["hard", "Bible People", "Who was the mother of the prophet Samuel?", ["Hannah", "Elizabeth", "Naomi", "Miriam"], "1 Samuel 1:20"], ["hard", "Who Wrote It?", "Which apostle wrote “to the twelve tribes which are scattered abroad”?", ["James", "Peter", "Jude", "John"], "James 1:1"], ["easy", "Finish the Verse", "“In the beginning God created the heaven and the ___.”", ["earth", "stars", "sea", "light"], "Genesis 1:1"], ["easy", "Finish the Verse", "“For God so loved the ___, that he gave his only begotten Son…”", ["world", "church", "people", "children"], "John 3:16"], ["easy", "Finish the Verse", "“A new commandment I give unto you, That ye love one ___.”", ["another", "neighbor", "friend", "enemy"], "John 13:34"], ["easy", "Finish the Verse", "“Ye are the ___ of the world.”", ["light", "hope", "salt", "joy"], "Matthew 5:14"], ["medium", "Finish the Verse", "“Thy word is a lamp unto my feet, and a ___ unto my path.”", ["light", "guide", "staff", "road"], "Psalm 119:105"], ["medium", "Finish the Verse", "“Be still, and know that I am ___.”", ["God", "here", "near", "the Lord"], "Psalm 46:10"], ["medium", "Finish the Verse", "“This is the day which the LORD hath made; we will rejoice and be ___ in it.”", ["glad", "thankful", "joyful", "merry"], "Psalm 118:24"], ["medium", "Finish the Verse", "“Create in me a clean ___, O God.”", ["heart", "mind", "spirit", "soul"], "Psalm 51:10"], ["medium", "Finish the Verse", "“The joy of the LORD is your ___.”", ["strength", "song", "shield", "reward"], "Nehemiah 8:10"], ["hard", "Finish the Verse", "“Now faith is the substance of things hoped for, the evidence of things not ___.”", ["seen", "known", "heard", "found"], "Hebrews 11:1"], ["hard", "Finish the Verse", "“Iron sharpeneth iron; so a man sharpeneth the ___ of his friend.”", ["countenance", "mind", "heart", "spirit"], "Proverbs 27:17"], ["hard", "Finish the Verse", "“And we know that all things work together for ___ to them that love God…”", ["good", "peace", "glory", "joy"], "Romans 8:28"], ["medium", "Where Is It?", "“Ask, and it shall be given you; seek, and ye shall find…” — which book?", ["Matthew", "Psalms", "Romans", "Acts"], "Matthew 7:7"], ["medium", "Where Is It?", "“The heavens declare the glory of God…” — which book?", ["Psalms", "Genesis", "Isaiah", "Job"], "Psalm 19:1"], ["medium", "Where Is It?", "“Train up a child in the way he should go…” — which book?", ["Proverbs", "Deuteronomy", "Psalms", "Ephesians"], "Proverbs 22:6"], ["hard", "Where Is It?", "“Children, obey your parents in the Lord: for this is right.” — which book?", ["Ephesians", "Proverbs", "Galatians", "Exodus"], "Ephesians 6:1"], ["hard", "Where Is It?", "“Charity suffereth long, and is kind…” — which book?", ["1 Corinthians", "Romans", "Galatians", "1 John"], "1 Corinthians 13:4"], ["hard", "Where Is It?", "“They shall mount up with wings as eagles…” — which book?", ["Isaiah", "Psalms", "Exodus", "Jeremiah"], "Isaiah 40:31"], ["hard", "Where Is It?", "“For all have sinned, and come short of the glory of God.” — which book?", ["Romans", "Hebrews", "John", "Acts"], "Romans 3:23"], ["easy", "Who Said It?", "“Let there be light.”", ["God", "Moses", "Adam", "Noah"], "Genesis 1:3"], ["easy", "Who Said It?", "“Let my people go.” (spoken to Pharaoh)", ["Moses", "David", "Joseph", "Elijah"], "Exodus 5:1"], ["easy", "Who Said It?", "“I am the way, the truth, and the life.”", ["Jesus", "Paul", "Peter", "John the Baptist"], "John 14:6"], ["medium", "Who Said It?", "“As for me and my house, we will serve the LORD.”", ["Joshua", "Moses", "David", "Caleb"], "Joshua 24:15"], ["medium", "Who Said It?", "“Thou art the Christ, the Son of the living God.”", ["Peter", "John", "Thomas", "Andrew"], "Matthew 16:16"], ["medium", "Who Said It?", "“Behold the Lamb of God.”", ["John the Baptist", "Peter", "Andrew", "Simeon"], "John 1:29"], ["medium", "Who Said It?", "“Behold the handmaid of the Lord.”", ["Mary", "Elizabeth", "Hannah", "Martha"], "Luke 1:38"], ["hard", "Who Said It?", "“Speak; for thy servant heareth.”", ["Samuel", "Eli", "Elijah", "Solomon"], "1 Samuel 3:10"], ["hard", "Who Said It?", "“My Lord and my God.”", ["Thomas", "Peter", "Mary Magdalene", "Philip"], "John 20:28"], ["hard", "Who Said It?", "“Though he slay me, yet will I trust in him.”", ["Job", "David", "Jeremiah", "Daniel"], "Job 13:15"], ["hard", "Who Said It?", "“If I perish, I perish.”", ["Esther", "Ruth", "Deborah", "Abigail"], "Esther 4:16"], ["medium", "Who Wrote It?", "Which apostle wrote the letters to Timothy?", ["Paul", "Peter", "John", "James"], "1 Timothy 1:1"], ["medium", "Who Wrote It?", "Which king is named at the start of the book of Proverbs?", ["Solomon", "David", "Saul", "Hezekiah"], "Proverbs 1:1"], ["medium", "Who Wrote It?", "Which Gospel writer did Paul call “the beloved physician”?", ["Luke", "Mark", "John", "Matthew"], "Colossians 4:14"], ["medium", "Who Wrote It?", "Which John received the vision in the book of Revelation?", ["The apostle John", "John the Baptist", "John Mark", "John Wesley"], "Revelation 1:1, 9"], ["easy", "Parables of Jesus", "What did the wise man build his house upon?", ["A rock", "Sand", "A hill", "Clay"], "Matthew 7:24"], ["easy", "Parables of Jesus", "Which parable tells of a stranger from Samaria helping a hurt traveler?", ["The Good Samaritan", "The Lost Sheep", "The Sower", "The Prodigal Son"], "Luke 10:33"], ["medium", "Parables of Jesus", "In the parable of the lost sheep, how many sheep did the shepherd have?", ["100", "12", "50", "1,000"], "Luke 15:4"], ["medium", "Parables of Jesus", "Jesus compared the kingdom of heaven to a tiny ___ seed.", ["mustard", "apple", "wheat", "fig"], "Matthew 13:31"], ["hard", "Parables of Jesus", "When the prodigal son was starving, what did he wish he could eat?", ["The pigs' husks", "Wild honey", "Manna", "Leftover bread"], "Luke 15:16"], ["hard", "Parables of Jesus", "How many virgins took their lamps in Jesus' parable?", ["10", "7", "12", "5"], "Matthew 25:1"], ["easy", "Miracles", "Jesus walked on what?", ["Water", "Fire", "Clouds", "Sand"], "Matthew 14:25"], ["easy", "Miracles", "What did Jesus calm on the Sea of Galilee?", ["A storm", "A crowd", "An earthquake", "A fire"], "Mark 4:39"], ["medium", "Miracles", "How many loaves fed the five thousand?", ["5", "2", "7", "12"], "Matthew 14:17"], ["medium", "Miracles", "Whom did Jesus raise after four days in the tomb?", ["Lazarus", "Jairus", "Nicodemus", "Stephen"], "John 11:39"], ["hard", "Miracles", "Which blind man cried out, “Jesus, thou son of David”?", ["Bartimaeus", "Zacchaeus", "Nicodemus", "Malchus"], "Mark 10:46–47"], ["easy", "Christmas", "Who followed a star to find young Jesus?", ["The wise men", "The shepherds", "The disciples", "The Pharisees"], "Matthew 2:2"], ["easy", "Christmas", "Where did Mary lay baby Jesus?", ["In a manger", "In a cradle", "In a basket", "In a boat"], "Luke 2:7"], ["easy", "Christmas", "To whom did angels first announce Jesus' birth?", ["Shepherds", "Kings", "Fishermen", "Priests"], "Luke 2:8–11"], ["medium", "Christmas", "What gifts did the wise men bring?", ["Gold, frankincense and myrrh", "Gold, silver and bronze", "Bread, wine and oil", "Spices, silk and jewels"], "Matthew 2:11"], ["medium", "Church Seasons", "What season do many churches observe to prepare for Christmas?", ["Advent", "Lent", "Pentecost", "Epiphany"], "Church calendar"], ["medium", "Easter", "Which day celebrates Jesus riding into Jerusalem as crowds waved branches?", ["Palm Sunday", "Easter Sunday", "Good Friday", "Pentecost"], "John 12:13"], ["easy", "Easter", "On which day did Jesus rise again?", ["The third day", "The seventh day", "The second day", "The fortieth day"], "1 Corinthians 15:4"], ["medium", "Easter", "In John's Gospel, who first saw the risen Jesus at the tomb?", ["Mary Magdalene", "Peter", "Thomas", "Martha"], "John 20:14–16"], ["hard", "Easter", "Who was made to carry Jesus' cross?", ["Simon of Cyrene", "Simon Peter", "Joseph of Arimathea", "Barabbas"], "Mark 15:21"], ["hard", "Easter", "For how many days was the risen Jesus seen before he ascended?", ["40", "3", "7", "50"], "Acts 1:3"], ["medium", "Church Seasons", "Pentecost celebrates what event from Acts 2?", ["The Holy Spirit coming", "Jesus' birth", "The Last Supper", "Paul's conversion"], "Acts 2:1–4"], ["easy", "Faith Basics", "Which prayer begins “Our Father which art in heaven”?", ["The Lord's Prayer", "The Doxology", "The Benediction", "The Beatitudes"], "Matthew 6:9"], ["easy", "Faith Basics", "How many commandments did God give Moses on the tablets?", ["10", "12", "7", "40"], "Exodus 20; Deuteronomy 4:13"], ["easy", "Faith Basics", "“Do unto others as you would have them do unto you” is known as…", ["The Golden Rule", "The Great Commission", "The Beatitudes", "The Shema"], "Matthew 7:12"], ["medium", "Faith Basics", "Which of these is NOT listed as a fruit of the Spirit?", ["Wealth", "Love", "Joy", "Peace"], "Galatians 5:22–23"], ["medium", "Faith Basics", "Jesus said the greatest commandment is to love…", ["The Lord thy God", "Your country", "Your family", "Your work"], "Matthew 22:37–38"], ["medium", "Faith Basics", "In the armor of God, the “sword of the Spirit” is…", ["The word of God", "Faith", "Truth", "Prayer"], "Ephesians 6:17"], ["hard", "Faith Basics", "“And now abideth faith, hope, charity…” Which is the greatest?", ["Charity", "Faith", "Hope", "They are equal"], "1 Corinthians 13:13"], ["hard", "Faith Basics", "In which book is the fruit of the Spirit listed?", ["Galatians", "Ephesians", "Romans", "James"], "Galatians 5:22"], ["easy", "Women of the Bible", "Who was the first woman?", ["Eve", "Sarah", "Mary", "Ruth"], "Genesis 3:20"], ["medium", "Women of the Bible", "Which prophetess judged Israel?", ["Deborah", "Miriam", "Huldah", "Jael"], "Judges 4:4"], ["medium", "Women of the Bible", "Who was the sister of Moses?", ["Miriam", "Rachel", "Zipporah", "Leah"], "Exodus 15:20"], ["medium", "Women of the Bible", "Who sat at Jesus' feet while her sister Martha served?", ["Mary", "Joanna", "Salome", "Lydia"], "Luke 10:39"], ["medium", "Women of the Bible", "Who was the mother of John the Baptist?", ["Elizabeth", "Mary", "Anna", "Hannah"], "Luke 1:57–60"], ["hard", "Women of the Bible", "Who hid the two spies in Jericho?", ["Rahab", "Delilah", "Jael", "Abigail"], "Joshua 2:1–4"], ["medium", "Numbers", "How many books are in the whole Bible?", ["66", "73", "39", "27"], "Protestant Bible"], ["medium", "Numbers", "How many sons did Jacob have?", ["12", "10", "7", "2"], "Genesis 35:22"], ["medium", "Numbers", "How many plagues did God send on Egypt?", ["10", "7", "12", "3"], "Exodus 7–12"], ["medium", "Numbers", "For how many days did Israel march around Jericho?", ["7", "3", "12", "40"], "Joshua 6:15"], ["medium", "Books of the Bible", "Which book of the Bible has the most chapters?", ["Psalms", "Isaiah", "Genesis", "Jeremiah"], "150 chapters"], ["hard", "Numbers", "Jesus said to forgive not seven times, but…", ["Seventy times seven", "Twelve times twelve", "Forty times", "One hundred times"], "Matthew 18:22"], ["medium", "Hymn History", "Who wrote the words to “Amazing Grace”?", ["John Newton", "Fanny Crosby", "Isaac Watts", "Charles Wesley"], "Written in the 1770s"], ["medium", "Hymn History", "Which blind hymn writer wrote “Blessed Assurance”?", ["Fanny Crosby", "John Newton", "Isaac Watts", "Martin Luther"], "Written in 1873"], ["medium", "Hymn History", "“Silent Night” was first written in which language?", ["German", "English", "Latin", "French"], "“Stille Nacht,” 1818"], ["hard", "Hymn History", "Who wrote “A Mighty Fortress Is Our God”?", ["Martin Luther", "John Wesley", "Isaac Watts", "John Calvin"], "Based on Psalm 46"], ["hard", "Hymn History", "Who wrote the words to “Joy to the World”?", ["Isaac Watts", "Charles Wesley", "John Newton", "Fanny Crosby"], "Based on Psalm 98"], ["hard", "Hymn History", "Who wrote “It Is Well with My Soul”?", ["Horatio Spafford", "Fanny Crosby", "Charles Wesley", "John Newton"], "Written in 1873"], ["hard", "Hymn History", "Who wrote the words to “Hark! The Herald Angels Sing”?", ["Charles Wesley", "Isaac Watts", "Martin Luther", "John Newton"], "Written in 1739"], ["medium", "Church History", "What was the first major book printed on Gutenberg's press?", ["The Bible", "A dictionary", "A hymnbook", "An almanac"], "Around 1455"], ["hard", "Church History", "In what year was the King James Bible first published?", ["1611", "1517", "1776", "1492"], "King James Version"], ["hard", "Church History", "In what year did Martin Luther post his 95 Theses?", ["1517", "1611", "1492", "1776"], "Wittenberg, Germany"], ["hard", "Church History", "Where were believers first called Christians?", ["Antioch", "Jerusalem", "Rome", "Corinth"], "Acts 11:26"]];
+  const q=new URLSearchParams(location.search), level=(q.get('level')||'mix').toLowerCase();
+  const think=(+q.get('think')||12)*1000, hold=(+q.get('show')||7)*1000;
+  const shuffle=a=>a.map(x=>[x,Math.random()]).sort((p,r)=>p[1]-r[1]).map(x=>x[0]);
+  // Build a mixed order of question numbers (easy, medium, hard taking turns)
+  function makeOrder(){ const idx=Q.map((x,k)=>k); let o;
+    if(level==='mix'){ const by=l=>shuffle(idx.filter(k=>Q[k][0]===l)); const e=by('easy'),m=by('medium'),h=by('hard'); o=[];
+      while(e.length||m.length||h.length){ [e,m,h].forEach(s=>{if(s.length)o.push(s.shift());}); } }
+    else o=shuffle(idx.filter(k=>Q[k][0]===level)); return o.length?o:shuffle(idx); }
+  // Each screen remembers its place, so it continues with the next question every time it comes up
+  // and shows every question once before any repeat.
+  const KEY='ws-bible-trivia-'+level+'-'+Q.length; let saved=null;
+  try{ saved=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  let order=(saved&&Array.isArray(saved.order)&&saved.order.length)?saved.order:makeOrder(), pos=(saved&&saved.pos)||0;
+  function take(){ if(pos>=order.length){ order=makeOrder(); pos=0; } const q=Q[order[pos]]; pos++;
+    try{ localStorage.setItem(KEY,JSON.stringify({order,pos})); }catch(e){} return q; }
+  const LV={easy:'<b>✦</b>Easy',medium:'<b>✦✦</b>Medium',hard:'<b>✦✦✦</b>Hard'};
+  const qt=document.getElementById('qt'), grid=document.getElementById('grid'), bar=document.getElementById('bar'), timer=document.getElementById('timer'), ref=document.getElementById('ref');
+  const clockEl=document.getElementById('clock'), secs=document.getElementById('secs'), arc=document.getElementById('arc'); let cd=null;
+  let i=0;
+  function next(){
+    const [lv,cat,text,opts,r]=take();
+    document.getElementById('cat').textContent=cat; const l=document.getElementById('lvl'); l.className='lvl'; l.innerHTML=LV[lv];
+    qt.className='qtext'+(text.startsWith('“')?' quote':''); qt.textContent=text; qt.animate([{opacity:0,transform:'translateY(.4em)',filter:'blur(6px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:1100,easing:'cubic-bezier(.2,.8,.2,1)'});
+    let fs=null; qt.style.fontSize=''; requestAnimationFrame(()=>{ fs=parseFloat(getComputedStyle(qt).fontSize); while(qt.scrollHeight>qt.parentElement.clientHeight&&fs>20){fs*=.94;qt.style.fontSize=fs+'px';} });
+    const shuffled=shuffle(opts.map((o,k)=>({o,ok:k===0})));
+    grid.innerHTML=''; shuffled.forEach((s,k)=>{const d=document.createElement('div');d.className='opt';d.innerHTML='<div class="l">'+'ABCD'[k]+'</div><div class="a"></div>';
+      d.querySelector('.a').textContent=s.o; d.dataset.ok=s.ok?1:0; grid.appendChild(d); setTimeout(()=>d.classList.add('show'),900+k*220);});
+    ref.classList.remove('show'); timer.style.display=''; clockEl.style.display='';
+    const end=Date.now()+think; clearInterval(cd); const tickC=()=>{const left=Math.max(0,end-Date.now()), sec=Math.ceil(left/1000);
+      secs.textContent=sec; arc.style.strokeDashoffset=276.5*(1-left/think); clockEl.classList.toggle('low',sec<=3&&sec>0); if(!left) clearInterval(cd);};
+    tickC(); cd=setInterval(tickC,100);
+    bar.style.transition='none'; bar.style.transform='scaleX(1)'; void bar.offsetWidth;
+    requestAnimationFrame(()=>{bar.style.transition=`transform ${think/1000}s linear`; bar.style.transform='scaleX(0)';});
+    setTimeout(()=>{ [...grid.children].forEach(d=>d.classList.add(d.dataset.ok==='1'?'right':'wrong'));
+      timer.style.display='none'; clockEl.style.display='none'; ref.textContent='✓  '+r; ref.classList.add('show'); burst(); }, think);
+    setTimeout(next, think+hold);
+  }
+  // ---- dawn sky: drifting cloud layers, light rays, rising specks of light
+  const frame=document.getElementById('frame'), sky=document.getElementById('sky'), sc=sky.getContext('2d');
+  const sp=document.getElementById('spark'), x=sp.getContext('2d'), D=Math.min(devicePixelRatio||1,1.5); let W,H;
+  const rs=()=>{W=frame.clientWidth;H=frame.clientHeight;[sky,sp].forEach(c=>{c.width=W*D;c.height=H*D;});sc.setTransform(D,0,0,D,0,0);x.setTransform(D,0,0,D,0,0);}; addEventListener('resize',rs); rs();
+  // tileable value noise -> soft cloud textures (made once)
+  function cloudTex(w,h,cell,seed,cover,tint){
+    let s=seed; const R=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+    const oct=[];for(let o=0;o<5;o++){const gx=Math.max(2,Math.round(w/(cell/(1<<o)))),gy=Math.max(2,Math.round(h/(cell/(1<<o))));const g=new Float32Array(gx*gy);for(let i=0;i<g.length;i++)g[i]=R();oct.push({gx,gy,g});}
+    const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d');const img=cx.createImageData(w,h);
+    const sm=t=>t*t*(3-2*t);
+    for(let y=0;y<h;y++)for(let X=0;X<w;X++){let v=0,amp=.5,tot=0;
+      for(const o of oct){const fx=X/w*o.gx,fy=y/h*o.gy,ix=Math.floor(fx),iy=Math.floor(fy),tx=sm(fx-ix),ty=sm(fy-iy);
+        const a=o.g[(iy%o.gy)*o.gx+ix%o.gx],b=o.g[(iy%o.gy)*o.gx+(ix+1)%o.gx],c2=o.g[((iy+1)%o.gy)*o.gx+ix%o.gx],d=o.g[((iy+1)%o.gy)*o.gx+(ix+1)%o.gx];
+        v+=amp*((a*(1-tx)+b*tx)*(1-ty)+(c2*(1-tx)+d*tx)*ty);tot+=amp;amp*=.5;}
+      v/=tot; const band=Math.sin(Math.PI*y/h); let al=Math.max(0,(v-cover)/(1-cover)); al=Math.pow(al,.8)*band;
+      const k=(y*w+X)*4, lit=.75+.25*(1-y/h); img.data[k]=tint[0]*lit;img.data[k+1]=tint[1]*lit;img.data[k+2]=tint[2]*lit;img.data[k+3]=Math.min(255,al*330);}
+    cx.putImageData(img,0,0);return c;}
+  const layers=[
+    {tex:cloudTex(640,200,160,7,.50,[255,214,190]),y:.50,h:.26,v:.006,a:.7},   // far, warm, near horizon
+    {tex:cloudTex(640,220,200,19,.52,[236,226,240]),y:.30,h:.36,v:.010,a:.55},  // middle
+    {tex:cloudTex(640,240,240,31,.56,[205,214,238]),y:.02,h:.40,v:.016,a:.5}]; // high, cool
+  const motes=Array.from({length:55},()=>({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.8,v:.006+Math.random()*.012,p:Math.random()*6.3}));
+  const P=[];
+  function burst(){ const el=grid.querySelector('.right'); if(!el) return; const r=el.getBoundingClientRect(), f=frame.getBoundingClientRect();
+    for(let k=0;k<40;k++){P.push({x:r.left-f.left+Math.random()*r.width,y:r.top-f.top+Math.random()*r.height,vy:-(20+Math.random()*60),l:1,r:1+Math.random()*2.5});} }
+  let last=performance.now();
+  (function draw(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+    // sky gradient (slowly breathing warmth at the horizon)
+    const g=sc.createLinearGradient(0,0,0,H); const warm=.85+.15*Math.sin(t*.05);
+    g.addColorStop(0,'#0b1532');g.addColorStop(.38,'#23356a');g.addColorStop(.66,`rgb(${Math.round(150*warm)},${Math.round(110*warm)},${Math.round(130*warm)})`);g.addColorStop(.82,`rgb(${Math.round(236*warm)},${Math.round(170*warm)},${Math.round(120*warm)})`);g.addColorStop(1,'#f3cf98');
+    sc.globalCompositeOperation='source-over';sc.fillStyle=g;sc.fillRect(0,0,W,H);
+    // sun glow behind the clouds
+    const sx=W*.5,sy=H*.92, sg=sc.createRadialGradient(sx,sy,0,sx,sy,W*.55); sg.addColorStop(0,'rgba(255,236,190,.9)');sg.addColorStop(.25,'rgba(255,210,150,.35)');sg.addColorStop(1,'rgba(255,210,150,0)');
+    sc.fillStyle=sg;sc.fillRect(0,0,W,H);
+    // light rays fanning up from the sun
+    sc.save();sc.globalCompositeOperation='lighter';sc.translate(sx,sy);
+    for(let k=0;k<11;k++){const ang=-Math.PI/2+(k-5)*.17+Math.sin(t*.04+k)*.03, len=H*1.25, wd=.035+.02*Math.sin(k*1.7);
+      const a=.05+.035*Math.sin(t*.25+k*1.3); const rg=sc.createLinearGradient(0,0,Math.cos(ang)*len,Math.sin(ang)*len);
+      rg.addColorStop(0,`rgba(255,232,180,${a})`);rg.addColorStop(1,'rgba(255,232,180,0)');sc.fillStyle=rg;sc.beginPath();sc.moveTo(0,0);
+      sc.lineTo(Math.cos(ang-wd)*len,Math.sin(ang-wd)*len);sc.lineTo(Math.cos(ang+wd)*len,Math.sin(ang+wd)*len);sc.closePath();sc.fill();}
+    sc.restore();
+    // drifting cloud layers (seamless)
+    layers.forEach(L=>{ const th=L.h*H, tw=th*(L.tex.width/L.tex.height), off=((t*L.v*W)%tw+tw)%tw; sc.globalAlpha=L.a;
+      for(let X=-off;X<W;X+=tw) sc.drawImage(L.tex,X,L.y*H,tw+1,th); sc.globalAlpha=1; });
+    // specks of light and answer glints
+    x.clearRect(0,0,W,H);
+    motes.forEach(m=>{m.y-=m.v*dt;m.x+=Math.sin(t*.3+m.p)*.0003;if(m.y<-.02){m.y=1.02;m.x=Math.random();}
+      x.fillStyle=`rgba(255,236,196,${.25+.25*Math.sin(t*1.2+m.p)})`;x.beginPath();x.arc(m.x*W,m.y*H,m.r*(W/1920),0,6.3);x.fill();});
+    for(let k=P.length-1;k>=0;k--){const p=P[k];p.y+=p.vy*dt*(W/1920);p.l-=dt*.6;if(p.l<=0){P.splice(k,1);continue;}
+      x.fillStyle=`rgba(255,240,200,${p.l})`;x.beginPath();x.arc(p.x,p.y,p.r*(W/1920),0,6.3);x.fill();}
+    requestAnimationFrame(draw);})(last);
+  next();
+
+})();
+</script>
+</body>
+</html>

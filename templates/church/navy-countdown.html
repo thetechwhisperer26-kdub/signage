@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper Screens – Countdown – Navy & Brass</title>
+<!--
+  Whisper Screens template: Church / Countdown to Worship — "Classic Navy & Brass" look
+  Options (add to the end of the link):
+    ?name=Grace Fellowship Church
+    &services=Sun 8:30,Sun 11:00,Wed 19:00     service days and start times (24-hour clock)
+    &sub=Please silence your cell phones
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cardo:ital,wght@0,400;0,700;1,400&family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000}
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .frame{position:relative;width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;overflow:hidden;font-size:calc(min(100vw,177.78vh)/100)}
+  canvas.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  @keyframes rise{from{opacity:0;transform:translateY(.9em)}to{opacity:1;transform:none}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .in{opacity:0;animation:rise 1.1s cubic-bezier(.2,.8,.2,1) forwards}
+  .frame{background:linear-gradient(180deg,#0b1a36 0%,#132a52 55%,#1d3a68 100%);font-family:'Montserrat',sans-serif;color:#f4ecd8}
+  .brass{background:linear-gradient(180deg,#f6e3a8 0%,#d4ad5c 45%,#a87e35 55%,#e9cf86 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .panel{position:absolute;left:50%;top:46%;width:70em;height:40em;transform:translate(-50%,-50%) scale(.96);opacity:0;animation:panelIn 1.6s cubic-bezier(.2,.8,.2,1) .3s forwards;
+    background:linear-gradient(180deg,rgba(8,18,40,.78),rgba(10,24,52,.86));border-radius:.3em;box-shadow:0 2em 5em rgba(0,0,0,.45)}
+  @keyframes panelIn{to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+  .panel::before,.panel::after{content:'';position:absolute;border:2px solid #c9a24f;border-radius:.2em}
+  .panel::before{inset:1em} .panel::after{inset:1.6em;border-width:1px;border-color:rgba(201,162,79,.55)}
+  .corner{position:absolute;width:4.4em;height:4.4em}
+  .corner svg{width:100%;height:100%}
+  .c1{left:.4em;top:.4em}.c2{right:.4em;top:.4em;transform:scaleX(-1)}.c3{left:.4em;bottom:.4em;transform:scaleY(-1)}.c4{right:.4em;bottom:.4em;transform:scale(-1)}
+  .inner{position:absolute;inset:3em;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .church{font-family:'Montserrat';font-weight:700;letter-spacing:.3em;padding-left:.3em;font-size:2.2em;text-transform:uppercase;color:#d9be7c;animation-delay:1s}
+  .rule{width:22em;height:1px;background:linear-gradient(90deg,transparent,#c9a24f,transparent);margin:1.4em 0;animation-delay:1.2s}
+  .lab{font-family:'Cardo';font-style:italic;font-size:3.6em;color:#efe4c8;animation-delay:1.3s}
+  .clock{font-family:'Cardo';font-weight:700;font-size:13em;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:.01em;animation-delay:1.5s;
+    filter:drop-shadow(0 .03em .05em rgba(0,0,0,.5))}
+  .clock .d{display:inline-block;width:.56em;text-align:center}
+  .clock .c{display:inline-block;width:.3em;text-align:center}
+  .grp{display:inline-flex;flex-direction:column;align-items:center}
+  .grp .u{font-family:'Montserrat';font-weight:600;font-size:.13em;letter-spacing:.25em;padding-left:.25em;color:#b9a27a;margin-top:-.2em}
+  .sep{display:inline-block;width:.32em;text-align:center;vertical-align:top}
+  .clock .when{font-size:.48em;font-style:italic;font-weight:400;display:block;padding:.2em 0}
+  .units{display:flex;gap:9.5em;font-weight:500;letter-spacing:.4em;font-size:1.05em;color:#b9a27a;margin-top:-.4em;animation-delay:1.7s}
+  .sub{position:absolute;left:0;right:0;bottom:4.5%;text-align:center;font-weight:600;letter-spacing:.16em;font-size:2em;color:rgba(244,236,216,.75);text-transform:uppercase;animation-delay:2s}
+  body.live .count{display:none} .welcome{display:none} body.live .welcome{display:block}
+  .welcome h1{font-family:'Cardo';font-style:italic;font-weight:400;font-size:8em;line-height:1.05}
+  .welcome p{font-family:'Crimson Text';font-style:italic;font-size:2.6em;color:#efe4c8;margin-top:.4em}
+  .final .clock{animation:pulse 1s ease-in-out infinite} @keyframes pulse{50%{transform:scale(1.03)}}
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame" id="frame">
+  <div class="panel">
+    <div class="corner c1"><svg viewBox="0 0 60 60"><g fill="none" stroke="#d9b866" stroke-width="2" stroke-linecap="round"><path d="M6 54V14Q6 6 14 6h40"/><path d="M14 46V22q0-8 8-8h24"/><circle cx="22" cy="22" r="3" fill="#d9b866"/></g></svg></div><div class="corner c2"><svg viewBox="0 0 60 60"><g fill="none" stroke="#d9b866" stroke-width="2" stroke-linecap="round"><path d="M6 54V14Q6 6 14 6h40"/><path d="M14 46V22q0-8 8-8h24"/><circle cx="22" cy="22" r="3" fill="#d9b866"/></g></svg></div><div class="corner c3"><svg viewBox="0 0 60 60"><g fill="none" stroke="#d9b866" stroke-width="2" stroke-linecap="round"><path d="M6 54V14Q6 6 14 6h40"/><path d="M14 46V22q0-8 8-8h24"/><circle cx="22" cy="22" r="3" fill="#d9b866"/></g></svg></div><div class="corner c4"><svg viewBox="0 0 60 60"><g fill="none" stroke="#d9b866" stroke-width="2" stroke-linecap="round"><path d="M6 54V14Q6 6 14 6h40"/><path d="M14 46V22q0-8 8-8h24"/><circle cx="22" cy="22" r="3" fill="#d9b866"/></g></svg></div>
+    <div class="inner">
+      <div class="church in" id="church"></div>
+      <div class="rule in"></div>
+      <div class="count">
+        <div class="lab in" id="lab">Worship begins in</div>
+        <div class="clock in" id="clock"></div>
+      </div>
+      <div class="welcome">
+        <h1 class="brass">Let Us Worship</h1>
+        <p>“This is the day the Lord has made.”</p>
+      </div>
+    </div>
+  </div>
+  <div class="sub in" id="sub"></div>
+</div></div>
+<script>
+function makeCanvas(frame,before){const c=document.createElement('canvas');c.className='fx';before?frame.insertBefore(c,before):frame.appendChild(c);
+  const x=c.getContext('2d');const o={c,x,W:0,H:0};const D=Math.min(devicePixelRatio||1,2);
+  const rs=()=>{o.W=frame.clientWidth;o.H=frame.clientHeight;c.width=o.W*D;c.height=o.H*D;x.setTransform(D,0,0,D,0,0);};addEventListener('resize',rs);rs();return o;}
+(function(){
+
+  const q=new URLSearchParams(location.search), frame=document.getElementById('frame');
+  document.getElementById('church').textContent=q.get('name')||'Grace Fellowship Church';
+  document.getElementById('sub').textContent=q.get('sub')||'Please silence your cell phones';
+  const DOW={sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6};
+  const DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const list=(q.get('services')||'Sun 11:00').split(',').map(s=>{const m=s.trim().toLowerCase().match(/^(\w{3})\w*\s+(\d{1,2}):(\d{2})/);
+    return m&&DOW[m[1]]!=null?{dow:DOW[m[1]],h:+m[2],m:+m[3]}:null;}).filter(Boolean);
+  const LIVE=30*60*1000;
+  function upcoming(now){ // next start time, and whether a service started within the last 30 minutes
+    let best=null, live=false;
+    list.forEach(s=>{ for(let k=-1;k<=7;k++){ const d=new Date(now); d.setDate(d.getDate()+k); d.setHours(s.h,s.m,0,0);
+      if(d.getDay()!==s.dow) continue; const diff=d-now;
+      if(diff<=0&&diff>-LIVE) live=true; if(diff>0&&(!best||d<best)) best=d; } });
+    return {best,live}; }
+  const fmtTime=d=>d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+
+  const clock=document.getElementById('clock'), lab=document.getElementById('lab'); let lastTxt='';
+  function tick(){ const now=new Date(); const {best,live}=upcoming(now); document.body.classList.toggle('live',live); if(live||!best) return;
+    const s=Math.max(0,Math.floor((best-now)/1000)); const same=best.toDateString()===now.toDateString();
+    if(s>7200){ lab.textContent='Join us for worship';
+      const t=(same?'Today':DAYN[best.getDay()])+' · '+fmtTime(best); if(t!==lastTxt){clock.innerHTML='<span class="when brass"></span>';clock.querySelector('.when').textContent=t;lastTxt=t;} return; }
+    lab.textContent='Worship begins in';
+    const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60; const parts=h?[h,m,ss]:[m,ss], names=h?['HOURS','MINUTES','SECONDS']:['MINUTES','SECONDS'];
+    const txt=parts.map(v=>String(v).padStart(2,'0')).join(':');
+    if(txt!==lastTxt){clock.innerHTML=parts.map((v,i)=>`<span class="grp"><span class="brass">${String(v).padStart(2,'0').split('').map(c=>`<span class="d">${c}</span>`).join('')}</span><span class="u">${names[i]}</span></span>`).join('<span class="sep brass">:</span>');lastTxt=txt;}
+    document.querySelector('.inner').classList.toggle('final',s<=60); }
+  tick(); setInterval(tick,250);
+  // slow drifting clouds behind the panel, and a faint moving sheen
+  const L=makeCanvas(frame,document.querySelector('.panel'));
+  const clouds=Array.from({length:14},(_,i)=>({x:Math.random(),y:.05+Math.random()*.9,s:.12+Math.random()*.22,v:.004+Math.random()*.006,a:.07+Math.random()*.1}));
+  let last=performance.now();
+  (function draw(now){const dt=Math.min(.05,(now-last)/1000);last=now;const {x,W,H}=L;x.clearRect(0,0,W,H);
+    clouds.forEach(c=>{c.x+=c.v*dt;if(c.x-c.s>1.1)c.x=-c.s-.1;
+      for(let k=0;k<5;k++){const cx=(c.x+k*c.s*.28)*W,cy=c.y*H+Math.sin(k*1.7)*c.s*H*.12,r=c.s*W*(.18+.08*Math.sin(k*2.3));
+        const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,`rgba(190,205,235,${c.a})`);g.addColorStop(1,'rgba(190,205,235,0)');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,6.3);x.fill();}});
+    requestAnimationFrame(draw);})(last);
+
+})();
+</script>
+</body>
+</html>
