@@ -97,9 +97,9 @@
   <div class="label">Pair this screen</div>
   <div class="code" id="pairCode"></div>
   <ol>
-    <li>Open the Signage Sheet and go to the <b>Screens</b> tab.</li>
-    <li>Find this code and type a screen name next to it.</li>
-    <li>Check the <b>Approved</b> box. This screen starts in a few seconds.</li>
+    <li>Open the <b>Whisper Screens</b> admin screen and go to the <b>Screens</b> tab.</li>
+    <li>Find this code under <b>New screens waiting for approval</b> and type a name for this screen.</li>
+    <li>Click <b>Approve</b>. This screen starts playing within a minute.</li>
   </ol>
   <div class="status" id="pairStatus"></div>
 </div>
@@ -111,7 +111,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '7'; // 6: transitions, Done, short ?c= link · 6.1: wipes, circle reveal, zooms · 7: playlists and schedules
+  var VERSION = '8'; // 6: transitions, Done, short ?c= link · 6.1: wipes, circle reveal, zooms · 7: playlists and schedules · 8: Include / Replace schedules
   // Your data feed address (the Web app URL ending in /exec).
   var DEFAULT_FEED = 'https://script.google.com/macros/s/AKfycbxSF90tEpJjtjlkYziH8qnguXbwWTlWmJISJi3wWlAy80DX5UCtZ_W1Sx8ZXJJJnaSs/exec';
 
@@ -249,20 +249,35 @@
 
     var me = String((state.data && state.data.screenName) || '').trim().toLowerCase();
     var sched = state.data && state.data.schedule;
-    if (sched) {
-      // Version 9 Sheets: the screen's schedule picks which playlists play right now.
-      var rows = sched.filter(function (r) {
+    var scheds = state.data && state.data.schedules;
+    function rowsNow(rows) {
+      var on = rows.filter(function (r) {
         if (r.start && today < r.start) return false;
         if (r.end && today > r.end) return false;
         if (r.days === 'Weekdays' && weekend) return false;
         if (r.days === 'Weekends' && !weekend) return false;
         return inTimeWindow(clock, r.from, r.to);
       });
-      var takeRows = rows.filter(function (r) { return r.takeover; });
-      if (takeRows.length) rows = takeRows; // a takeover row pushes everything else aside
+      var take = on.filter(function (r) { return r.takeover; });
+      return take.length ? take : on; // a row marked "Takes over" pushes the rest of its schedule aside
+    }
+    var rows = null;
+    if (scheds && scheds.length) {
+      // Version 10: the screen's own schedule (None), plus Include schedules after it, unless a Replace schedule is on.
+      var live = scheds.filter(function (sc) { return !(sc.start && today < sc.start) && !(sc.end && today > sc.end); })
+        .map(function (sc) { return { o: sc.override, rows: rowsNow(sc.rows || []) }; })
+        .filter(function (x) { return x.rows.length; });
+      var rep = live.filter(function (x) { return x.o === 'Replace'; });
+      var use = rep.length ? rep : live.filter(function (x) { return x.o === 'None' || x.o === 'Include'; });
+      rows = [];
+      use.forEach(function (x) { rows = rows.concat(x.rows); });
+    } else if (sched) {
+      rows = rowsNow(sched);
+    }
+    if (rows) {
       var order = [];
       rows.forEach(function (r) { var p = String(r.playlist).toLowerCase(); if (order.indexOf(p) === -1) order.push(p); });
-      state.playlistNow = rows.map(function (r) { return r.playlist; }).filter(function (p, i, a) { return a.indexOf(p) === i; }).join(' + ');
+      state.playlistNow = rows.map(function (r) { return r.playlist; }).filter(function (p, i, a) { return a.indexOf(p) === i; }).join(', then ');
       items = items.filter(function (it) { return order.indexOf(String(it.playlist || '').toLowerCase()) !== -1; })
         .sort(function (a, b) {
           return (order.indexOf(String(a.playlist).toLowerCase()) - order.indexOf(String(b.playlist).toLowerCase())) || (a.order - b.order);
@@ -270,7 +285,7 @@
     }
     var active = items.filter(function (it) {
       // Before version 9: the Screens column (blank = every screen) picked the screens.
-      if (!sched && it.screens && it.screens.length && it.screens.indexOf(me) === -1) return false;
+      if (!rows && it.screens && it.screens.length && it.screens.indexOf(me) === -1) return false;
       if (it.start && today < it.start) return false;
       if (it.end && today > it.end) return false;
       if (it.days === 'Weekdays' && weekend) return false;

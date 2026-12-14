@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 9.1: playlists, schedules with a calendar (week, month, list), screens; template catalog; transitions -->
+<!-- Client dashboard, version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -250,6 +250,22 @@
   .pbox .rowform { background:none; border:0; padding:0; margin:0; }
   .btn.small { margin-top:4px; }
   @media (max-width:640px) { .cnav { margin-left:0; width:100%; justify-content:space-between; } .cnav b { min-width:0; } }
+  /* version 10: schedule settings */
+  .sset { border:1px solid var(--line); border-radius:10px; margin:12px 0 4px; padding:2px 14px; background:#FCFCFD; }
+  .srow2 { display:grid; grid-template-columns:120px 1fr auto; gap:12px; align-items:center; padding:9px 0; border-top:1px solid var(--line); }
+  .srow2:first-child { border-top:0; } .srow2 .k { font-size:14px; } .srow2 .side { color:var(--muted); font-size:13px; text-align:right; max-width:320px; }
+  .ovtag { display:inline-block; font-size:12px; font-weight:800; padding:2px 10px; border-radius:999px; }
+  .ov-none { background:#E5E7EB; color:#374151; } .ov-include { background:#DBEAFE; color:#1E40AF; } .ov-replace { background:#FEF08A; color:#713F12; }
+  .opt { display:flex; gap:10px; align-items:flex-start; width:100%; text-align:left; border:2px solid var(--line); background:#fff; border-radius:10px; padding:10px 12px; margin-top:8px; font:inherit; cursor:pointer; color:var(--text); }
+  .opt.on { border-color:var(--brand); background:color-mix(in srgb, var(--brand) 7%, white); }
+  .opt i { width:18px; height:18px; border-radius:50%; border:2px solid #9CA3AF; flex:none; margin-top:2px; }
+  .opt.on i { border:6px solid var(--brand); }
+  .opt small { display:block; color:var(--muted); font-size:13px; margin-top:4px; }
+  .wev.multi span, .wev.multi small { text-shadow:0 1px 2px rgba(0,0,0,.55); }
+  .wev.multi span { white-space:normal; }
+  .icon { margin-right:4px; }
+  .scr .ln .ovtag { font-size:11px; padding:1px 8px; }
+  @media (max-width:640px) { .srow2 { grid-template-columns:1fr; } .srow2 .side { text-align:left; } }
 </style>
 </head>
 <body>
@@ -281,12 +297,12 @@
     <div class="pcols"><div class="plist" id="plist"></div><div id="pbody"></div></div>
   </section>
   <section class="page" id="p-schedules">
-    <p class="note" style="margin-top:14px">A <b>schedule</b> decides which playlist plays on which days and at what times. Each screen follows one schedule.</p>
+    <p class="note" style="margin-top:14px">A <b>schedule</b> decides which playlist plays on which days and at what times. Each screen has its own regular schedule, and <b>Include</b> or <b>Replace</b> schedules can be added on top, like in Rise Vision.</p>
     <div class="addrow" style="margin:0 0 12px"><button class="btn" id="newSched">+ New schedule</button></div>
     <div id="schedList"></div>
   </section>
   <section class="page" id="p-screens">
-    <p class="note" style="margin-top:14px">Pick which schedule each screen follows. A change shows up on the TV within a few minutes.</p>
+    <p class="note" style="margin-top:14px">Each screen’s own schedule, plus any Include or Replace schedules sent to it. Changes show up on the TV within a few minutes.</p>
     <div class="scrs" id="screens"></div>
   </section>
 </main>
@@ -484,6 +500,7 @@
   }
   function rowsAt(sc, d) {
     var today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    if ((sc.start && today < sc.start) || (sc.end && today > sc.end)) return [];
     var weekend = d.getDay() === 0 || d.getDay() === 6, clock = pad(d.getHours()) + ':' + pad(d.getMinutes());
     var rows = sc.rows.filter(function (r) {
       if (!r.on || !r.playlist) return false;
@@ -498,7 +515,20 @@
   }
   function playingText(sc, d) {
     var names = []; rowsAt(sc, d).forEach(function (r) { if (names.indexOf(r.playlist) === -1) names.push(r.playlist); });
-    return names.join(' + ');
+    return names.join(', then ');
+  }
+  // What a screen plays at a moment: its own schedule, then Include schedules sent to it, unless a Replace schedule is on.
+  function sentTo(sc, s) { return sc.override !== 'None' && (sc.all || (sc.screens || []).indexOf(String(s.code).toUpperCase()) !== -1); }
+  function screenScheds(s) {
+    var own = data.schedules.filter(function (x) { return x.name.toLowerCase() === String(s.schedule).toLowerCase(); });
+    return own.concat(data.schedules.filter(function (x) { return sentTo(x, s); }));
+  }
+  function screenPlaying(s, d) {
+    var parts = screenScheds(s).map(function (sc, i) { return { o: i === 0 && sc.name.toLowerCase() === String(s.schedule).toLowerCase() ? 'None' : sc.override, rows: rowsAt(sc, d) }; })
+      .filter(function (x) { return x.rows.length; });
+    var rep = parts.filter(function (x) { return x.o === 'Replace'; }), use = rep.length ? rep : parts, names = [];
+    use.forEach(function (x) { x.rows.forEach(function (r) { if (names.indexOf(r.playlist) === -1) names.push(r.playlist); }); });
+    return names.join(', then ');
   }
   // The next moment the schedule plays something different: checks each row's start and end times over the next 8 days.
   function nextChange(sc) {
@@ -800,9 +830,11 @@
     return (prettyTime(r.from) || 'Start of day') + ' – ' + (prettyTime(r.to) || 'close');
   }
   // Is this schedule row on for this date (ignoring the time of day)?
-  function rowOnDate(r, d) {
+  function rowOnDate(r, d, sc) {
     if (!r.on || !r.playlist) return false;
     var day = ymd(d), wk = d.getDay() === 0 || d.getDay() === 6;
+    sc = sc || curSched();
+    if (sc && ((sc.start && day < sc.start) || (sc.end && day > sc.end))) return false;
     if (r.start && day < r.start) return false;
     if (r.end && day > r.end) return false;
     if (r.days === 'Weekdays' && wk) return false;
@@ -834,6 +866,7 @@
     var top = el('div', 'ctop');
     top.appendChild(el('h3', null, 'Schedule:'));
     var pick = select(data.schedules.map(function (x) { return x.name; }), sc ? sc.name : '');
+    [].forEach.call(pick.options, function (o) { var x = data.schedules.filter(function (y) { return y.name === o.value; })[0]; if (x && x.override !== 'None') o.textContent = x.name + '  (' + x.override + ')'; });
     pick.className = 'spick';
     pick.onchange = function () { SCHED = pick.value; renderSchedules(); };
     top.appendChild(pick);
@@ -861,21 +894,22 @@
     card.appendChild(top);
     if (!sc) { card.appendChild(el('div', 'empty', 'No schedules yet. Tap “+ New schedule” to make one.')); box.appendChild(card); return; }
 
-    // Second bar: who uses it, what's playing, schedule buttons
+    // Schedule settings, like Rise Vision: Distribution, Override, Dates
+    card.appendChild(settingsBlock(sc));
+
+    // What's playing, and the schedule's buttons
     var info = el('div', 'cinfo');
-    var users = data.screens.filter(function (x) { return x.schedule.toLowerCase() === sc.name.toLowerCase(); }).map(function (x) { return x.name; });
     var now = playingText(sc, new Date()), nx = nextChange(sc);
     var txt = el('div', 'note');
-    txt.textContent = (users.length ? 'Used by: ' + users.join(', ') : 'No screens use this schedule yet') + ' · ' +
-      (now ? 'Playing now: ' + now : 'Nothing scheduled right now') + (nx ? ' · Next: ' + (nx.what || 'nothing') + ' at ' + whenText(nx.at) : '');
+    txt.textContent = (now ? 'On this schedule now: ' + now : 'Nothing on this schedule right now') + (nx ? ' · Next: ' + (nx.what || 'nothing') + ' at ' + whenText(nx.at) : '');
     info.appendChild(txt);
     var btns = el('div', 'cbtns');
     var add = el('button', 'btn primary', '+ Add a playlist'), tk = el('button', 'btn', 'Takeover message…'),
         ren = el('button', 'mini', 'Rename'), del = el('button', 'mini danger', 'Delete');
     add.onclick = function () { openPanel('Add a playlist to ' + sc.name, rowForm(sc, null, {})); };
-    tk.onclick = function () { openPanel('Takeover message for ' + sc.name, takeoverForm(sc)); };
+    tk.onclick = function () { openPanel('Takeover message', takeoverForm(sc)); };
     ren.onclick = function () {
-      askName('Rename schedule', 'Screens that follow it keep working with the new name.', sc.name, 'Rename', function (n) {
+      askName('Rename schedule', 'Screens that use it keep working with the new name.', sc.name, 'Rename', function (n) {
         if (n === sc.name) return;
         call('renameSchedule', [sc.name, n], function (nn) { SCHED = nn; toast('Renamed.'); load(); });
       });
@@ -892,9 +926,117 @@
     var tip = el('div', 'ctip');
     tip.textContent = VIEW === 'week' ? '👆 Click an empty spot to put a playlist there. Click a colored block to change its times or days.'
       : VIEW === 'month' ? '👆 Click a day to see its times, or to add something just for that date, like a holiday menu.'
-      : '👆 Tap Edit to change a playlist’s days, times or dates.';
+      : '👆 Playlists that share a time play top to bottom. Use ↑ ↓ to change the order, or Edit to change days, times or dates.';
     card.appendChild(tip);
     box.appendChild(card);
+  }
+  var OV_TEXT = {
+    None: 'A screen’s own regular schedule.',
+    Include: 'Plays after each chosen screen’s own schedule, back to back.',
+    Replace: 'Plays instead of each chosen screen’s own schedule.'
+  };
+  function ownUsers(sc) { return data.screens.filter(function (x) { return x.schedule.toLowerCase() === sc.name.toLowerCase(); }); }
+  function settingsBlock(sc) {
+    var box = el('div', 'sset');
+    function line(k, val, side) {
+      var row = el('div', 'srow2'); row.appendChild(el('b', 'k', k)); var v = el('div', 'v'); if (typeof val === 'string') v.textContent = val; else v.appendChild(val);
+      row.appendChild(v); var s2 = el('div', 'side'); if (side) { if (typeof side === 'string') s2.textContent = side; else s2.appendChild(side); } row.appendChild(s2); box.appendChild(row);
+    }
+    var dist;
+    if (sc.override === 'None') {
+      var u = ownUsers(sc);
+      dist = u.length ? 'Own schedule of: ' + u.map(function (x) { return x.name; }).join(', ') : 'No screens use this as their own schedule yet';
+    } else {
+      dist = sc.all ? 'Show on all screens' : (sc.screens.length ? sc.screens.length + ' screen' + (sc.screens.length === 1 ? '' : 's') + ' selected: ' +
+        sc.screens.map(function (c) { var s = data.screens.filter(function (x) { return x.code.toUpperCase() === c; })[0]; return s ? s.name : c; }).join(', ') : 'No screens selected yet');
+    }
+    var ov = el('span', 'ovtag ov-' + sc.override.toLowerCase(), (sc.override === 'Include' ? '☑ ' : sc.override === 'Replace' ? '⇄ ' : '') + sc.override);
+    line('Override', ov, OV_TEXT[sc.override]);
+    line('Distribution', dist);
+    line('Dates', sc.start || sc.end ? datesText(sc) : 'All the time');
+    var edit = el('button', 'ebtn', '✎ Edit settings');
+    edit.onclick = function () { openPanel('Settings for ' + sc.name, settingsForm(sc)); };
+    var er = el('div', 'srow2'); er.appendChild(el('span')); er.appendChild(el('span')); var es = el('div', 'side'); es.appendChild(edit); er.appendChild(es); box.appendChild(er);
+    return box;
+  }
+  function settingsForm(sc) {
+    var box = el('div', 'rowform'), f = {};
+    box.appendChild(el('label', null, 'Override'));
+    var ovs = el('div');
+    f.override = sc.override;
+    ['None', 'Include', 'Replace'].forEach(function (o) {
+      var c = el('button', 'opt' + (f.override === o ? ' on' : '')); c.type = 'button';
+      c.appendChild(el('i'));
+      var t = el('div'); t.appendChild(el('span', 'ovtag ov-' + o.toLowerCase(), (o === 'Include' ? '☑ ' : o === 'Replace' ? '⇄ ' : '') + o));
+      t.appendChild(el('small', null, OV_TEXT[o] + (o === 'Replace' ? ' Use for urgent news or a special day.' : ''))); c.appendChild(t);
+      c.onclick = function () { f.override = o; [].forEach.call(ovs.children, function (x) { x.classList.remove('on'); }); c.classList.add('on'); sync(); };
+      ovs.appendChild(c);
+    });
+    box.appendChild(ovs);
+    box.appendChild(el('label', null, 'Distribution'));
+    var distNote = el('p', 'note'); box.appendChild(distNote);
+    var allL = el('label', 'check'); f.all = el('input'); f.all.type = 'checkbox'; f.all.checked = !!sc.all;
+    var at = el('span', null, 'Show on all screens'); at.appendChild(el('small', null, 'Includes screens you add later.')); allL.appendChild(f.all); allL.appendChild(at); box.appendChild(allL);
+    var picks = el('div', 'picks'); f.boxes = [];
+    var own = ownUsers(sc).map(function (x) { return x.code.toUpperCase(); });
+    data.screens.forEach(function (s) {
+      var l = el('label'); var cb = el('input'); cb.type = 'checkbox'; cb.value = s.code;
+      cb.checked = sc.override === 'None' ? own.indexOf(s.code.toUpperCase()) !== -1 : (sc.screens || []).indexOf(s.code.toUpperCase()) !== -1;
+      cb.onchange = function () { f.touched = true; };
+      l.appendChild(cb); l.appendChild(document.createTextNode(s.name + (s.online ? '' : ' (offline)'))); picks.appendChild(l); f.boxes.push(cb);
+    });
+    if (!data.screens.length) picks.appendChild(el('span', 'note', 'No screens are connected yet.'));
+    box.appendChild(picks);
+    function sync() {
+      var none = f.override === 'None';
+      allL.style.display = none ? 'none' : '';
+      picks.style.display = !none && f.all.checked ? 'none' : '';
+      distNote.textContent = none ? 'Tick the screens that use this as their own regular schedule.' : f.all.checked ? 'This schedule goes to every screen.' : 'Tick the screens this schedule goes to.';
+    }
+    f.all.onchange = sync; sync();
+    box.appendChild(el('label', null, 'Dates'));
+    var t = el('div', 'two'), a = el('div'), b2 = el('div');
+    f.start = field(a, 'Start date (optional)', input('date', sc.start)); f.end = field(b2, 'End date (optional)', input('date', sc.end));
+    t.appendChild(a); t.appendChild(b2); box.appendChild(t);
+    box.appendChild(el('p', 'note', 'Leave both blank to run all the time. For a holiday schedule, use Dec 1 to Dec 31.')).style.marginTop = '8px';
+    var actions = el('div', 'actions'), save = el('button', 'btn primary', 'Save'), cancel = el('button', 'btn', 'Cancel');
+    actions.appendChild(save); actions.appendChild(cancel); box.appendChild(actions);
+    cancel.onclick = closePanel;
+    save.onclick = function () {
+      if (f.start.value && f.end.value && f.end.value < f.start.value) { toast('The end date is before the start date.'); f.end.focus(); return; }
+      var chosen = f.boxes.filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+      save.disabled = true; save.textContent = 'Saving…';
+      call('saveScheduleSettings', [{ schedule: sc.name, override: f.override, all: f.all.checked, screens: chosen,
+        screensTouched: f.touched || f.override === 'None', start: f.start.value, end: f.end.value }],
+        function () { closePanel(); toast('Settings saved. Screens update within a few minutes.'); load(); },
+        function () { save.disabled = false; save.textContent = 'Save'; });
+    };
+    return box;
+  }
+  function newScheduleForm() {
+    var box = el('div', 'rowform'), f = {};
+    f.name = field(box, 'Name', input('text', '', 'Dining Room or Holiday Specials')); f.name.maxLength = 40;
+    f.playlist = field(box, 'Start it with this playlist', select(data.playlists.map(function (p) { return p.name; }), CUR || (data.playlists[0] || {}).name));
+    box.appendChild(el('p', 'note', 'It plays all day, every day to start. You can change the days and times afterwards.')).style.marginTop = '8px';
+    box.appendChild(el('label', null, 'Override'));
+    f.override = select(['None', 'Include', 'Replace'], 'None'); box.appendChild(f.override);
+    var ovn = el('p', 'note'); box.appendChild(ovn);
+    var sync = function () { ovn.textContent = OV_TEXT[f.override.value] + (f.override.value !== 'None' ? ' You pick the screens in its settings next.' : ''); };
+    f.override.onchange = sync; sync();
+    var actions = el('div', 'actions'), go = el('button', 'btn primary', 'Make schedule'), cancel = el('button', 'btn', 'Cancel');
+    actions.appendChild(go); actions.appendChild(cancel); box.appendChild(actions);
+    cancel.onclick = closePanel;
+    go.onclick = function () {
+      if (!f.name.value.trim()) { toast('Please type a name.'); f.name.focus(); return; }
+      go.disabled = true; go.textContent = 'Making…';
+      var ovv = f.override.value;
+      call('createSchedule', [f.name.value, f.playlist.value, ovv], function (nn) {
+        SCHED = nn; closePanel(); toast(ovv === 'None' ? 'Schedule made.' : 'Schedule made. Now pick its screens in Edit settings.');
+        load();
+      }, function () { go.disabled = false; go.textContent = 'Make schedule'; });
+    };
+    setTimeout(function () { f.name.focus(); }, 30);
+    return box;
   }
   function weekStart(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; } // Monday
   function shift(n) {
@@ -935,38 +1077,48 @@
   function dayColumn(sc, d, first, HH, todayStr) {
     var col = el('div', 'wcol'); col.style.height = ((24 - first) * HH) + 'px';
     col.style.backgroundSize = '100% ' + HH + 'px';
-    var prev = addDays(d, -1), blocks = [];
-    sc.rows.forEach(function (r) {
+    var prev = addDays(d, -1), parts = [];
+    sc.rows.forEach(function (r, idx) {
       var f = r.from ? toMin(r.from) : 0, t = r.to ? toMin(r.to) : 1440;
-      if (f < t) { if (rowOnDate(r, d)) blocks.push({ r: r, f: f, t: t }); }
+      if (f < t) { if (rowOnDate(r, d, sc)) parts.push({ r: r, i: idx, f: f, t: t }); }
       else { // runs past midnight
-        if (rowOnDate(r, d)) blocks.push({ r: r, f: f, t: 1440 });
-        if (rowOnDate(r, prev)) blocks.push({ r: r, f: 0, t: t });
+        if (rowOnDate(r, d, sc)) parts.push({ r: r, i: idx, f: f, t: 1440 });
+        if (rowOnDate(r, prev, sc)) parts.push({ r: r, i: idx, f: 0, t: t });
       }
     });
-    // Side by side when two playlists share the same time; takeovers lie on top.
-    var normal = blocks.filter(function (b) { return !b.r.takeover; }).sort(function (a, b) { return a.f - b.f || b.t - a.t; });
-    var clusters = [], cur = null;
-    normal.forEach(function (b) {
-      if (!cur || b.f >= cur.end) { cur = { end: b.t, items: [] }; clusters.push(cur); }
-      cur.end = Math.max(cur.end, b.t);
-      var lanes = cur.items.map(function (x) { return x.lane; }), lane = 0;
-      while (cur.items.some(function (x) { return x.lane === lane && x.t > b.f; })) lane++;
-      b.lane = lane; cur.items.push(b);
-    });
-    clusters.forEach(function (c) { var n = Math.max.apply(null, c.items.map(function (x) { return x.lane; })) + 1; c.items.forEach(function (x) { x.lanes = n; }); });
-    var all = normal.concat(blocks.filter(function (b) { return b.r.takeover; }).map(function (b) { b.lane = 0; b.lanes = 1; return b; }));
-    all.forEach(function (b) {
+    // Playlists that share a time make one block: "Main, then Holiday Playlist".
+    var normal = parts.filter(function (p) { return !p.r.takeover; });
+    var cuts = []; normal.forEach(function (p) { cuts.push(p.f, p.t); });
+    cuts = cuts.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
+    var segs = [];
+    for (var k = 0; k < cuts.length - 1; k++) {
+      var s0 = cuts[k], s1 = cuts[k + 1];
+      var on = normal.filter(function (p) { return p.f <= s0 && p.t >= s1; }).sort(function (a, b) { return a.i - b.i; });
+      if (!on.length) continue;
+      var key = on.map(function (p) { return p.i; }).join(',');
+      var last = segs[segs.length - 1];
+      if (last && last.key === key && last.t === s0) last.t = s1; else segs.push({ key: key, f: s0, t: s1, rows: on.map(function (p) { return p.r; }) });
+    }
+    var blocks = segs.concat(parts.filter(function (p) { return p.r.takeover; }).map(function (p) { return { f: p.f, t: p.t, rows: [p.r], take: true }; }));
+    blocks.forEach(function (b) {
       var top = Math.max(0, b.f - first * 60) / 60 * HH, bot = (b.t - first * 60) / 60 * HH;
       if (bot <= 0) return;
-      var e = el('button', 'wev' + (b.r.takeover ? ' take' : ''));
+      var e = el('button', 'wev' + (b.take ? ' take' : '') + (b.rows.length > 1 ? ' multi' : ''));
       e.style.top = top + 'px'; e.style.height = Math.max(18, bot - top - 3) + 'px';
-      e.style.left = 'calc(' + (b.lane / b.lanes * 100) + '% + 3px)'; e.style.width = 'calc(' + (100 / b.lanes) + '% - 6px)';
-      e.style.background = color(b.r.playlist);
-      e.appendChild(el('span', null, b.r.playlist));
-      e.appendChild(el('small', null, (b.r.takeover ? 'Takeover · ' : '') + rangeText(b.r)));
-      e.title = b.r.playlist + ' · ' + b.r.days + ' · ' + rangeText(b.r) + (b.r.start || b.r.end ? ' · ' + datesText(b.r) : '') + ' — click to change';
-      e.onclick = function (ev) { ev.stopPropagation(); openPanel('Change ' + b.r.playlist + ' on ' + sc.name, rowForm(sc, b.r)); };
+      e.style.left = '3px'; e.style.width = 'calc(100% - 6px)';
+      var cols = b.rows.map(function (r) { return color(r.playlist); });
+      if (cols.length === 1) e.style.background = cols[0];
+      else e.style.background = 'linear-gradient(to right, ' + cols.map(function (c, i) { return c + ' ' + (i * 100 / cols.length) + '% ' + ((i + 1) * 100 / cols.length) + '%'; }).join(', ') + ')';
+      var names = b.rows.map(function (r) { return r.playlist; });
+      e.appendChild(el('span', null, names.length > 1 ? names.join(', then ') : names[0]));
+      e.appendChild(el('small', null, (b.take ? 'Takeover · ' : '') + (pad(Math.floor(b.f / 60)) + ':' + pad(b.f % 60) === '00:00' && b.t === 1440 ? 'All day' :
+        (prettyTime(pad(Math.floor(b.f / 60)) + ':' + pad(b.f % 60)) + ' – ' + (b.t === 1440 ? 'close' : prettyTime(pad(Math.floor(b.t / 60)) + ':' + pad(b.t % 60)))))));
+      e.title = (names.length > 1 ? 'These play back to back: ' : '') + names.join(', then ') + ' — click to change';
+      e.onclick = function (ev) {
+        ev.stopPropagation();
+        if (b.rows.length === 1) openPanel('Change ' + b.rows[0].playlist + ' on ' + sc.name, rowForm(sc, b.rows[0]));
+        else openPanel('These play back to back', sharedPanel(sc, b.rows));
+      };
       col.appendChild(e);
     });
     if (ymd(d) === todayStr) {
@@ -979,6 +1131,25 @@
       openPanel('Add a playlist to ' + sc.name, rowForm(sc, null, { from: pad(hr) + ':00', to: hr < 23 ? pad(hr + 1) + ':00' : '', days: wk ? 'Weekends' : 'Weekdays', date: ymd(d) }));
     };
     return col;
+  }
+  // Several playlists at the same time: shows their order, with arrows to change it and Edit for each.
+  function sharedPanel(sc, rows) {
+    var box = el('div');
+    box.appendChild(el('p', 'note', 'These playlists share this time. The screen plays all of the first one, then all of the next, and repeats. Use the arrows to change the order.'));
+    var t = el('table', 'rows');
+    rows.forEach(function (r) {
+      var tr = el('tr'), td = el('td'), sw = el('span', 'sw2'); sw.style.background = color(r.playlist);
+      td.appendChild(sw); td.appendChild(document.createTextNode(r.playlist)); tr.appendChild(td);
+      tr.appendChild(el('td', null, rangeText(r)));
+      var te = el('td'); te.style.textAlign = 'right'; te.style.whiteSpace = 'nowrap';
+      var up = el('button', 'icon', '↑'), dn = el('button', 'icon', '↓'), eb = el('button', 'ebtn', '✎ Edit');
+      up.onclick = function () { call('moveScheduleRow', [{ schedule: sc.name, row: r.row, playlist: r.playlist }, -1], function () { closePanel(); toast('Order changed.'); load(); }); };
+      dn.onclick = function () { call('moveScheduleRow', [{ schedule: sc.name, row: r.row, playlist: r.playlist }, 1], function () { closePanel(); toast('Order changed.'); load(); }); };
+      eb.onclick = function () { openPanel('Change ' + r.playlist + ' on ' + sc.name, rowForm(sc, r)); };
+      te.appendChild(up); te.appendChild(dn); te.appendChild(eb); tr.appendChild(te); t.appendChild(tr);
+    });
+    box.appendChild(t);
+    return box;
   }
 
   // Month: dots for playlists that play every week, bars for playlists set for certain dates.
@@ -996,7 +1167,7 @@
   function monthDay(sc, d, dim, isToday) {
     var c = el('button', 'mday' + (dim ? ' dim' : '') + (isToday ? ' today' : ''));
     c.appendChild(el('span', 'n', String(d.getDate())));
-    var rows = sc.rows.filter(function (r) { return rowOnDate(r, d); });
+    var rows = sc.rows.filter(function (r) { return rowOnDate(r, d, sc); });
     var weekly = [], dots = el('div', 'dots');
     rows.filter(function (r) { return !r.start && !r.end && !r.takeover; }).forEach(function (r) {
       if (weekly.indexOf(r.playlist) !== -1) return; weekly.push(r.playlist);
@@ -1012,7 +1183,7 @@
   }
   function dayDetail(sc, d) {
     var box = el('div');
-    var rows = sc.rows.filter(function (r) { return rowOnDate(r, d); }).sort(function (a, b) { return (a.from || '') < (b.from || '') ? -1 : 1; });
+    var rows = sc.rows.filter(function (r) { return rowOnDate(r, d, sc); }).sort(function (a, b) { return (a.from || '') < (b.from || '') ? -1 : 1; });
     if (!rows.length) box.appendChild(el('p', 'note', 'Nothing is scheduled on this day, so screens show only your business name.'));
     var t = el('table', 'rows');
     rows.forEach(function (r) {
@@ -1045,10 +1216,15 @@
       tr.appendChild(el('td', null, prettyTime(r.from) || (r.to ? 'Start of day' : 'All day')));
       tr.appendChild(el('td', null, prettyTime(r.to) || (r.from ? 'End of day' : '')));
       tr.appendChild(el('td', 'hide-s', datesText(r)));
-      var te = el('td'); te.style.textAlign = 'right';
+      var te = el('td'); te.style.textAlign = 'right'; te.style.whiteSpace = 'nowrap';
+      var k = sc.rows.indexOf(r);
+      var up = el('button', 'icon', '↑'), dn = el('button', 'icon', '↓'); up.title = 'Play earlier'; dn.title = 'Play later';
+      up.disabled = k === 0; dn.disabled = k === sc.rows.length - 1;
+      up.onclick = function () { call('moveScheduleRow', [{ schedule: sc.name, row: r.row, playlist: r.playlist }, -1], function () { toast('Order changed.'); load(); }); };
+      dn.onclick = function () { call('moveScheduleRow', [{ schedule: sc.name, row: r.row, playlist: r.playlist }, 1], function () { toast('Order changed.'); load(); }); };
       var eb = el('button', 'ebtn', '✎ Edit');
       eb.onclick = function () { openPanel('Change ' + r.playlist + ' on ' + sc.name, rowForm(sc, r)); };
-      te.appendChild(eb); tr.appendChild(te); t.appendChild(tr);
+      te.appendChild(up); te.appendChild(dn); te.appendChild(eb); tr.appendChild(te); t.appendChild(tr);
     });
     if (!sc.rows.length) { var e = el('tr'), c = el('td', 'empty', 'No playlists on this schedule yet. Tap “+ Add a playlist”.'); c.colSpan = 6; e.appendChild(c); t.appendChild(e); }
     return t;
@@ -1080,7 +1256,7 @@
       box.appendChild(only);
     }
     f.on = check(box, 'On', 'Uncheck to pause this without deleting it.', r.on);
-    f.takeover = check(box, 'Take over the screen', 'While this is playing, it is the only thing that plays on screens with this schedule. Use it for urgent news, like “Closed today.”', r.takeover);
+    // "Take over" now lives in the schedule's Override (Replace); a row keeps whatever it had.
     var actions = el('div', 'actions');
     var save = el('button', 'btn primary', isNew ? 'Add to schedule' : 'Save'), cancel = el('button', 'btn', 'Cancel');
     actions.appendChild(save); actions.appendChild(cancel);
@@ -1094,7 +1270,7 @@
     save.onclick = function () {
       if (!f.allDay.checked && !f.from.value && !f.to.value) { toast('Pick a From time, or check All day.'); f.from.focus(); return; }
       if (f.start.value && f.end.value && f.end.value < f.start.value) { toast('The end date is before the start date.'); f.end.focus(); return; }
-      var out = { row: isNew ? '' : r.row, schedule: sc.name, playlist: f.playlist.value, days: f.days.value, on: f.on.checked, takeover: f.takeover.checked,
+      var out = { row: isNew ? '' : r.row, schedule: sc.name, playlist: f.playlist.value, days: f.days.value, on: f.on.checked, takeover: !!r.takeover,
                   from: f.allDay.checked ? '' : f.from.value, to: f.allDay.checked ? '' : f.to.value, start: f.start.value, end: f.end.value };
       save.disabled = true; save.textContent = 'Saving…';
       call('saveScheduleRow', [out], function () { closePanel(); toast('Schedule saved. Screens update within a few minutes.'); load(); },
@@ -1124,44 +1300,41 @@
       if (!f.end.value) { toast('Pick an end date so the message stops by itself.'); f.end.focus(); return; }
       go.disabled = true; go.textContent = 'Starting…';
       call('addTakeover', [{ schedule: sc.name, headline: f.headline.value, message: f.message.value, background: f.background.value, start: f.start.value, end: f.end.value }],
-        function () { closePanel(); toast('Takeover is on. Screens switch within a few minutes.'); load(); },
+        function (x) { closePanel(); toast('Takeover is on: it has its own Replace schedule. Screens switch within a few minutes.'); load(); },
         function () { go.disabled = false; go.textContent = 'Start takeover'; });
     };
     return box;
   }
-  document.getElementById('newSched').onclick = function () {
-    askName('New schedule', 'Give it a name, like Dining Room or Lobby.', '', 'Make schedule', function (n) {
-      call('createSchedule', [n], function (nn) { SCHED = nn; toast('Schedule made. It starts with one playlist all day. Click its block to change it.'); load(); });
-    });
-  };
+  document.getElementById('newSched').onclick = function () { openPanel('New schedule', newScheduleForm()); };
 
   /* ------------------------------------------------------------ screens */
   function renderScreens() {
     var box = document.getElementById('screens'); box.textContent = '';
     if (!data.screens.length) { box.appendChild(el('div', 'empty', 'No screens are connected yet.')); return; }
+    var regular = data.schedules.filter(function (x) { return x.override === 'None'; }).map(function (x) { return x.name; });
     data.screens.forEach(function (s) {
       var c = el('div', 'scr' + (s.online ? '' : ' off'));
       var top = el('div', 'top'); top.appendChild(el('span', 'dot')); top.appendChild(el('span', null, s.name)); top.appendChild(el('span', 'st', s.online ? 'ONLINE' : 'OFFLINE'));
       c.appendChild(top);
-      var names = data.schedules.map(function (x) { return x.name; });
-      var sel = field(c, 'Schedule', select(names, s.schedule));
+      var opts = regular.indexOf(s.schedule) === -1 && s.schedule ? regular.concat([s.schedule]) : regular;
+      var sel = field(c, 'Its own schedule', select(opts, s.schedule));
       sel.onchange = function () {
         sel.disabled = true;
         call('setScreenSchedule', [s.code, sel.value], function () { toast(s.name + ' now follows “' + sel.value + '”.'); load(); });
       };
-      var sc = data.schedules.filter(function (x) { return x.name.toLowerCase() === String(s.schedule).toLowerCase(); })[0];
-      if (sc) {
-        var now = playingText(sc, new Date()), nx = nextChange(sc);
-        var l1 = el('div', 'ln', 'Playing now: '); l1.appendChild(el('b', null, now || 'nothing scheduled')); c.appendChild(l1);
-        if (nx) c.appendChild(el('div', 'ln', 'Next: ' + (nx.what || 'nothing') + ' at ' + whenText(nx.at)));
-      }
+      var also = data.schedules.filter(function (x) { return sentTo(x, s); });
+      var al = el('div', 'ln', 'Also playing: ');
+      if (also.length) also.forEach(function (x) { al.appendChild(el('span', 'ovtag ov-' + x.override.toLowerCase(), (x.override === 'Include' ? '☑ ' : '⇄ ') + x.name + (x.start || x.end ? ' · ' + datesText(x) : ''))); al.appendChild(document.createTextNode(' ')); });
+      else al.appendChild(el('span', null, '—'));
+      c.appendChild(al);
+      var l1 = el('div', 'ln', 'Playing now: '); l1.appendChild(el('b', null, screenPlaying(s, new Date()) || 'nothing scheduled')); c.appendChild(l1);
       c.appendChild(el('div', 'ln', 'Checked in ' + ago(s.minutes)));
-      var b = el('button', 'btn', 'Restart screen');
-      b.onclick = function () {
-        b.disabled = true; b.textContent = 'Restarting…';
-        call('clientReload', [s.code], function () { b.textContent = 'Restart requested ✓'; toast('The screen will restart at its next check-in.'); });
+      var b2 = el('button', 'btn', 'Restart screen');
+      b2.onclick = function () {
+        b2.disabled = true; b2.textContent = 'Restarting…';
+        call('clientReload', [s.code], function () { b2.textContent = 'Restart requested ✓'; toast('The screen will restart at its next check-in.'); });
       };
-      c.appendChild(b); box.appendChild(c);
+      c.appendChild(b2); box.appendChild(c);
     });
   }
 
