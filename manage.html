@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 8: template catalog, screens per slide, transitions, play until done -->
+<!-- Client dashboard, version 9: playlists, schedules, screens; template catalog; transitions -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -12,7 +12,7 @@
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; font-size:15px; }
   header { background:var(--brand); color:var(--brandText); padding:20px 18px 18px; }
-  header .wrap, main { max-width:780px; margin:0 auto; }
+  header .wrap, main { max-width:1000px; margin:0 auto; }
   header h1 { margin:0; font-size:22px; font-weight:800; }
   header .sub { font-size:13px; opacity:.9; margin-top:3px; }
   main { padding:6px 16px 70px; }
@@ -139,10 +139,70 @@
   .two > div { min-width:0; }
   .two input { min-width:0; }
   .btn.big { width:100%; padding:14px; font-size:16px; font-weight:800; margin-top:18px; background:var(--good); color:#fff; border-color:transparent; }
+
+  /* ---- version 9: playlists, schedules, screens ---- */
+  header { padding-bottom:0; }
+  .nav { display:flex; gap:4px; margin-top:14px; max-width:1000px; margin-left:auto; margin-right:auto; }
+  .nav button { background:transparent; border:0; color:inherit; font:inherit; font-weight:700; font-size:15px; padding:10px 18px; border-radius:10px 10px 0 0; cursor:pointer; opacity:.85; }
+  .nav button:hover { opacity:1; background:rgba(255,255,255,.12); }
+  .nav button.on { background:var(--bg); color:var(--text); opacity:1; }
+  .page { display:none; } .page.on { display:block; }
+  .pcols { display:grid; grid-template-columns:250px 1fr; gap:18px; align-items:start; }
+  @media (max-width:720px) { .pcols { grid-template-columns:1fr; } }
+  .plist { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .pl { display:block; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); padding:12px 14px; font:inherit; color:var(--text); cursor:pointer; }
+  .pl:hover { background:#FAFBFC; }
+  .pl.on { background:color-mix(in srgb, var(--brand) 10%, white); box-shadow:inset 4px 0 0 var(--brand); }
+  .pl b { display:flex; align-items:center; gap:8px; } .pl small { display:block; color:var(--muted); font-size:12.5px; margin-top:2px; }
+  .pl i { width:10px; height:10px; border-radius:3px; display:inline-block; flex:none; }
+  .pl.add { color:var(--brand); font-weight:700; border-bottom:0; }
+  .phead { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 4px; }
+  .phead h2 { margin:0; flex:1; min-width:160px; }
+  .mini { border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 12px; font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; color:var(--text); }
+  .mini.danger { color:var(--bad); }
+  .ebtn { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:#fff; border-radius:8px; height:36px; padding:0 14px; font:inherit; font-size:15px; font-weight:700; color:var(--brand); cursor:pointer; white-space:nowrap; }
+  .addrow { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 0; }
+  .qthumb { width:96px; height:54px; border-radius:6px; flex:none; display:flex; align-items:center; justify-content:center; text-align:center; font-weight:800; font-size:11px; padding:4px; overflow:hidden; line-height:1.15; }
+  details.more { margin-top:14px; } details.more summary { cursor:pointer; font-weight:700; font-size:13.5px; color:var(--brand); }
+  .sched { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:16px; }
+  .shead { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .shead h3 { margin:0; font-size:18px; } .shead .uses { color:var(--muted); font-size:13px; flex:1; text-align:right; min-width:150px; }
+  .tl { position:relative; margin:18px 0 14px 70px; }
+  .hours { position:relative; height:16px; color:var(--muted); font-size:11px; }
+  .hours span { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+  .tday { position:relative; height:28px; background:#EEF0F3; border-radius:6px; margin-bottom:6px; }
+  .tday .lbl { position:absolute; left:-70px; top:6px; font-size:12px; color:var(--muted); font-weight:700; width:64px; }
+  .blk { position:absolute; top:0; bottom:0; border-radius:6px; color:#fff; font-size:11.5px; font-weight:700; padding:6px 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); }
+  .blk.take { background-image:repeating-linear-gradient(45deg, rgba(255,255,255,.18) 0 6px, transparent 6px 12px); }
+  .nowl { position:absolute; top:-3px; bottom:-3px; width:2px; background:#111; z-index:2; }
+  .nowl::after { content:"Now"; position:absolute; top:-17px; left:50%; transform:translateX(-50%); font-size:10px; font-weight:800; color:#fff; background:#111; border-radius:4px; padding:1px 5px; z-index:3; }
+  table.rows { width:100%; border-collapse:collapse; font-size:14px; }
+  table.rows td, table.rows th { text-align:left; padding:8px 6px; border-top:1px solid var(--line); vertical-align:middle; }
+  table.rows th { color:var(--muted); font-size:12px; font-weight:600; border-top:0; }
+  table.rows tr.off td { opacity:.5; }
+  .sw2 { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin-right:6px; }
+  .tag { display:inline-block; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; background:#FEE2E2; color:#991B1B; margin-left:6px; }
+  .rowform .preview, .editor .preview { max-width:560px; }
+  .rowform { background:#FAFBFC; border:1px solid var(--line); border-radius:10px; padding:4px 14px 14px; margin:8px 0; }
+  @media (max-width:640px) { table.rows .hide-s { display:none; } .tl { margin-left:58px; } .tday .lbl { left:-58px; width:54px; font-size:11px; } }
+  .scrs { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; }
+  .scr label { margin-top:10px; }
+  #viewer { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:20; padding:20px; }
+  #viewer.on { display:flex; } .vbox { width:min(1100px,100%); }
+  .vhead { display:flex; align-items:center; gap:10px; color:#fff; margin-bottom:10px; flex-wrap:wrap; }
+  .vhead .t { font-weight:800; flex:1; }
+  .vscr { position:relative; aspect-ratio:16/9; background:#000; border-radius:10px; overflow:hidden; }
+  .vscr iframe, .vscr img { position:absolute; inset:0; width:100%; height:100%; border:0; object-fit:contain; }
+  .vscr .preview { position:absolute; inset:0; margin:0; border-radius:0; }
 </style>
 </head>
 <body>
-<header><div class="wrap hdr"><div class="logo-l"><img id="wsLogo" alt="Whisper Screens"><span id="wsText">Whisper Screens</span></div><div class="mid"><h1 id="biz">Your screens</h1><div class="sub" id="sub">Loading&hellip;</div><div class="who" id="who"></div></div><div class="logo-r"><img id="clLogo" alt=""></div></div></header>
+<header>
+  <div class="wrap hdr"><div class="logo-l"><img id="wsLogo" alt="Whisper Screens"><span id="wsText">Whisper Screens</span></div><div class="mid"><h1 id="biz">Your screens</h1><div class="sub" id="sub">Loading&hellip;</div><div class="who" id="who"></div></div><div class="logo-r"><img id="clLogo" alt=""></div></div>
+  <div class="nav" id="nav" style="display:none">
+    <button data-p="playlists" class="on">Playlists</button><button data-p="schedules">Schedules</button><button data-p="screens">Screens</button>
+  </div>
+</header>
 <section id="login" class="login" style="display:none">
   <div class="lcard">
     <h2 class="lh">Sign in</h2>
@@ -160,15 +220,22 @@
   </div>
 </section>
 <main id="app" style="display:none">
-  <h2>Your screens</h2>
-  <div class="screens" id="screens"><div class="empty">Loading&hellip;</div></div>
-
-  <h2>What's playing <span class="hbtns"><button class="btn outline" id="catBtn">+ Add from catalog</button><button class="btn primary" id="addBtn">+ New quick slide</button></span></h2>
-  <p class="note" id="playNote">Slides play in this order. Switch one off to skip it.</p>
-  <div id="newBox"></div>
-  <div id="slides"></div>
+  <section class="page on" id="p-playlists">
+    <p class="note" style="margin-top:14px">A <b>playlist</b> is a list of slides that play in order. Make as many as you like, then use <b>Schedules</b> to decide when each one plays.</p>
+    <div class="pcols"><div class="plist" id="plist"></div><div id="pbody"></div></div>
+  </section>
+  <section class="page" id="p-schedules">
+    <p class="note" style="margin-top:14px">A <b>schedule</b> decides which playlist plays on which days and at what times. Each screen follows one schedule.</p>
+    <div id="schedList"></div>
+    <button class="btn primary" id="newSched">+ New schedule</button>
+  </section>
+  <section class="page" id="p-screens">
+    <p class="note" style="margin-top:14px">Pick which schedule each screen follows. A change shows up on the TV within a few minutes.</p>
+    <div class="scrs" id="screens"></div>
+  </section>
 </main>
 <section id="catalog" style="display:none"></section>
+<div id="viewer"><div class="vbox"><div class="vhead"><span class="t" id="vTitle"></span><button class="mini" id="vClose">Close ✕</button></div><div class="vscr" id="vScr"></div></div></div>
 <div id="toast"></div>
 <script>
   // The link names the client (?c=kims-tacos). Their Sheet's address comes from clients/<name>/config.json.
@@ -180,7 +247,12 @@
   var TOKEN = '';
   try { TOKEN = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
   var data = null;
-  var openKey = null;
+  var openKey = null;       // the slide whose editor is open
+  var PAGE = 'playlists';
+  var CUR = null;           // the playlist shown on the Playlists page
+  var openRow = null;       // the schedule row whose editor is open ('new:<schedule>' for a new one)
+  var busy = false;         // true while a form is open, so the page doesn't refresh under you
+  var TRANSITIONS = ['Fade', 'Slide from left', 'Slide from right', 'Wipe', 'Diagonal wipe', 'Circle reveal', 'Zoom in', 'Zoom out', 'None'];
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -188,7 +260,6 @@
     if (text !== undefined && text !== null) e.textContent = text;
     return e;
   }
-
   function toast(msg) {
     var t = document.getElementById('toast');
     t.textContent = msg; t.style.display = 'block';
@@ -211,22 +282,19 @@
       throw new Error(e && e.message && e.message.indexOf('server') !== -1 ? e.message : 'Could not reach the server. Check your internet connection and try again.');
     });
   }
-
-  function call(fn, args, ok) {
+  function call(fn, args, ok, fail) {
     api(fn, [TOKEN].concat(args || [])).then(ok || function () {}, function (e) {
       var msg = (e && e.message) || '';
       if (msg.indexOf('SIGNIN') !== -1) { showLogin(); return; }
-      toast(msg || 'Something went wrong. Please try again.'); load();
+      toast(msg || 'Something went wrong. Please try again.');
+      if (fail) fail(msg); else load();
     });
   }
-
-  // Calls that work before sign-in (only the link is checked).
   function callPublic(fn, args, ok, fail) {
     api(fn, (args || []).slice()).then(ok || function () {}, function (e) {
       (fail || function (m) { toast(m); })((e && e.message) || 'Something went wrong. Please try again.');
     });
   }
-
   function saveToken(t) { TOKEN = t || ''; try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
 
   function brandColors(info) {
@@ -235,8 +303,6 @@
     document.getElementById('biz').textContent = info.business || 'Your screens';
     setLogos(info.logos || {});
   }
-
-  // Show a logo only if its link loads; otherwise fall back to text (left) or nothing (right).
   function setLogos(logos) {
     var ws = document.getElementById('wsLogo'), wsText = document.getElementById('wsText'), cl = document.getElementById('clLogo');
     if (logos.whisper && ws.getAttribute('src') !== logos.whisper) {
@@ -255,6 +321,7 @@
   function showLogin() {
     saveToken('');
     document.getElementById('app').style.display = 'none';
+    document.getElementById('nav').style.display = 'none';
     document.getElementById('login').style.display = '';
     document.getElementById('who').textContent = '';
     document.getElementById('sub').textContent = 'Please sign in to manage your screens.';
@@ -263,17 +330,19 @@
       document.getElementById('sub').textContent = m;
     });
   }
-
   function load() {
     if (!TOKEN) { showLogin(); return; }
     call('clientData', [], function (d) {
       data = d;
+      if (!data.playlists) { document.getElementById('sub').textContent = 'Your screens are being updated. Please try again in a few minutes.'; return; }
       document.getElementById('login').style.display = 'none';
       document.getElementById('app').style.display = '';
+      document.getElementById('nav').style.display = '';
       render();
-    });
+    }, function () {});
   }
 
+  /* ------------------------------------------------------------ helpers */
   function prettyTime(hhmm) {
     if (!hhmm) return '';
     var p = hhmm.split(':'); var h = Number(p[0]); var ap = h >= 12 ? 'PM' : 'AM';
@@ -291,114 +360,17 @@
     var h = Math.floor(m / 60);
     return h < 48 ? h + ' hr ago' : Math.floor(h / 24) + ' days ago';
   }
-
-  function scheduleText(s) {
-    var parts = [s.days || 'Every day'];
-    if (s.from || s.to) parts.push((prettyTime(s.from) || 'start of day') + ' to ' + (prettyTime(s.to) || 'end of day'));
-    else parts.push('all day');
-    if (s.start && s.end) parts.push(prettyDate(s.start) + ' to ' + prettyDate(s.end));
-    else if (s.start) parts.push('starting ' + prettyDate(s.start));
-    else if (s.end) parts.push('until ' + prettyDate(s.end));
-    return parts.join(' · ');
+  function datesText(r) {
+    if (r.start && r.end) return r.start === r.end ? prettyDate(r.start) : prettyDate(r.start) + ' to ' + prettyDate(r.end);
+    if (r.start) return 'From ' + prettyDate(r.start);
+    if (r.end) return 'Until ' + prettyDate(r.end);
+    return 'Always';
   }
-
-  function render() {
-    var root = document.documentElement.style;
-    root.setProperty('--brand', data.brand);
-    root.setProperty('--brandText', data.brandText);
-    document.getElementById('biz').textContent = data.business || 'Your screens';
-    setLogos(data.logos || {});
-    document.getElementById('sub').textContent = 'Changes show on your screens within about ' + data.checkMinutes + ' minutes.';
-    var who = document.getElementById('who');
-    who.textContent = 'Signed in as ' + data.signedInAs;
-    var out = el('button', null, 'Sign out');
-    out.onclick = function () { callPublic('signOut', [TOKEN], function () { showLogin(); toast('Signed out.'); }); };
-    who.appendChild(out);
-    renderScreens();
-    renderSlides();
+  function secondsText(s) {
+    if (s === 'done') return 'until it finishes';
+    var n = Number(s) || 15; return n < 60 ? n + ' sec' : Math.round(n / 6) / 10 + ' min';
   }
-
-  function renderScreens() {
-    var box = document.getElementById('screens');
-    box.textContent = '';
-    if (!data.screens.length) { box.appendChild(el('div', 'empty', 'No screens are connected yet.')); return; }
-    data.screens.forEach(function (s) {
-      var c = el('div', 'scr' + (s.online ? '' : ' off'));
-      var top = el('div', 'top');
-      top.appendChild(el('span', 'dot'));
-      top.appendChild(el('span', null, s.name));
-      top.appendChild(el('span', 'st', s.online ? 'ON' : 'OFFLINE'));
-      c.appendChild(top);
-      c.appendChild(el('div', 'ln', 'Showing: ' + (s.showing || '—')));
-      c.appendChild(el('div', 'ln', 'Checked in ' + ago(s.minutes)));
-      var b = el('button', 'btn', 'Restart screen');
-      b.onclick = function () {
-        b.disabled = true; b.textContent = 'Restarting…';
-        call('clientReload', [s.code], function () { b.textContent = 'Restart requested ✓'; toast('The screen will restart at its next check-in.'); });
-      };
-      c.appendChild(b);
-      box.appendChild(c);
-    });
-  }
-
-  function renderSlides() {
-    var box = document.getElementById('slides');
-    box.textContent = '';
-    if (!data.slides.length) box.appendChild(el('div', 'empty', 'No slides yet. Tap "New quick slide" to make one.'));
-    var takeoverActive = data.slides.some(function (s) { return s.on && s.takeover; });
-    document.getElementById('playNote').textContent = takeoverActive
-      ? 'A takeover slide is on: while it is scheduled, only takeover slides play.'
-      : 'Slides play in this order. Switch one off to skip it.';
-    data.slides.forEach(function (s, i) { box.appendChild(slideCard(s, i)); });
-  }
-
-  function slideCard(s, i) {
-    var card = el('div', 'slide' + (s.on ? '' : ' paused'));
-    var row = el('div', 'srow');
-
-    var sw = el('label', 'switch');
-    var cb = el('input'); cb.type = 'checkbox'; cb.checked = s.on;
-    cb.setAttribute('aria-label', 'Play this slide');
-    cb.onchange = function () {
-      var copy = JSON.parse(JSON.stringify(s)); copy.on = cb.checked;
-      call('saveSlide', [copy], function () { toast(cb.checked ? 'Slide switched on.' : 'Slide switched off.'); load(); });
-    };
-    sw.appendChild(cb); sw.appendChild(el('span'));
-    row.appendChild(sw);
-
-    var tpl = s.catalog ? templateForLink(s.link) : null;
-    if (tpl && tpl.thumb) { var th = el('img', 'thumb'); th.alt = ''; th.src = tplUrl(tpl.thumb); row.appendChild(th); }
-
-    var info = el('div', 'info');
-    info.appendChild(el('div', 'title', (s.quick && s.quick.headline) || s.name));
-    var meta = el('div', 'meta');
-    if (s.takeover) meta.appendChild(el('span', 'badge take', 'TAKEOVER'));
-    if (s.screens && s.screens.length) meta.appendChild(el('span', 'badge', 'Only: ' + s.screens.join(', ')));
-    meta.appendChild(el('span', 'badge', s.type === 'Quick slide' ? 'Quick slide' : s.type));
-    meta.appendChild(document.createTextNode(scheduleText(s) + ' · ' + (s.transition || 'Fade')));
-    info.appendChild(meta);
-    row.appendChild(info);
-
-    var tools = el('div', 'tools');
-    var up = el('button', 'icon', '↑'); up.title = 'Move up'; up.disabled = i === 0;
-    up.onclick = function () { call('moveSlide', [s, -1], load); };
-    var down = el('button', 'icon', '↓'); down.title = 'Move down'; down.disabled = i === data.slides.length - 1;
-    down.onclick = function () { call('moveSlide', [s, 1], load); };
-    var edit = el('button', 'icon', openKey === s.name ? 'Close' : 'Edit');
-    edit.onclick = function () { openKey = openKey === s.name ? null : s.name; renderSlides(); };
-    tools.appendChild(up); tools.appendChild(down); tools.appendChild(edit);
-    row.appendChild(tools);
-    card.appendChild(row);
-
-    if (openKey === s.name) card.appendChild(editor(s, false));
-    return card;
-  }
-
-  function field(parent, labelText, input) {
-    parent.appendChild(el('label', null, labelText));
-    parent.appendChild(input);
-    return input;
-  }
+  function field(parent, labelText, input) { parent.appendChild(el('label', null, labelText)); parent.appendChild(input); return input; }
   function input(type, value, placeholder) {
     var x = el(type === 'textarea' ? 'textarea' : 'input');
     if (type !== 'textarea') x.type = type;
@@ -412,159 +384,521 @@
     x.value = value || options[0];
     return x;
   }
+  function check(parent, text, small, checked) {
+    var l = el('label', 'check'); var c = el('input'); c.type = 'checkbox'; c.checked = !!checked;
+    var t = el('span', null, text); if (small) t.appendChild(el('small', null, small));
+    l.appendChild(c); l.appendChild(t); parent.appendChild(l); return c;
+  }
+  function confirmBtn(btn, text, go) {
+    btn.onclick = function () {
+      if (!btn._armed) { btn._armed = true; btn.textContent = text; setTimeout(function () { btn._armed = false; }, 4000); return; }
+      btn.disabled = true; go();
+    };
+  }
+  function color(name) {
+    var p = (data.playlists || []).filter(function (x) { return x.name.toLowerCase() === String(name).toLowerCase(); })[0];
+    return p ? p.color : '#64748B';
+  }
+  function slidesOf(name) { return data.slides.filter(function (s) { return s.playlist.toLowerCase() === String(name).toLowerCase(); }); }
+  function schedulesUsing(name) {
+    return data.schedules.filter(function (sc) { return sc.rows.some(function (r) { return r.playlist.toLowerCase() === name.toLowerCase(); }); }).map(function (sc) { return sc.name; });
+  }
+
+  // What a schedule plays at a given moment (same rules as the screens use).
+  function pad(n) { return n < 10 ? '0' + n : String(n); }
+  function inWindow(clock, from, to) {
+    if (!from && !to) return true;
+    var f = from || '00:00', t = to || '24:00';
+    return f <= t ? clock >= f && clock < t : clock >= f || clock < t;
+  }
+  function rowsAt(sc, d) {
+    var today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    var weekend = d.getDay() === 0 || d.getDay() === 6, clock = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    var rows = sc.rows.filter(function (r) {
+      if (!r.on || !r.playlist) return false;
+      if (r.start && today < r.start) return false;
+      if (r.end && today > r.end) return false;
+      if (r.days === 'Weekdays' && weekend) return false;
+      if (r.days === 'Weekends' && !weekend) return false;
+      return inWindow(clock, r.from, r.to);
+    });
+    var take = rows.filter(function (r) { return r.takeover; });
+    return take.length ? take : rows;
+  }
+  function playingText(sc, d) {
+    var names = []; rowsAt(sc, d).forEach(function (r) { if (names.indexOf(r.playlist) === -1) names.push(r.playlist); });
+    return names.join(' + ');
+  }
+  // The next moment the schedule plays something different: checks each row's start and end times over the next 8 days.
+  function nextChange(sc) {
+    var now = new Date(), cur = playingText(sc, now), marks = ['00:00'];
+    sc.rows.forEach(function (r) { if (r.from) marks.push(r.from); if (r.to) marks.push(r.to); });
+    var best = null;
+    for (var dd = 0; dd <= 8 && !best; dd++) {
+      var cands = marks.map(function (m) { var d = new Date(now); d.setDate(now.getDate() + dd); var p = m.split(':'); d.setHours(Number(p[0]), Number(p[1]), 0, 0); return d; })
+        .filter(function (d) { return d > now; }).sort(function (a, b) { return a - b; });
+      for (var i = 0; i < cands.length; i++) { var p = playingText(sc, cands[i]); if (p !== cur) { best = { at: cands[i], what: p }; break; } }
+    }
+    return best;
+  }
+  function whenText(d) {
+    var now = new Date(), t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    if (d.toDateString() === now.toDateString()) return t;
+    var tm = new Date(now); tm.setDate(now.getDate() + 1);
+    if (d.toDateString() === tm.toDateString()) return 'tomorrow ' + t;
+    return d.toLocaleDateString([], { weekday: 'short' }) + ' ' + t;
+  }
+
+  /* ------------------------------------------------------------- render */
+  function render() {
+    var root = document.documentElement.style;
+    root.setProperty('--brand', data.brand);
+    root.setProperty('--brandText', data.brandText);
+    document.getElementById('biz').textContent = data.business || 'Your screens';
+    setLogos(data.logos || {});
+    document.getElementById('sub').textContent = 'Changes show on your screens within about ' + data.checkMinutes + ' minutes.';
+    var who = document.getElementById('who');
+    who.textContent = 'Signed in as ' + data.signedInAs;
+    var out = el('button', null, 'Sign out');
+    out.onclick = function () { callPublic('signOut', [TOKEN], function () { showLogin(); toast('Signed out.'); }); };
+    who.appendChild(out);
+    if (!CUR || !data.playlists.some(function (p) { return p.name === CUR; })) CUR = data.playlists.length ? data.playlists[0].name : null;
+    renderPlaylists(); renderSchedules(); renderScreens();
+  }
+  document.getElementById('nav').onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    PAGE = b.dataset.p;
+    [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+    [].forEach.call(document.querySelectorAll('.page'), function (p) { p.classList.toggle('on', p.id === 'p-' + PAGE); });
+  };
+
+  /* ---------------------------------------------------------- playlists */
+  function renderPlaylists() {
+    var list = document.getElementById('plist'); list.textContent = '';
+    data.playlists.forEach(function (p) {
+      var ss = slidesOf(p.name), on = ss.filter(function (s) { return s.on; });
+      var secs = on.reduce(function (t, s) { return t + (s.seconds === 'done' ? 60 : Number(s.seconds) || 15); }, 0);
+      var b = el('button', 'pl' + (p.name === CUR ? ' on' : ''));
+      var t = el('b'); var dot = el('i'); dot.style.background = p.color; t.appendChild(dot); t.appendChild(document.createTextNode(p.name)); b.appendChild(t);
+      b.appendChild(el('small', null, on.length + ' slide' + (on.length === 1 ? '' : 's') + (on.length ? ' · about ' + (secs < 60 ? secs + ' sec' : Math.round(secs / 30) / 2 + ' min') : '')));
+      b.onclick = function () { CUR = p.name; openKey = null; busy = false; renderPlaylists(); };
+      list.appendChild(b);
+    });
+    var add = el('button', 'pl add', '+ New playlist');
+    add.onclick = function () {
+      var name = prompt('Name for the new playlist (for example: Lunch Menu)');
+      if (!name || !name.trim()) return;
+      call('createPlaylist', [name], function (n) { CUR = n; toast('Playlist “' + n + '” made. Now add some slides.'); load(); });
+    };
+    list.appendChild(add);
+    renderPlaylistBody();
+  }
+
+  function renderPlaylistBody() {
+    var box = document.getElementById('pbody'); box.textContent = '';
+    if (!CUR) { box.appendChild(el('div', 'empty', 'Make a playlist to get started.')); return; }
+    var head = el('div', 'phead');
+    head.appendChild(el('h2', null, CUR));
+    var ren = el('button', 'mini', 'Rename'), cp = el('button', 'mini', 'Copy'), pv = el('button', 'mini', '▶ Preview'), del = el('button', 'mini danger', 'Delete');
+    ren.onclick = function () {
+      var n = prompt('New name for “' + CUR + '”', CUR); if (!n || !n.trim() || n.trim() === CUR) return;
+      call('renamePlaylist', [CUR, n], function (nn) { CUR = nn; toast('Renamed.'); load(); });
+    };
+    cp.onclick = function () {
+      var n = prompt('Name for the copy', CUR + ' copy'); if (!n || !n.trim()) return;
+      call('copyPlaylist', [CUR, n], function (nn) { CUR = nn; toast('Copied. You are now looking at “' + nn + '”.'); load(); });
+    };
+    pv.onclick = function () { previewPlaylist(CUR); };
+    confirmBtn(del, 'Tap again to delete the playlist and its slides', function () {
+      call('deletePlaylist', [CUR], function () { CUR = null; toast('Playlist deleted.'); load(); });
+    });
+    head.appendChild(ren); head.appendChild(cp); head.appendChild(pv); head.appendChild(del);
+    box.appendChild(head);
+    var used = schedulesUsing(CUR);
+    box.appendChild(el('p', 'note', used.length ? 'Used by the ' + used.join(', ') + ' schedule' + (used.length > 1 ? 's' : '') + '.'
+      : 'Not on any schedule yet, so it is not playing. Add it to a schedule on the Schedules page.'));
+    var newBox = el('div'); newBox.id = 'newBox'; box.appendChild(newBox);
+    var list = slidesOf(CUR);
+    if (!list.length) box.appendChild(el('div', 'empty', 'No slides yet. Use the buttons below to add some.'));
+    list.forEach(function (s, i) { box.appendChild(slideCard(s, i, list.length)); });
+    var row = el('div', 'addrow');
+    var cat = el('button', 'btn primary', '+ Add from catalog'), q = el('button', 'btn', '+ Quick slide'), pic = el('button', 'btn', '+ Picture');
+    cat.onclick = openCatalog;
+    q.onclick = function () { newSlide('quick'); };
+    pic.onclick = function () { newSlide('picture'); };
+    row.appendChild(cat); row.appendChild(q); row.appendChild(pic);
+    box.appendChild(row);
+  }
+
+  function slideCard(s, i, n) {
+    var card = el('div', 'slide' + (s.on ? '' : ' paused'));
+    var row = el('div', 'srow');
+    var sw = el('label', 'switch');
+    var cb = el('input'); cb.type = 'checkbox'; cb.checked = s.on; cb.setAttribute('aria-label', 'Play this slide');
+    cb.onchange = function () {
+      var copy = JSON.parse(JSON.stringify(s)); copy.on = cb.checked;
+      call('saveSlide', [copy], function () { toast(cb.checked ? 'Slide switched on.' : 'Slide switched off.'); load(); });
+    };
+    sw.appendChild(cb); sw.appendChild(el('span')); row.appendChild(sw);
+    row.appendChild(thumbFor(s));
+    var info = el('div', 'info');
+    info.appendChild(el('div', 'title', (s.quick && s.quick.headline) || s.name));
+    var meta = el('div', 'meta');
+    meta.appendChild(el('span', 'badge', s.type === 'Presentation' ? (s.catalog ? 'Catalog' : 'Presentation') : s.type));
+    var extra = [];
+    if (s.days && s.days !== 'Every day') extra.push(s.days);
+    if (s.from || s.to) extra.push((prettyTime(s.from) || 'start') + '–' + (prettyTime(s.to) || 'end'));
+    if (s.start || s.end) extra.push(datesText(s));
+    meta.appendChild(document.createTextNode(secondsText(s.seconds) + ' · ' + (s.transition || 'Fade') + (extra.length ? ' · only ' + extra.join(', ') : '')));
+    info.appendChild(meta); row.appendChild(info);
+    var tools = el('div', 'tools');
+    var up = el('button', 'icon', '↑'); up.title = 'Move up'; up.disabled = i === 0;
+    up.onclick = function () { call('moveSlide', [s, -1], load); };
+    var down = el('button', 'icon', '↓'); down.title = 'Move down'; down.disabled = i === n - 1;
+    down.onclick = function () { call('moveSlide', [s, 1], load); };
+    var edit = el('button', 'ebtn', openKey === s.row ? '✕ Close' : '✎ Edit');
+    edit.onclick = function () { openKey = openKey === s.row ? null : s.row; busy = !!openKey; renderPlaylistBody(); };
+    tools.appendChild(up); tools.appendChild(down); tools.appendChild(edit); row.appendChild(tools);
+    card.appendChild(row);
+    if (openKey === s.row) card.appendChild(editor(s, false));
+    return card;
+  }
+
+  function thumbFor(s) {
+    if (s.type === 'Quick slide' && s.quick) {
+      var q = s.quick, t = el('div', 'qthumb', q.headline || s.name);
+      t.style.background = q.background === 'Dark' ? '#111827' : q.background === 'Light' ? '#F5F5F0' : data.brand;
+      t.style.color = q.background === 'Dark' ? '#fff' : q.background === 'Light' ? '#111827' : data.brandText;
+      return t;
+    }
+    var tpl = s.catalog ? templateForLink(s.link) : null;
+    var src = tpl && tpl.thumb ? tplUrl(tpl.thumb) : (s.type === 'Picture' ? s.link : '');
+    var im = el('img', 'thumb'); im.alt = ''; if (src) im.src = src; return im;
+  }
+
+  function newSlide(kind) {
+    openKey = null; busy = true; renderPlaylistBody();
+    var box = document.getElementById('newBox');
+    var card = el('div', 'slide');
+    var head = el('div', 'srow'); head.appendChild(el('div', 'title', kind === 'quick' ? 'New quick slide for ' + CUR : 'New picture for ' + CUR));
+    card.appendChild(head);
+    card.appendChild(editor({ days: 'Every day', seconds: 15, type: kind === 'quick' ? 'Quick slide' : 'Picture', playlist: CUR }, true));
+    box.appendChild(card);
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   function editor(s, isNew) {
     var box = el('div', 'editor');
-    var isQuick = isNew || s.type === 'Quick slide';
+    var isQuick = s.type === 'Quick slide';
+    var isPic = s.type === 'Picture';
     var q = (s.quick || {});
     var f = {};
-
     if (isQuick) {
-      f.headline = field(box, 'Headline (big text)', input('text', q.headline, 'Oil change special'));
-      f.headline.maxLength = 80;
-      f.message = field(box, 'Message (one or two sentences)', input('textarea', q.message, 'Just $39.99 this week. Ask the front desk.'));
-      f.message.maxLength = 300;
-      var two = el('div', 'two');
-      var c1 = el('div'), c2 = el('div');
+      f.headline = field(box, 'Headline (big text)', input('text', q.headline, 'Oil change special')); f.headline.maxLength = 80;
+      f.message = field(box, 'Message (one or two sentences)', input('textarea', q.message, 'Just $39.99 this week. Ask the front desk.')); f.message.maxLength = 300;
+      var two = el('div', 'two'), c1 = el('div'), c2 = el('div');
       f.background = field(c1, 'Background', select(['Brand color', 'Dark', 'Light'], q.background));
       f.picture = field(c2, 'Picture link (optional)', input('url', q.picture, 'https://...'));
       two.appendChild(c1); two.appendChild(c2); box.appendChild(two);
-      var pv = el('div', 'preview');
-      box.appendChild(pv);
+      var pv = el('div', 'preview'); box.appendChild(pv);
       var update = function () { drawPreview(pv, f.headline.value, f.message.value, f.background.value, f.picture.value); };
       [f.headline, f.message, f.background, f.picture].forEach(function (x) { x.oninput = update; x.onchange = update; });
       update();
+    } else if (isPic && isNew) {
+      f.name = field(box, 'Name (only you see this)', input('text', '', 'Taco platter photo')); f.name.maxLength = 40;
+      f.link = field(box, 'Picture link', input('url', '', 'https://...'));
+      box.appendChild(el('p', 'note', 'Paste the web address of a picture (it must start with https://). Wide pictures fill the screen best.'));
     } else {
       box.appendChild(el('div', 'locked', s.catalog
         ? 'This presentation came from the catalog. To change its look, delete it and add it again with new choices.'
-        : 'This ' + s.type.toLowerCase() + ' was built for you by Whisper Screens. You can switch it on or off and change when it plays.'));
+        : isPic ? 'This is a picture. You can change how long it shows and how it comes on screen.'
+        : 'This presentation was built for you by Whisper Screens. You can switch it on or off and change how long it plays.'));
     }
-
-    var g = whenGroup(s, f, { canFinish: s.type === 'Presentation' });
-    box.appendChild(g);
+    box.appendChild(slideOptions(s, f, { canFinish: s.type === 'Presentation' }));
 
     var actions = el('div', 'actions');
     var save = el('button', 'btn primary', isNew ? 'Add slide' : 'Save');
     var cancel = el('button', 'btn', 'Cancel');
     actions.appendChild(save); actions.appendChild(cancel);
-    if (!isNew && (isQuick || s.catalog)) {
+    if (!isNew && (isQuick || isPic || s.catalog)) {
       var del = el('button', 'btn danger', 'Delete');
-      del.onclick = function () {
-        if (!del._armed) { del._armed = true; del.textContent = 'Tap again to delete'; return; }
-        del.disabled = true;
-        call('deleteSlide', [s], function () { openKey = null; toast('Slide deleted.'); load(); });
-      };
+      confirmBtn(del, 'Tap again to delete', function () { call('deleteSlide', [s], function () { openKey = null; busy = false; toast('Slide deleted.'); load(); }); });
       actions.appendChild(del);
     }
     box.appendChild(actions);
-
-    cancel.onclick = function () {
-      openKey = null;
-      document.getElementById('newBox').textContent = '';
-      renderSlides();
-    };
+    cancel.onclick = function () { openKey = null; busy = false; renderPlaylistBody(); };
     save.onclick = function () {
       if (isQuick && !f.headline.value.trim()) { toast('Please type a headline.'); f.headline.focus(); return; }
-      if (isQuick && f.picture.value.trim() && !/^https:\/\//i.test(f.picture.value.trim())) {
-        toast('Picture links must start with https://'); f.picture.focus(); return;
-      }
-      var out = isNew ? { on: true } : JSON.parse(JSON.stringify(s));
-      if (!readWhen(f, out)) return;
+      if (isQuick && f.picture.value.trim() && !/^https:\/\//i.test(f.picture.value.trim())) { toast('Picture links must start with https://'); f.picture.focus(); return; }
+      if (isPic && isNew && !/^https:\/\/\S+$/i.test(f.link.value.trim())) { toast('Picture links must start with https://'); f.link.focus(); return; }
+      var out = isNew ? { on: true, playlist: CUR } : JSON.parse(JSON.stringify(s));
+      if (!readOptions(f, out)) return;
       if (isQuick) out.quick = { headline: f.headline.value, message: f.message.value, background: f.background.value, picture: f.picture.value.trim() };
+      if (isPic && isNew) { out.link = f.link.value.trim(); out.name = f.name.value.trim() || 'Picture'; }
       save.disabled = true; save.textContent = 'Saving…';
-      call(isNew ? 'addQuickSlide' : 'saveSlide', [out], function () {
-        openKey = null;
-        document.getElementById('newBox').textContent = '';
-        toast(isNew ? 'Slide added. It will appear on your screens shortly.' : 'Saved. Your screens will update shortly.');
+      var fn = isNew ? (isQuick ? 'addQuickSlide' : 'addPicture') : 'saveSlide';
+      call(fn, [out], function () {
+        openKey = null; busy = false;
+        toast(isNew ? 'Slide added to ' + CUR + '.' : 'Saved. Your screens will update shortly.');
         load();
-      });
+      }, function () { save.disabled = false; save.textContent = isNew ? 'Add slide' : 'Save'; });
     };
     return box;
   }
 
-  // "When it plays" section, shared by the slide editor and the catalog.
-  function whenGroup(s, f, opts) {
-    opts = opts || {};
+  // Seconds and transition, plus optional limits for this one slide (most people use schedules instead).
+  function slideOptions(s, f, opts) {
     var g = el('div', 'group');
-    g.appendChild(el('div', 'group-title', 'When it plays'));
     var t1 = el('div', 'two'), a = el('div'), b = el('div');
-    f.days = field(a, 'Days', select(['Every day', 'Weekdays', 'Weekends'], s.days));
-    f.seconds = field(b, 'Seconds on screen', input('number', s.seconds === 'done' ? 15 : (s.seconds || 15)));
+    f.seconds = field(a, 'Seconds on screen', input('number', s.seconds === 'done' ? 15 : (s.seconds || 15)));
     f.seconds.min = 3; f.seconds.max = 600;
+    f.transition = field(b, 'How it comes on screen', select(TRANSITIONS, s.transition || 'Fade'));
     t1.appendChild(a); t1.appendChild(b); g.appendChild(t1);
     if (opts.canFinish) {
-      var fin = el('label', 'check');
-      f.finish = el('input'); f.finish.type = 'checkbox'; f.finish.checked = s.seconds === 'done';
-      var ft = el('span', null, 'Play until it finishes');
-      ft.appendChild(el('small', null, 'For videos and multi-slide presentations. Clocks and weather keep playing, so use seconds for those.'));
-      fin.appendChild(f.finish); fin.appendChild(ft); g.appendChild(fin);
+      f.finish = check(g, 'Play until it finishes', 'For videos and multi-slide presentations. Clocks and weather keep playing, so use seconds for those.', s.seconds === 'done');
       var syncFin = function () { f.seconds.disabled = f.finish.checked; };
       f.finish.onchange = syncFin; syncFin();
     }
-    // "All day" switch: checked = no time window, so the time boxes are hidden and cleared.
-    var allDay = el('label', 'check');
-    f.allDay = el('input'); f.allDay.type = 'checkbox'; f.allDay.checked = !s.from && !s.to;
-    var adText = el('span', null, 'All day');
-    adText.appendChild(el('small', null, 'Uncheck to show it only during certain hours, like a lunch special.'));
-    allDay.appendChild(f.allDay); allDay.appendChild(adText);
-    g.appendChild(allDay);
+    var more = el('details', 'more');
+    if (s.from || s.to || s.start || s.end || (s.days && s.days !== 'Every day')) more.open = true;
+    more.appendChild(el('summary', null, 'Only show this slide on certain days or times (optional)'));
+    more.appendChild(el('p', 'note', 'Usually the schedule decides this for the whole playlist. Use these only for a single slide, like a Tuesday special.'));
+    f.days = field(more, 'Days', select(['Every day', 'Weekdays', 'Weekends'], s.days));
+    f.allDay = check(more, 'All day', 'Uncheck to show it only during certain hours.', !s.from && !s.to);
     var t2 = el('div', 'two'), c = el('div'), d = el('div');
-    f.from = field(c, 'From time', input('time', s.from));
-    f.to = field(d, 'To time', input('time', s.to));
-    t2.appendChild(c); t2.appendChild(d); g.appendChild(t2);
+    f.from = field(c, 'From time', input('time', s.from)); f.to = field(d, 'To time', input('time', s.to));
+    t2.appendChild(c); t2.appendChild(d); more.appendChild(t2);
     var syncTimes = function () { t2.style.display = f.allDay.checked ? 'none' : ''; if (f.allDay.checked) { f.from.value = ''; f.to.value = ''; } };
     f.allDay.onchange = syncTimes; syncTimes();
     var t3 = el('div', 'two'), e = el('div'), h = el('div');
-    f.start = field(e, 'Start date (optional)', input('date', s.start));
-    f.end = field(h, 'End date (optional)', input('date', s.end));
-    t3.appendChild(e); t3.appendChild(h); g.appendChild(t3);
-    var clearDates = el('button', 'btn small', 'Clear dates');
-    clearDates.type = 'button';
-    clearDates.onclick = function () { f.start.value = ''; f.end.value = ''; };
-    g.appendChild(clearDates);
-
-    // Which screens (only shown when there is more than one).
-    var names = (data.screens || []).map(function (x) { return x.name; });
-    f.screenBoxes = [];
-    if (names.length > 1) {
-      g.appendChild(el('label', null, 'Play on'));
-      var picks = el('div', 'picks');
-      var chosen = (s.screens || []).map(function (x) { return x.toLowerCase(); });
-      var allL = el('label'); f.allScreens = el('input'); f.allScreens.type = 'checkbox'; f.allScreens.checked = !chosen.length;
-      allL.appendChild(f.allScreens); allL.appendChild(document.createTextNode('All screens')); picks.appendChild(allL);
-      names.forEach(function (n) {
-        var l = el('label'); var cbx = el('input'); cbx.type = 'checkbox'; cbx.value = n;
-        cbx.checked = chosen.indexOf(n.toLowerCase()) !== -1;
-        cbx.onchange = function () { if (cbx.checked) f.allScreens.checked = false; else if (!f.screenBoxes.some(function (x) { return x.checked; })) f.allScreens.checked = true; };
-        l.appendChild(cbx); l.appendChild(document.createTextNode(n)); picks.appendChild(l); f.screenBoxes.push(cbx);
-      });
-      f.allScreens.onchange = function () { if (f.allScreens.checked) f.screenBoxes.forEach(function (x) { x.checked = false; }); else if (!f.screenBoxes.some(function (x) { return x.checked; })) f.allScreens.checked = true; };
-      g.appendChild(picks);
-    }
-    f.transition = field(g, 'How it comes on screen', select(['Fade', 'Slide from left', 'Slide from right', 'None'], s.transition || 'Fade'));
-
-    var chk = el('label', 'check');
-    f.takeover = el('input'); f.takeover.type = 'checkbox'; f.takeover.checked = !!s.takeover;
-    var txt = el('span', null, 'Take over the screen');
-    txt.appendChild(el('small', null, 'While this slide is scheduled, it is the only thing that plays. Use it for urgent news, like "Closed today."'));
-    chk.appendChild(f.takeover); chk.appendChild(txt);
-    g.appendChild(chk);
+    f.start = field(e, 'Start date (optional)', input('date', s.start)); f.end = field(h, 'End date (optional)', input('date', s.end));
+    t3.appendChild(e); t3.appendChild(h); more.appendChild(t3);
+    g.appendChild(more);
     return g;
   }
-
-  // Copies the "When it plays" answers into out. Returns false (and explains) if something is missing.
-  function readWhen(f, out) {
-    out.days = f.days.value;
+  function readOptions(f, out) {
     out.seconds = f.finish && f.finish.checked ? 'done' : (Number(f.seconds.value) || 15);
+    out.transition = f.transition.value;
+    out.days = f.days.value;
     out.from = f.allDay.checked ? '' : f.from.value;
     out.to = f.allDay.checked ? '' : f.to.value;
     if (!f.allDay.checked && !out.from && !out.to) { toast('Pick a From time and To time, or check All day.'); f.from.focus(); return false; }
     out.start = f.start.value; out.end = f.end.value;
-    out.takeover = f.takeover.checked;
-    out.transition = f.transition.value;
-    out.screens = f.screenBoxes && f.screenBoxes.length && !f.allScreens.checked
-      ? f.screenBoxes.filter(function (x) { return x.checked; }).map(function (x) { return x.value; }) : [];
     return true;
+  }
+
+  /* --------------------------------------------------- playlist preview */
+  function previewPlaylist(name) {
+    var list = slidesOf(name).filter(function (s) { return s.on; });
+    if (!list.length) { toast('Switch on at least one slide to preview.'); return; }
+    var i = -1, timer;
+    var v = document.getElementById('viewer'), box = document.getElementById('vScr');
+    function show() {
+      i = (i + 1) % list.length; var s = list[i]; box.textContent = '';
+      document.getElementById('vTitle').textContent = name + ' · ' + (i + 1) + ' of ' + list.length + ': ' + ((s.quick && s.quick.headline) || s.name);
+      if (s.type === 'Quick slide' && s.quick) { var p = el('div', 'preview'); box.appendChild(p); drawPreview(p, s.quick.headline, s.quick.message, s.quick.background, s.quick.picture); }
+      else if (s.type === 'Picture') { var im = el('img'); im.src = s.link; box.appendChild(im); }
+      else if (s.link) { var fr = el('iframe'); fr.src = s.link; box.appendChild(fr); }
+      else box.appendChild(el('div', 'empty', 'This presentation can only be seen on the screen.'));
+      timer = setTimeout(show, (s.seconds === 'done' ? 30 : Math.max(3, Number(s.seconds) || 15)) * 1000);
+    }
+    v._stop = function () { clearTimeout(timer); box.textContent = ''; };
+    v.classList.add('on'); busy = true; show();
+  }
+  function closeViewer() { var v = document.getElementById('viewer'); if (v._stop) v._stop(); v.classList.remove('on'); busy = !!openKey || !!openRow; }
+  document.getElementById('vClose').onclick = closeViewer;
+  document.getElementById('viewer').onclick = function (e) { if (e.target === this) closeViewer(); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeViewer(); });
+
+  /* ---------------------------------------------------------- schedules */
+  function renderSchedules() {
+    var box = document.getElementById('schedList'); box.textContent = '';
+    data.schedules.forEach(function (sc) { box.appendChild(scheduleCard(sc)); });
+  }
+  function scheduleCard(sc) {
+    var card = el('div', 'sched');
+    var head = el('div', 'shead');
+    head.appendChild(el('h3', null, sc.name));
+    var ren = el('button', 'mini', 'Rename'), del = el('button', 'mini danger', 'Delete');
+    ren.onclick = function () {
+      var n = prompt('New name for the “' + sc.name + '” schedule', sc.name); if (!n || !n.trim() || n.trim() === sc.name) return;
+      call('renameSchedule', [sc.name, n], function () { toast('Renamed.'); load(); });
+    };
+    confirmBtn(del, 'Tap again to delete', function () { call('deleteSchedule', [sc.name], function () { toast('Schedule deleted.'); load(); }); });
+    head.appendChild(ren); head.appendChild(del);
+    var users = data.screens.filter(function (x) { return x.schedule.toLowerCase() === sc.name.toLowerCase(); }).map(function (x) { return x.name; });
+    head.appendChild(el('span', 'uses', users.length ? 'Used by: ' + users.join(', ') : 'No screens use this schedule yet'));
+    card.appendChild(head);
+    card.appendChild(timeline(sc));
+    var now = playingText(sc, new Date()), nx = nextChange(sc);
+    card.appendChild(el('p', 'note', now ? 'Playing now: ' + now + (nx ? ' · ' + (nx.what ? nx.what : 'nothing') + ' starts ' + whenText(nx.at) : '')
+      : 'Nothing is scheduled right now, so screens on this schedule show only your business name.' + (nx && nx.what ? ' ' + nx.what + ' starts ' + whenText(nx.at) + '.' : '')));
+
+    var t = el('table', 'rows');
+    var hr = el('tr'); ['Playlist', 'Days', 'From', 'To', 'Dates', ''].forEach(function (h, i) { var th = el('th', i === 4 ? 'hide-s' : null, h); hr.appendChild(th); }); t.appendChild(hr);
+    sc.rows.forEach(function (r) {
+      var tr = el('tr', r.on ? '' : 'off');
+      var td = el('td'); var sw = el('span', 'sw2'); sw.style.background = color(r.playlist); td.appendChild(sw); td.appendChild(document.createTextNode(r.playlist));
+      if (r.takeover) td.appendChild(el('span', 'tag', 'TAKEOVER')); if (!r.on) td.appendChild(el('span', 'tag', 'OFF'));
+      tr.appendChild(td);
+      tr.appendChild(el('td', null, r.days));
+      tr.appendChild(el('td', null, prettyTime(r.from) || (r.to ? 'Start of day' : 'All day')));
+      tr.appendChild(el('td', null, prettyTime(r.to) || (r.from ? 'End of day' : '')));
+      tr.appendChild(el('td', 'hide-s', datesText(r)));
+      var te = el('td'); te.style.textAlign = 'right';
+      var eb = el('button', 'ebtn', openRow === r.row ? '✕ Close' : '✎ Edit');
+      eb.onclick = function () { openRow = openRow === r.row ? null : r.row; busy = !!openRow; renderSchedules(); };
+      te.appendChild(eb); tr.appendChild(te); t.appendChild(tr);
+      if (openRow === r.row) { var fr = el('tr'), fd = el('td'); fd.colSpan = 6; fd.appendChild(rowForm(sc, r)); fr.appendChild(fd); t.appendChild(fr); }
+    });
+    card.appendChild(t);
+    if (openRow === 'new:' + sc.name) card.appendChild(rowForm(sc, null));
+    if (openRow === 'take:' + sc.name) card.appendChild(takeoverForm(sc));
+    var addr = el('div', 'addrow');
+    var add = el('button', 'btn', '+ Add a playlist to this schedule');
+    add.onclick = function () { openRow = 'new:' + sc.name; busy = true; renderSchedules(); };
+    var tk = el('button', 'btn', 'Takeover message…');
+    tk.onclick = function () { openRow = 'take:' + sc.name; busy = true; renderSchedules(); };
+    addr.appendChild(add); addr.appendChild(tk); card.appendChild(addr);
+    return card;
+  }
+
+  // Colored blocks for weekdays and weekends, 12 AM to 12 AM, with a line at the current time.
+  function timeline(sc) {
+    var tl = el('div', 'tl');
+    var hours = el('div', 'hours');
+    [[0, '12 AM'], [6, '6 AM'], [12, '12 PM'], [18, '6 PM'], [24, '12 AM']].forEach(function (h) { var s = el('span', null, h[1]); s.style.left = (h[0] / 24 * 100) + '%'; hours.appendChild(s); });
+    tl.appendChild(hours);
+    var now = new Date(), wkNow = now.getDay() === 0 || now.getDay() === 6;
+    var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    [['Weekdays', false], ['Weekends', true]].forEach(function (d) {
+      var day = el('div', 'tday'); day.appendChild(el('span', 'lbl', d[0] === 'Weekdays' ? 'Mon–Fri' : 'Sat–Sun'));
+      var rows = sc.rows.filter(function (r) {
+        if (!r.on || !r.playlist) return false;
+        if (r.days === 'Weekdays' && d[1]) return false;
+        if (r.days === 'Weekends' && !d[1]) return false;
+        return !(r.end && r.end < today); // finished rows are not drawn
+      });
+      rows.sort(function (a, b) { return (a.takeover ? 1 : 0) - (b.takeover ? 1 : 0); });
+      rows.forEach(function (r) {
+        var f = r.from ? toMin(r.from) : 0, t = r.to ? toMin(r.to) : 1440;
+        var spans = f < t ? [[f, t]] : [[f, 1440], [0, t]];
+        spans.forEach(function (sp) {
+          var b = el('div', 'blk' + (r.takeover ? ' take' : ''), r.playlist + (r.start || r.end ? ' (' + datesText(r) + ')' : ''));
+          b.style.left = (sp[0] / 1440 * 100) + '%'; b.style.width = ((sp[1] - sp[0]) / 1440 * 100) + '%';
+          b.style.background = color(r.playlist); b.title = r.playlist + ' · ' + (prettyTime(r.from) || 'start of day') + ' to ' + (prettyTime(r.to) || 'end of day');
+          day.appendChild(b);
+        });
+      });
+      if (d[1] === wkNow) { var nl = el('div', 'nowl'); nl.style.left = ((now.getHours() * 60 + now.getMinutes()) / 1440 * 100) + '%'; day.appendChild(nl); }
+      tl.appendChild(day);
+    });
+    return tl;
+  }
+  function toMin(hhmm) { var p = hhmm.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+
+  function rowForm(sc, r) {
+    var isNew = !r; r = r || { on: true, days: 'Every day', playlist: CUR || (data.playlists[0] || {}).name };
+    var box = el('div', 'rowform'), f = {};
+    var t1 = el('div', 'two'), a = el('div'), b = el('div');
+    f.playlist = field(a, 'Playlist', select(data.playlists.map(function (p) { return p.name; }), r.playlist));
+    f.days = field(b, 'Days', select(['Every day', 'Weekdays', 'Weekends'], r.days));
+    t1.appendChild(a); t1.appendChild(b); box.appendChild(t1);
+    f.allDay = check(box, 'All day', 'Uncheck to play it only during certain hours, like 11 AM to 3 PM for lunch.', !r.from && !r.to);
+    var t2 = el('div', 'two'), c = el('div'), d = el('div');
+    f.from = field(c, 'From time', input('time', r.from)); f.to = field(d, 'To time (blank = end of day)', input('time', r.to));
+    t2.appendChild(c); t2.appendChild(d); box.appendChild(t2);
+    var sync = function () { t2.style.display = f.allDay.checked ? 'none' : ''; if (f.allDay.checked) { f.from.value = ''; f.to.value = ''; } };
+    f.allDay.onchange = sync; sync();
+    var t3 = el('div', 'two'), e = el('div'), h = el('div');
+    f.start = field(e, 'Start date (optional)', input('date', r.start)); f.end = field(h, 'End date (optional)', input('date', r.end));
+    t3.appendChild(e); t3.appendChild(h); box.appendChild(t3);
+    box.appendChild(el('p', 'note', 'Leave the dates blank to play it every week. Add dates for seasonal playlists, like Easter.')).style.marginTop = '8px';
+    f.on = check(box, 'On', 'Uncheck to pause this row without deleting it.', r.on);
+    f.takeover = check(box, 'Take over the screen', 'While this row is playing, it is the only thing that plays on screens with this schedule. Use it for urgent news, like “Closed today.”', r.takeover);
+    var actions = el('div', 'actions');
+    var save = el('button', 'btn primary', isNew ? 'Add to schedule' : 'Save'), cancel = el('button', 'btn', 'Cancel');
+    actions.appendChild(save); actions.appendChild(cancel);
+    if (!isNew) {
+      var del = el('button', 'btn danger', 'Remove from schedule');
+      confirmBtn(del, 'Tap again to remove', function () { call('deleteScheduleRow', [{ row: r.row, schedule: sc.name, playlist: r.playlist }], function () { openRow = null; busy = false; toast('Removed.'); load(); }); });
+      actions.appendChild(del);
+    }
+    box.appendChild(actions);
+    cancel.onclick = function () { openRow = null; busy = false; renderSchedules(); };
+    save.onclick = function () {
+      if (!f.allDay.checked && !f.from.value && !f.to.value) { toast('Pick a From time, or check All day.'); f.from.focus(); return; }
+      if (f.start.value && f.end.value && f.end.value < f.start.value) { toast('The end date is before the start date.'); f.end.focus(); return; }
+      var out = { row: isNew ? '' : r.row, schedule: sc.name, playlist: f.playlist.value, days: f.days.value, on: f.on.checked, takeover: f.takeover.checked,
+                  from: f.allDay.checked ? '' : f.from.value, to: f.allDay.checked ? '' : f.to.value, start: f.start.value, end: f.end.value };
+      save.disabled = true; save.textContent = 'Saving…';
+      call('saveScheduleRow', [out], function () { openRow = null; busy = false; toast('Schedule saved. Screens update within a few minutes.'); load(); },
+        function () { save.disabled = false; save.textContent = isNew ? 'Add to schedule' : 'Save'; });
+    };
+    return box;
+  }
+
+  function takeoverForm(sc) {
+    var box = el('div', 'rowform'), f = {};
+    box.appendChild(el('div', 'group-title', 'Takeover message for ' + sc.name)).style.marginTop = '12px';
+    box.appendChild(el('p', 'note', 'An urgent message that plays instead of everything else on screens with this schedule, like “Closed today because of weather.”'));
+    f.headline = field(box, 'Headline (big text)', input('text', '', 'Closed today')); f.headline.maxLength = 80;
+    f.message = field(box, 'Message (optional)', input('textarea', '', 'We are closed because of the weather. See you tomorrow!')); f.message.maxLength = 300;
+    f.background = field(box, 'Background', select(['Brand color', 'Dark', 'Light'], 'Brand color'));
+    var pv = el('div', 'preview'); box.appendChild(pv);
+    var upd = function () { drawPreview(pv, f.headline.value, f.message.value, f.background.value, ''); };
+    [f.headline, f.message, f.background].forEach(function (x) { x.oninput = upd; x.onchange = upd; }); upd();
+    var t = el('div', 'two'), a = el('div'), b = el('div');
+    var td = new Date(), today = td.getFullYear() + '-' + pad(td.getMonth() + 1) + '-' + pad(td.getDate());
+    f.start = field(a, 'Start date', input('date', today)); f.end = field(b, 'End date', input('date', today));
+    t.appendChild(a); t.appendChild(b); box.appendChild(t);
+    var actions = el('div', 'actions'), go = el('button', 'btn primary', 'Start takeover'), cancel = el('button', 'btn', 'Cancel');
+    actions.appendChild(go); actions.appendChild(cancel); box.appendChild(actions);
+    cancel.onclick = function () { openRow = null; busy = false; renderSchedules(); };
+    go.onclick = function () {
+      if (!f.headline.value.trim()) { toast('Please type a headline.'); f.headline.focus(); return; }
+      if (!f.end.value) { toast('Pick an end date so the message stops by itself.'); f.end.focus(); return; }
+      go.disabled = true; go.textContent = 'Starting…';
+      call('addTakeover', [{ schedule: sc.name, headline: f.headline.value, message: f.message.value, background: f.background.value, start: f.start.value, end: f.end.value }],
+        function () { openRow = null; busy = false; toast('Takeover is on. Screens switch within a few minutes.'); load(); },
+        function () { go.disabled = false; go.textContent = 'Start takeover'; });
+    };
+    return box;
+  }
+  document.getElementById('newSched').onclick = function () {
+    var n = prompt('Name for the new schedule (for example: Dining Room)');
+    if (!n || !n.trim()) return;
+    call('createSchedule', [n], function () { toast('Schedule made. It starts with one playlist all day. Tap Edit to change it.'); load(); });
+  };
+
+  /* ------------------------------------------------------------ screens */
+  function renderScreens() {
+    var box = document.getElementById('screens'); box.textContent = '';
+    if (!data.screens.length) { box.appendChild(el('div', 'empty', 'No screens are connected yet.')); return; }
+    data.screens.forEach(function (s) {
+      var c = el('div', 'scr' + (s.online ? '' : ' off'));
+      var top = el('div', 'top'); top.appendChild(el('span', 'dot')); top.appendChild(el('span', null, s.name)); top.appendChild(el('span', 'st', s.online ? 'ONLINE' : 'OFFLINE'));
+      c.appendChild(top);
+      var names = data.schedules.map(function (x) { return x.name; });
+      var sel = field(c, 'Schedule', select(names, s.schedule));
+      sel.onchange = function () {
+        sel.disabled = true;
+        call('setScreenSchedule', [s.code, sel.value], function () { toast(s.name + ' now follows “' + sel.value + '”.'); load(); });
+      };
+      var sc = data.schedules.filter(function (x) { return x.name.toLowerCase() === String(s.schedule).toLowerCase(); })[0];
+      if (sc) {
+        var now = playingText(sc, new Date()), nx = nextChange(sc);
+        var l1 = el('div', 'ln', 'Playing now: '); l1.appendChild(el('b', null, now || 'nothing scheduled')); c.appendChild(l1);
+        if (nx) c.appendChild(el('div', 'ln', 'Next: ' + (nx.what || 'nothing') + ' at ' + whenText(nx.at)));
+      }
+      c.appendChild(el('div', 'ln', 'Checked in ' + ago(s.minutes)));
+      var b = el('button', 'btn', 'Restart screen');
+      b.onclick = function () {
+        b.disabled = true; b.textContent = 'Restarting…';
+        call('clientReload', [s.code], function () { b.textContent = 'Restart requested ✓'; toast('The screen will restart at its next check-in.'); });
+      };
+      c.appendChild(b); box.appendChild(c);
+    });
   }
 
   /* ------------------------------------------------------------- catalog */
@@ -575,27 +909,26 @@
     fetch('templates/catalog.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (j) { CATALOG = j; then(); }, function () { toast('The catalog could not be loaded. Please try again.'); });
   }
-  loadCatalog(function () { if (data) renderSlides(); });
+  loadCatalog(function () { if (data) renderPlaylistBody(); });
   function templateForLink(link) {
     if (!CATALOG || !link) return null;
     var path = String(link).split('?')[0];
     return (CATALOG.templates || []).filter(function (t) { return t.path && tplUrl(t.path) === path; })[0] || null;
   }
-
   function showCatalog(show) {
     document.getElementById('app').style.display = show ? 'none' : '';
+    document.getElementById('nav').style.display = show ? 'none' : '';
     document.getElementById('catalog').style.display = show ? '' : 'none';
+    busy = show;
     window.scrollTo(0, 0);
   }
-
   function openCatalog() { loadCatalog(function () { showCatalog(true); renderCatalog(); }); }
-
   function renderCatalog() {
     var box = document.getElementById('catalog'); box.textContent = '';
-    var back = el('button', 'back', '← Back to my screens'); back.onclick = function () { showCatalog(false); };
+    var back = el('button', 'back', '← Back to ' + CUR); back.onclick = function () { showCatalog(false); };
     box.appendChild(back);
     box.appendChild(el('h1', 'cat-title', 'Catalog'));
-    box.appendChild(el('p', 'note', 'Pick a ready-made screen. Tap one to preview it, choose your colors and add it.'));
+    box.appendChild(el('p', 'note', 'Pick a ready-made screen to add to “' + CUR + '”. Tap one to preview it and choose your colors.'));
     var all = CATALOG.templates || [];
     var tabs = el('div', 'tabs');
     [['all', 'All']].concat(CATALOG.categories || []).forEach(function (c) {
@@ -630,7 +963,6 @@
     pv.appendChild(fr); pv.appendChild(el('span', 'lbl', 'Live preview'));
     left.appendChild(pv);
     if (t.description) left.appendChild(el('p', 'note', t.description)).style.marginTop = '12px';
-
     var choice = { option: t.options && t.options.choices && t.options.choices.length ? t.options.choices[0].value : '', h24: false, message: '' };
     function link() {
       var u = new URL(tplUrl(t.path));
@@ -641,7 +973,6 @@
     }
     var pvTimer;
     function refresh(now) { clearTimeout(pvTimer); pvTimer = setTimeout(function () { fr.src = link(); }, now ? 0 : 700); }
-
     right.appendChild(el('div', 'meta', catName(t.category).toUpperCase())).style.marginTop = '14px';
     right.appendChild(el('h1', null, t.name)).style.margin = '2px 0 4px';
     if (t.options && t.options.choices && t.options.choices.length > 1) {
@@ -669,21 +1000,20 @@
       msg.oninput = function () { choice.message = msg.value; refresh(false); };
     }
     var f = {};
-    right.appendChild(whenGroup({ days: 'Every day', seconds: t.seconds || 15 }, f, { canFinish: !!t.canFinish }));
-    var add = el('button', 'btn big', 'Add to my screens');
+    right.appendChild(slideOptions({ days: 'Every day', seconds: t.seconds || 15 }, f, { canFinish: !!t.canFinish }));
+    var add = el('button', 'btn big', 'Add to ' + CUR);
     add.onclick = function () {
-      var out = { on: true, name: t.name, link: link() };
-      if (!readWhen(f, out)) return;
+      var out = { on: true, name: t.name, link: link(), playlist: CUR };
+      if (!readOptions(f, out)) return;
       add.disabled = true; add.textContent = 'Adding…';
       call('addPresentation', [out], function () {
-        showCatalog(false); toast(t.name + ' was added. It will show on your screens within about ' + data.checkMinutes + ' minutes.'); load();
-      });
+        showCatalog(false); toast(t.name + ' was added to ' + CUR + '.'); load();
+      }, function () { add.disabled = false; add.textContent = 'Add to ' + CUR; });
     };
     right.appendChild(add);
     d.appendChild(left); d.appendChild(right); box.appendChild(d);
     refresh(true);
   }
-  document.getElementById('catBtn').onclick = openCatalog;
 
   function drawPreview(pv, headline, message, background, picture) {
     pv.textContent = '';
@@ -705,24 +1035,12 @@
     }
   }
 
-  document.getElementById('addBtn').onclick = function () {
-    openKey = null; renderSlides();
-    var box = document.getElementById('newBox');
-    box.textContent = '';
-    var card = el('div', 'slide');
-    var head = el('div', 'srow');
-    head.appendChild(el('div', 'title', 'New quick slide'));
-    card.appendChild(head);
-    card.appendChild(editor({ days: 'Every day', seconds: 15 }, true));
-    box.appendChild(card);
-    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
+  /* ------------------------------------------------------------ sign-in */
   var emailBox = document.getElementById('email'), codeBox = document.getElementById('code');
   document.getElementById('sendCode').onclick = function () {
     var email = emailBox.value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Please enter a valid email address.'); emailBox.focus(); return; }
-    var b = this; b.disabled = true; b.textContent = 'Sending\u2026';
+    var b = this; b.disabled = true; b.textContent = 'Sending…';
     callPublic('requestCode', [email], function () {
       b.disabled = false; b.textContent = 'Send me a code';
       document.getElementById('sentTo').textContent = 'If ' + email + ' is set up for this business, a code is on its way. Check your inbox (and spam folder).';
@@ -734,7 +1052,7 @@
   document.getElementById('verify').onclick = function () {
     var code = codeBox.value.replace(/\D/g, '');
     if (code.length !== 6) { toast('The code has 6 digits.'); codeBox.focus(); return; }
-    var b = this; b.disabled = true; b.textContent = 'Checking\u2026';
+    var b = this; b.disabled = true; b.textContent = 'Checking…';
     callPublic('verifyCode', [emailBox.value.trim(), code], function (res) {
       b.disabled = false; b.textContent = 'Sign in';
       saveToken(res.token);
@@ -752,8 +1070,8 @@
   };
 
   function linkProblem(msg) { document.getElementById('sub').textContent = msg; }
-
-  if (!LINK_OK) {
+  if (window.__TEST_FEED) { FEED = window.__TEST_FEED; load(); }
+  else if (!LINK_OK) {
     linkProblem('This link is incomplete. Please use the full link from Whisper Screens.');
   } else {
     fetch('clients/' + CLIENT + '/config.json', { cache: 'no-store' })
@@ -768,7 +1086,7 @@
         linkProblem('We could not find this dashboard. Please check the link or ask Whisper Screens for help.');
       });
   }
-  setInterval(function () { if (TOKEN && !openKey && !document.getElementById('newBox').firstChild) load(); }, 60000);
+  setInterval(function () { if (TOKEN && !busy && !document.querySelector('#newBox *')) load(); }, 60000);
 </script>
 </body>
 </html>

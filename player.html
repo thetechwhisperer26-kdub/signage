@@ -111,7 +111,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '6.1'; // 6: transitions, screens per item, Done, short ?c= link · 6.1: wipes, circle reveal, zooms
+  var VERSION = '7'; // 6: transitions, Done, short ?c= link · 6.1: wipes, circle reveal, zooms · 7: playlists and schedules
   // Your data feed address (the Web app URL ending in /exec).
   var DEFAULT_FEED = 'https://script.google.com/macros/s/AKfycbxSF90tEpJjtjlkYziH8qnguXbwWTlWmJISJi3wWlAy80DX5UCtZ_W1Sx8ZXJJJnaSs/exec';
 
@@ -248,9 +248,29 @@
     var clock = pad(now.getHours()) + ':' + pad(now.getMinutes());
 
     var me = String((state.data && state.data.screenName) || '').trim().toLowerCase();
+    var sched = state.data && state.data.schedule;
+    if (sched) {
+      // Version 9 Sheets: the screen's schedule picks which playlists play right now.
+      var rows = sched.filter(function (r) {
+        if (r.start && today < r.start) return false;
+        if (r.end && today > r.end) return false;
+        if (r.days === 'Weekdays' && weekend) return false;
+        if (r.days === 'Weekends' && !weekend) return false;
+        return inTimeWindow(clock, r.from, r.to);
+      });
+      var takeRows = rows.filter(function (r) { return r.takeover; });
+      if (takeRows.length) rows = takeRows; // a takeover row pushes everything else aside
+      var order = [];
+      rows.forEach(function (r) { var p = String(r.playlist).toLowerCase(); if (order.indexOf(p) === -1) order.push(p); });
+      state.playlistNow = rows.map(function (r) { return r.playlist; }).filter(function (p, i, a) { return a.indexOf(p) === i; }).join(' + ');
+      items = items.filter(function (it) { return order.indexOf(String(it.playlist || '').toLowerCase()) !== -1; })
+        .sort(function (a, b) {
+          return (order.indexOf(String(a.playlist).toLowerCase()) - order.indexOf(String(b.playlist).toLowerCase())) || (a.order - b.order);
+        });
+    }
     var active = items.filter(function (it) {
-      // Screens column: blank = every screen; otherwise only the screens named there.
-      if (it.screens && it.screens.length && it.screens.indexOf(me) === -1) return false;
+      // Before version 9: the Screens column (blank = every screen) picked the screens.
+      if (!sched && it.screens && it.screens.length && it.screens.indexOf(me) === -1) return false;
       if (it.start && today < it.start) return false;
       if (it.end && today > it.end) return false;
       if (it.days === 'Weekdays' && weekend) return false;
@@ -441,6 +461,7 @@
       'Player version: ' + VERSION,
       'Screen code: ' + (state.code || 'none'),
       'Screen name: ' + ((state.data && state.data.screenName) || '—'),
+      'Schedule: ' + ((state.data && state.data.scheduleName) || '—') + (state.playlistNow ? ' · playing ' + state.playlistNow : ''),
       'Showing: ' + (state.showing || '—'),
       'Last check-in: ' + (state.lastCheckIn ? state.lastCheckIn.toLocaleTimeString() : '—'),
       'Connection: ' + (state.online ? 'online' : 'offline, playing saved copy')
