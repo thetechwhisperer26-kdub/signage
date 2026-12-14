@@ -13,9 +13,31 @@
 
   .layer {
     position: absolute; inset: 0; opacity: 0;
-    transition: opacity var(--fade, 1.5s) ease-in-out;
+    transition: opacity var(--fade, 1.5s) ease-in-out, transform var(--fade, 1.5s) cubic-bezier(.65, 0, .35, 1),
+                clip-path var(--fade, 1.5s) cubic-bezier(.65, 0, .35, 1);
   }
   .layer.show { opacity: 1; }
+  /* Transitions: Slide from left / Slide from right push the old item off the other side; None cuts straight over. */
+  .layer.t-left, .layer.t-right { opacity: 1; }
+  .layer.t-left { transform: translateX(-100%); }
+  .layer.t-right { transform: translateX(100%); }
+  .layer.t-left.show, .layer.t-right.show { transform: none; }
+  .layer.out-right { transform: translateX(100%) !important; opacity: 1 !important; }
+  .layer.out-left { transform: translateX(-100%) !important; opacity: 1 !important; }
+  .layer.t-none, .layer.cut { transition: none !important; }
+  /* Reveals: the new item is uncovered on top of the old one. */
+  .layer.t-wipe, .layer.t-diag, .layer.t-circle { opacity: 1; }
+  .layer.t-wipe { clip-path: inset(0 100% 0 0); }
+  .layer.t-wipe.show { clip-path: inset(0 0 0 0); }
+  .layer.t-diag { clip-path: polygon(0 0, 0 0, 0 0); }
+  .layer.t-diag.show { clip-path: polygon(0 0, 200% 0, 0 200%); }
+  .layer.t-circle { clip-path: circle(0% at 50% 50%); }
+  .layer.t-circle.show { clip-path: circle(75% at 50% 50%); }
+  /* Zooms */
+  .layer.t-zoomin { transform: scale(.55); }
+  .layer.t-zoomin.show { transform: none; }
+  .layer.t-zoomout { z-index: 0; }
+  .layer.out-zoom { z-index: 1; transform: scale(.55) !important; opacity: 0 !important; }
   .layer iframe { width: 100%; height: 100%; border: 0; background: #000; display: block; }
   .layer img.full { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
 
@@ -89,11 +111,12 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '4';
+  var VERSION = '6.1'; // 6: transitions, screens per item, Done, short ?c= link · 6.1: wipes, circle reveal, zooms
   // Your data feed address (the Web app URL ending in /exec).
   var DEFAULT_FEED = 'https://script.google.com/macros/s/AKfycbxSF90tEpJjtjlkYziH8qnguXbwWTlWmJISJi3wWlAy80DX5UCtZ_W1Sx8ZXJJJnaSs/exec';
 
   var params = new URLSearchParams(location.search);
+  var CLIENT = (params.get('c') || '').replace(/[^a-z0-9-]/gi, '').toLowerCase(); // short link: player.html?c=client-id
   var FEED = params.get('feed') || DEFAULT_FEED;
   var PREFIX = 'signage:' + FEED.slice(-16) + ':';
 
@@ -224,7 +247,10 @@
     var weekend = day === 0 || day === 6;
     var clock = pad(now.getHours()) + ':' + pad(now.getMinutes());
 
+    var me = String((state.data && state.data.screenName) || '').trim().toLowerCase();
     var active = items.filter(function (it) {
+      // Screens column: blank = every screen; otherwise only the screens named there.
+      if (it.screens && it.screens.length && it.screens.indexOf(me) === -1) return false;
       if (it.start && today < it.start) return false;
       if (it.end && today > it.end) return false;
       if (it.days === 'Weekdays' && weekend) return false;
@@ -277,6 +303,11 @@
     }
 
     var layer = buildLayer(item);
+    var tr = item.transition || 'Fade';
+    var first = !state.current;
+    var KIND = { 'Slide from left': 't-left', 'Slide from right': 't-right', 'Wipe': 't-wipe', 'Diagonal wipe': 't-diag',
+                 'Circle reveal': 't-circle', 'Zoom in': 't-zoomin', 'Zoom out': 't-zoomout', 'None': 't-none' };
+    if (KIND[tr] && (!first || tr === 'None')) layer.classList.add(KIND[tr]);
     stage.appendChild(layer);
 
     var revealed = false;
@@ -290,17 +321,36 @@
           state.current = layer;
           state.showing = item.name;
           if (old) {
-            old.classList.remove('show');
+            if (tr === 'None') { old.classList.add('cut'); old.classList.remove('show'); }
+            else if (tr === 'Slide from left') old.classList.add('out-right');
+            else if (tr === 'Slide from right') old.classList.add('out-left');
+            else if (tr === 'Zoom out') old.classList.add('out-zoom');
+            else old.classList.remove('t-none'); // Fade: the new item dissolves in on top, then the old one is removed
             setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); },
-                       fadeSeconds() * 1000 + 300);
+                       tr === 'None' ? 50 : fadeSeconds() * 1000 + 300);
           }
-          state.slideTimer = setTimeout(next, Math.max(3, Number(item.seconds) || 15) * 1000);
+          if (item.seconds === 'done') {
+            // Play until the presentation says it is finished, or 5 minutes at most.
+            state.waitingDone = layer;
+            state.slideTimer = setTimeout(next, 300 * 1000);
+          } else {
+            state.waitingDone = null;
+            state.slideTimer = setTimeout(next, Math.max(3, Number(item.seconds) || 15) * 1000);
+          }
         });
       });
     }
     layer.ready.then(reveal);
     setTimeout(reveal, 8000); // never wait forever for a slow page
   }
+
+  // A presentation can say it is finished by sending a 'done' message to the player.
+  window.addEventListener('message', function (e) {
+    var d = e.data, done = d === 'done' || d === 'whisper:done' ||
+      (d && typeof d === 'object' && (d.type === 'done' || d.whisper === 'done' || d.done === true));
+    var cur = state.waitingDone, frame = cur && cur.querySelector('iframe');
+    if (done && frame && e.source === frame.contentWindow) { state.waitingDone = null; next(); }
+  });
 
   function buildLayer(item) {
     var layer = document.createElement('div');
@@ -423,6 +473,8 @@
   }, 60000);
 
   /* ---------------------------------------------------------------- start */
+  function start() {
+  state.code = params.get('code') || store.get('code');
   if (state.code) {
     var saved = store.get('data');
     if (saved) { try { state.data = JSON.parse(saved); } catch (e) { state.data = null; } }
@@ -431,6 +483,27 @@
     checkIn();
   } else {
     register();
+  }
+  }
+
+  // Short link (player.html?c=client-id): find this client's data feed in clients/<id>/config.json first.
+  if (CLIENT && !params.get('feed')) {
+    fetch('clients/' + CLIENT + '/config.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (cfg) {
+        if (cfg && /^https:\/\/script\.google\.com\//.test(cfg.feed || '')) {
+          FEED = cfg.feed; PREFIX = 'signage:' + FEED.slice(-16) + ':';
+          try { localStorage.setItem('signage:feed:' + CLIENT, FEED); } catch (e) {}
+        }
+        start();
+      })
+      .catch(function () {
+        var known = null; try { known = localStorage.getItem('signage:feed:' + CLIENT); } catch (e) {} // offline at power-on: use the feed it found last time
+        if (known) { FEED = known; PREFIX = 'signage:' + FEED.slice(-16) + ':'; }
+        start();
+      });
+  } else {
+    start();
   }
 })();
 </script>
