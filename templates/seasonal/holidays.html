@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper Screens – Winter Holidays</title>
+<!--
+  Whisper Screens template: Seasonal / Winter Holidays  (version 2)
+  Options (add to the end of the link):
+    ?msg=Happy Holidays                 big headline
+    &sub=Warm wishes from all of us     smaller line under it
+    &theme=classic | frost | gold       color style (default classic)
+  Example: holidays.html?theme=gold&msg=Merry%20Christmas
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@1,600;1,700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky1:#081230; --sky2:#1a2d5c; --sky3:#3b4f86;
+    --glow:#ffd88a; --ink:#fff8ec; --soft:rgba(255,248,236,.82);
+    --hillFar:#3c5078; --hillMid:#7f93bb; --snow:#e9f0ff; --snowShade:#b9c7e6;
+    --tree:#0f2a26; --treeFar:#233c52; --win:#ffcf6e;
+  }
+  body.frost{ --sky1:#04122a; --sky2:#0c3156; --sky3:#1f5a86; --glow:#dff6ff; --hillFar:#2a5578; --hillMid:#7fb0d6; --snow:#eef8ff; --snowShade:#b5d3ea; --tree:#0b2a36; --treeFar:#1d4560; --win:#ffe3a3; }
+  body.gold { --sky1:#0e0b16; --sky2:#2a1f33; --sky3:#4a3448; --glow:#ffd88a; --hillFar:#4a3c52; --hillMid:#9a8aa0; --snow:#fbf3ea; --snowShade:#d8c8c0; --tree:#1a2620; --treeFar:#33303e; --win:#ffc860; }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000}
+  body{font-family:'Montserrat',system-ui,sans-serif;color:var(--ink)}
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .frame{position:relative;width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;overflow:hidden;
+    background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 55%,var(--sky3) 78%);
+    font-size:calc(min(100vw,177.78vh)/100)} /* 1em = 1% of the screen width */
+  canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+  /* moon */
+  .moon{position:absolute;left:7%;top:47%;width:5.6em;height:5.6em;border-radius:50%;
+    background:radial-gradient(circle at 40% 38%,#fffdf4 0%,#f3ecd6 55%,#d9cfb2 100%);
+    box-shadow:0 0 3em 1.2em rgba(255,246,214,.22),0 0 9em 4em rgba(255,246,214,.10);
+    opacity:0;animation:fadeIn 3s ease .2s forwards}
+
+  /* landscape */
+  .scene{position:absolute;left:0;right:0;bottom:0;height:46%;}
+  .scene svg{position:absolute;left:0;bottom:0;width:100%;height:100%;display:block}
+  .layer{opacity:0;transform:translateY(6%);animation:sceneIn 2.2s cubic-bezier(.2,.8,.2,1) forwards}
+  .smoke{position:absolute;width:2.2em;height:2.2em;border-radius:50%;background:radial-gradient(circle,rgba(230,235,250,.55),rgba(230,235,250,0) 70%);
+    animation:smoke 6s linear infinite;opacity:0}
+  .window-glow{animation:flicker 3.5s ease-in-out infinite}
+
+  /* string of lights */
+  .lights{position:absolute;left:0;right:0;top:0;height:14em;pointer-events:none}
+  .lights svg{width:100%;height:100%;overflow:visible}
+  .wire{fill:none;stroke:rgba(170,190,170,.4);stroke-linecap:round}
+  .bulbwrap{transform-box:fill-box;transform-origin:50% 0%;animation:sway 6s ease-in-out infinite}
+  .bulb{opacity:0;transform:translateY(-6px);animation:drop .7s cubic-bezier(.2,1.4,.4,1) forwards}
+
+  /* text */
+  .copy{position:absolute;left:0;right:0;top:20%;text-align:center}
+  .eyebrow{font-weight:600;letter-spacing:.45em;padding-left:.45em;text-transform:uppercase;font-size:2.5em;color:var(--glow);
+    text-shadow:0 0 .6em rgba(255,216,138,.35),0 .08em .2em rgba(0,0,0,.4);
+    opacity:0;animation:rise 1.2s cubic-bezier(.2,.8,.2,1) .8s forwards}
+  .headline{display:inline-block;font-family:'Lora',Georgia,serif;font-style:italic;font-weight:700;line-height:1.02;
+    font-size:9.4em;margin:.02em 0 0;padding:.04em .12em .16em;letter-spacing:-.01em;
+    text-shadow:0 0 .35em rgba(255,216,138,.30),0 .05em .2em rgba(0,0,0,.5)}
+  .headline .w{display:inline-block;white-space:nowrap}
+  .headline .ch{display:inline-block;opacity:0;transform:translateY(.45em) scale(.96);filter:blur(.08em);
+    animation:letter 1.1s cubic-bezier(.2,.9,.25,1) forwards}
+  .headline .sp{display:inline-block;width:.28em}
+  .sub{font-weight:400;font-size:2.4em;color:var(--soft);letter-spacing:.01em;text-shadow:0 .08em .3em rgba(0,0,0,.55);
+    opacity:0;animation:rise 1.2s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:var(--d2,2.8s)}
+  .shine{background:linear-gradient(100deg,var(--ink) 0%,var(--ink) 40%,var(--glow) 50%,var(--ink) 60%,var(--ink) 100%);
+    background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:shine 7s ease-in-out 1s infinite}
+
+  @keyframes letter{to{opacity:1;transform:none;filter:none}}
+  @keyframes rise{from{opacity:0;transform:translateY(.8em)}to{opacity:1;transform:none}}
+  @keyframes fadeIn{to{opacity:1}}
+  @keyframes sceneIn{to{opacity:1;transform:none}}
+  @keyframes drop{to{opacity:1;transform:none}}
+  @keyframes sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+  @keyframes shine{0%{background-position:100% 0}60%,100%{background-position:0 0}}
+  @keyframes smoke{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:.8}100%{opacity:0;transform:translate(3em,-9em) scale(2.6)}}
+  @keyframes flicker{0%,100%{opacity:1}45%{opacity:.88}50%{opacity:.97}70%{opacity:.9}}
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame" id="frame">
+  <canvas id="stars"></canvas>
+  <div class="moon"></div>
+  <canvas id="snowFar"></canvas>
+  <div class="scene" id="scene"></div>
+  <canvas id="snowMid"></canvas>
+  <div class="lights"><svg id="lights" viewBox="0 0 100 14" preserveAspectRatio="none"></svg></div>
+  <div class="copy">
+    <div class="eyebrow">Season's Greetings</div>
+    <h1 class="headline" id="headline"></h1>
+    <div class="sub" id="sub"></div>
+  </div>
+  <canvas id="snowNear"></canvas>
+</div></div>
+
+<script>
+(function(){
+  const q = new URLSearchParams(location.search);
+  const theme = (q.get('theme')||'classic').toLowerCase();
+  if (theme==='frost'||theme==='gold') document.body.classList.add(theme);
+  const msg = q.get('msg') || 'Happy Holidays';
+  const sub = q.get('sub') || 'Wishing you warmth, joy & peace this season';
+  const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+
+  /* ---------- headline: letters cascade in ---------- */
+  const h = document.getElementById('headline');
+  let i = 0;
+  msg.split(' ').forEach((word, wi, arr) => {
+    const w = document.createElement('span'); w.className = 'w';
+    for (const c of word) { const s = document.createElement('span'); s.className='ch'; s.textContent=c;
+      s.style.animationDelay = (1.3 + i*0.07)+'s'; i++; w.appendChild(s); }
+    h.appendChild(w);
+    if (wi < arr.length-1) { const sp=document.createElement('span'); sp.className='sp'; h.appendChild(sp); i++; }
+  });
+  const landed = 1.3 + i*0.07 + 1.1;
+  setTimeout(()=>{ h.querySelectorAll('.ch').forEach(c=>{c.style.animation='none';c.style.opacity=1;c.style.transform='none';c.style.filter='none';});
+    h.classList.add('shine'); }, landed*1000);
+  const subEl=document.getElementById('sub'); subEl.textContent=sub; subEl.style.setProperty('--d2',(landed-0.4)+'s');
+  function fit(){ h.style.fontSize=''; const max=h.parentElement.clientWidth*0.9; let fs=parseFloat(getComputedStyle(h).fontSize);
+    while(h.scrollWidth>max && fs>20){fs*=0.94;h.style.fontSize=fs+'px';} }
+
+  /* ---------- seeded random so the scene looks the same every time ---------- */
+  let seed=11; const R=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
+
+  /* ---------- landscape (drawn in a 1600 x 500 box) ---------- */
+  const tree=(x,base,hgt,fill,snow)=>{ // layered pine with snow on each tier
+    const w=hgt*0.62; let p='', s='';
+    const tiers=4;
+    for(let t=0;t<tiers;t++){
+      const top=base-hgt*(0.30+t*0.235), bot=base-hgt*(t*0.2), half=w*(1-t*0.2)/2;
+      p+=`M${x} ${top} L${x+half} ${bot} L${x-half} ${bot} Z `;
+      s+=`M${x} ${top} L${x+half*0.55} ${top+(bot-top)*0.5} Q${x+half*0.15} ${top+(bot-top)*0.42} ${x} ${top+(bot-top)*0.55} Q${x-half*0.2} ${top+(bot-top)*0.44} ${x-half*0.55} ${top+(bot-top)*0.5} Z `;
+    }
+    return `<rect x="${x-hgt*0.025}" y="${base-hgt*0.06}" width="${hgt*0.05}" height="${hgt*0.08}" fill="#2a1d14"/>`+
+           `<path d="${p}" fill="${fill}"/><path d="${s}" fill="${snow}" opacity=".92"/>`;
+  };
+  const hillPath=(y,amp,freq,ph)=>{ let d=`M0 500 L0 ${y}`; for(let x=0;x<=1600;x+=20){ d+=` L${x} ${(y+Math.sin(x*freq+ph)*amp+Math.sin(x*freq*2.3+ph*1.7)*amp*0.35).toFixed(1)}`;} return d+' L1600 500 Z'; };
+
+  const S=css('--snow'), SS=css('--snowShade'), T=css('--tree'), TF=css('--treeFar'), HF=css('--hillFar'), HM=css('--hillMid'), WIN=css('--win');
+  let far='', mid='', near='';
+  // far hills + far trees
+  far += `<path d="${hillPath(250,30,0.004,1)}" fill="${HF}"/>`;
+  for(let k=0;k<46;k++){ const x=R()*1600, y=250+Math.sin(x*0.004+1)*30+Math.sin(x*0.004*2.3+1.7)*10.5+6; far+=tree(x,y,40+R()*40,TF,SS); }
+  // mid hills + mid trees
+  mid += `<path d="${hillPath(330,24,0.0055,3)}" fill="${HM}"/><path d="${hillPath(338,24,0.0055,3)}" fill="${SS}" opacity=".9"/>`;
+  for(let k=0;k<22;k++){ let x=R()*1600; if(x>1020&&x<1260) x-=300; const y=338+Math.sin(x*0.0055+3)*24+Math.sin(x*0.0055*2.3+5.1)*8.4+8; mid+=tree(x,y,80+R()*70,T,S); }
+  // cabin (sits on the mid hill)
+  const cx=1140, cy=346;
+  mid += `
+    <g>
+      <rect x="${cx-95}" y="${cy-110}" width="190" height="110" fill="#3b2418"/>
+      <g opacity=".35" stroke="#1d120b" stroke-width="3">${[0,1,2,3,4,5].map(r=>`<line x1="${cx-95}" y1="${cy-100+r*18}" x2="${cx+95}" y2="${cy-100+r*18}"/>`).join('')}</g>
+      <rect x="${cx+40}" y="${cy-205}" width="26" height="70" fill="#4a3a33"/>
+      <rect x="${cx+36}" y="${cy-212}" width="34" height="12" fill="${S}"/>
+      <path d="M${cx-120} ${cy-104} L${cx} ${cy-188} L${cx+120} ${cy-104} Z" fill="#2a1a14"/>
+      <path d="M${cx-128} ${cy-100} L${cx} ${cy-196} L${cx+128} ${cy-100} L${cx+112} ${cy-96} Q${cx} ${cy-160} ${cx-112} ${cy-96} Z" fill="${S}"/>
+      <g class="window-glow">
+        <rect x="${cx-70}" y="${cy-78}" width="42" height="40" fill="${WIN}"/>
+        <rect x="${cx+28}" y="${cy-78}" width="42" height="40" fill="${WIN}"/>
+        <rect x="${cx-16}" y="${cy-64}" width="32" height="64" fill="#5a2c1a"/><circle cx="${cx+8}" cy="${cy-32}" r="2.5" fill="${WIN}"/>
+      </g>
+      <g stroke="#3b2418" stroke-width="4"><line x1="${cx-49}" y1="${cy-78}" x2="${cx-49}" y2="${cy-38}"/><line x1="${cx-70}" y1="${cy-58}" x2="${cx-28}" y2="${cy-58}"/>
+        <line x1="${cx+49}" y1="${cy-78}" x2="${cx+49}" y2="${cy-38}"/><line x1="${cx+28}" y1="${cy-58}" x2="${cx+70}" y2="${cy-58}"/></g>
+      <circle cx="${cx}" cy="${cy-80}" r="11" fill="none" stroke="#1f6b3a" stroke-width="6"/><circle cx="${cx}" cy="${cy-69}" r="3" fill="#d8283c"/>
+      <ellipse cx="${cx}" cy="${cy+4}" rx="170" ry="16" fill="url(#winGlow)"/>
+    </g>`;
+  // near snowbank + big trees + a decorated tree
+  near += `<path d="${hillPath(420,14,0.003,0.5)}" fill="${SS}"/><path d="${hillPath(428,14,0.003,0.5)}" fill="${S}"/>`;
+  near += tree(110,450,300,T,S) + tree(250,470,210,T,S) + tree(1520,455,280,T,S);
+  const dtx=1360, dty=470, dth=240;
+  near += tree(dtx,dty,dth,T,S);
+  let ornaments='';
+  for(let k=0;k<26;k++){ const tt=R(), y=dty-dth*0.08-tt*dth*0.78, half=(dth*0.62/2)*(1-tt*0.85)*0.85, x=dtx+(R()*2-1)*half;
+    ornaments += `<circle class="orn" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" />`; }
+  near += `<g id="orns">${ornaments}</g>
+    <path d="M${dtx} ${dty-dth*1.02} l5 11 12 1 -9 8 3 12 -11-6 -11 6 3-12 -9-8 12-1z" fill="#ffd35c" style="filter:drop-shadow(0 0 6px #ffd35c)"/>`;
+
+  document.getElementById('scene').innerHTML = `
+    <svg viewBox="0 0 1600 500" preserveAspectRatio="xMidYMax slice">
+      <defs><radialGradient id="winGlow"><stop offset="0" stop-color="${WIN}" stop-opacity=".45"/><stop offset="1" stop-color="${WIN}" stop-opacity="0"/></radialGradient></defs>
+      <g class="layer" style="animation-delay:.1s">${far}</g>
+      <g class="layer" style="animation-delay:.35s">${mid}</g>
+      <g class="layer" style="animation-delay:.6s">${near}</g>
+    </svg>`;
+  // chimney smoke (position matches the chimney: x≈1193/1600, y≈134/500 of the scene)
+  const scene=document.getElementById('scene');
+  for(let k=0;k<5;k++){ const s=document.createElement('div'); s.className='smoke';
+    s.style.left='calc('+(1193/1600*100)+'% - 1.1em)'; s.style.top='calc('+(134/500*100)+'% - 1.6em)';
+    s.style.animationDelay=(2+k*1.2)+'s'; scene.appendChild(s); }
+
+  /* ---------- string of lights ---------- */
+  const palettes = { classic:['#ff3b4f','#ffd25a','#37d07a','#4fb3ff','#ff8a3d'],
+    frost:['#bfefff','#7fd6ff','#ffffff','#a8c8ff','#d8f6ff'], gold:['#ffd88a','#f2c255','#fff2cc','#ffb84d','#ffe9a8'] };
+  const cols = palettes[theme]||palettes.classic;
+  const svg=document.getElementById('lights'), NS='http://www.w3.org/2000/svg';
+  const strands=[{y0:-0.5,sag:5.2,n:13,off:0},{y0:-0.5,sag:8.4,n:11,off:0.5}];
+  const sag=(t,s)=>s.y0+4*s.sag*t*(1-t); let bi=0;
+  strands.forEach((s,si)=>{
+    let d=''; for(let k=0;k<=60;k++){const t=k/60; d+=(k?'L':'M')+(t*100).toFixed(2)+' '+sag(t,s).toFixed(2);}
+    const p=document.createElementNS(NS,'path'); p.setAttribute('d',d); p.setAttribute('class','wire');
+    p.setAttribute('vector-effect','non-scaling-stroke'); p.style.strokeWidth='2px'; svg.appendChild(p);
+    for(let k=0;k<s.n;k++){
+      const t=(k+0.5+s.off*0.5)/(s.n+0.5), x=t*100, y=sag(t,s), c=cols[(k+si*2)%cols.length];
+      const g=document.createElementNS(NS,'g'); g.setAttribute('transform',`translate(${x} ${y})`);
+      const sw=document.createElementNS(NS,'g'); sw.setAttribute('class','bulbwrap'); sw.style.animationDelay=(-(k*0.37))+'s';
+      const b=document.createElementNS(NS,'g'); b.setAttribute('class','bulb'); b.style.animationDelay=(0.15+bi*0.06)+'s';
+      b.innerHTML=`<g transform="scale(0.11)"><circle cx="0" cy="11" r="9" fill="${c}" opacity=".35" style="filter:blur(3px)"/>`+
+        `<rect x="-2.2" y="0" width="4.4" height="4" rx="1" fill="#2a2f2a"/>`+
+        `<path d="M0 3.5C4 3.5 4.8 9 4.6 11.6 4.3 15.6 2.2 18 0 18-2.2 18-4.3 15.6-4.6 11.6-4.8 9-4 3.5 0 3.5Z" fill="${c}"/>`+
+        `<ellipse cx="-1.6" cy="9" rx="1" ry="2.6" fill="#fff" opacity=".55"/></g>`;
+      sw.appendChild(b); g.appendChild(sw); svg.appendChild(g); bi++;
+    }
+  });
+  const bulbs=[...svg.querySelectorAll('.bulb')];
+  const orns=[...document.querySelectorAll('.orn')];
+  orns.forEach((o,k)=>{o.setAttribute('fill',cols[k%cols.length]); o.style.transition='opacity .6s'; o.style.filter=`drop-shadow(0 0 4px ${cols[k%cols.length]})`;});
+  setTimeout(()=>{
+    bulbs.forEach(b=>{b.style.animation='none';b.style.opacity=1;b.style.transform='none';b.style.transition='opacity .5s ease';});
+    setInterval(()=>{ bulbs.forEach(b=>b.style.opacity=Math.random()<0.18?0.35:1);
+                      orns.forEach(o=>o.style.opacity=Math.random()<0.3?0.3:1); },900);
+  },2600);
+
+  /* ---------- canvases: stars + three layers of snow ---------- */
+  const frame=document.getElementById('frame');
+  const ids=['stars','snowFar','snowMid','snowNear'];
+  const cv=ids.map(id=>document.getElementById(id)), cx2=cv.map(c=>c.getContext('2d'));
+  let W=0,H=0; const DPR=Math.min(devicePixelRatio||1,2);
+  function resize(){W=frame.clientWidth;H=frame.clientHeight;cv.forEach(c=>{c.width=W*DPR;c.height=H*DPR;});cx2.forEach(c=>c.setTransform(DPR,0,0,DPR,0,0));fit();}
+  addEventListener('resize',resize); resize();
+
+  const stars=Array.from({length:120},()=>({x:Math.random(),y:Math.random()*0.5,r:Math.random()*1.1+.3,p:Math.random()*6.28,s:Math.random()*1.2+.4}));
+  // layer settings: size (px at 1920 wide), fall speed (screen heights per second), how far down flakes go before they "land"
+  const L=[ {n:160,size:[1.0,2.0],speed:[.035,.055],alpha:[.45,.75],land:[.62,.85],blur:0},
+            {n:90, size:[2.0,3.4],speed:[.06,.09], alpha:[.6,.9],  land:[.80,1.02],blur:0},
+            {n:26, size:[5,9],    speed:[.11,.16], alpha:[.5,.8],  land:[1.05,1.05],blur:1} ];
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  function mk(l,anywhere){ return {x:Math.random(),y:anywhere?Math.random()*l.land[1]:-0.03-Math.random()*0.1,
+      r:rnd(...l.size),v:rnd(...l.speed),a:rnd(...l.alpha),land:rnd(...l.land),
+      wob:rnd(.6,1.4),amp:rnd(.0015,.004),ph:Math.random()*6.28}; }
+  const flakes=L.map(l=>Array.from({length:l.n},()=>mk(l,true)));
+
+  let last=performance.now();
+  function draw(now){
+    const dt=Math.min(.05,(now-last)/1000); last=now; const t=now/1000;
+    const sc=cx2[0]; sc.clearRect(0,0,W,H);
+    stars.forEach(s=>{sc.fillStyle=`rgba(255,255,255,${.3+.4*Math.sin(t*s.s+s.p)})`;sc.beginPath();sc.arc(s.x*W,s.y*H,s.r*(W/1920),0,6.283);sc.fill();});
+    const drift=0.004+Math.sin(t*0.08)*0.003;   // very light, slow breeze
+    L.forEach((l,li)=>{
+      const c=cx2[li+1]; c.clearRect(0,0,W,H);
+      flakes[li].forEach((f,k)=>{
+        f.y+=f.v*dt;                                    // straight down, steady
+        f.x+=(drift*(0.6+li*0.3) + Math.cos(t*f.wob+f.ph)*f.amp)*dt; // gentle flutter
+        let a=f.a; if(f.y>f.land-0.04) a*=Math.max(0,(f.land-f.y)/0.04); // fade as it lands
+        if(f.y>f.land){ flakes[li][k]=mk(l,false); return; }
+        if(f.x>1.02) f.x=-0.02; if(f.x<-0.02) f.x=1.02;
+        const r=f.r*(W/1920), X=f.x*W, Y=f.y*H;
+        if(l.blur){ const g=c.createRadialGradient(X,Y,0,X,Y,r); g.addColorStop(0,`rgba(255,255,255,${a})`); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; }
+        else c.fillStyle=`rgba(255,255,255,${a})`;
+        c.beginPath(); c.arc(X,Y,r,0,6.283); c.fill();
+      });
+    });
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
