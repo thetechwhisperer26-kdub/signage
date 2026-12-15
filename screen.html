@@ -266,7 +266,7 @@
     }).sort(function (a, b) { return a.order - b.order; });
     var scheds = L.schedules.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
     var regular = scheds.filter(function (x) { return (x.override || 'None') === 'None'; });
-    var own = regular.filter(function (x) { return low(x.name) === low(s.schedule); })[0] || regular[0];
+    var own = s.schedule ? regular.filter(function (x) { return low(x.name) === low(s.schedule); })[0] : null; // no schedule chosen = none
     var code = String(state.code).toUpperCase();
     function rows(x) { return (x.rows || []).filter(function (r) { return r.playlist && r.on !== false; }); }
     var mine = [];
@@ -281,7 +281,8 @@
       ok: true, approved: true, code: state.code, screenName: s.name || '', scheduleName: own ? own.name : '',
       settings: { 'Business name': cl.name || '', 'Brand color': cl.brand || '#1F6FEB', 'Text color on brand': cl.brandText || '#FFFFFF',
                   'Dissolve seconds': cl.dissolve || 1.5 },
-      items: items, schedule: null, schedules: mine
+      items: mine.length ? items : [], schedule: null, schedules: mine,
+      noSchedule: !own && !mine.length
     };
     store.set('data', JSON.stringify(state.data)); // so the screen can keep playing if the internet drops at startup
     state.lastCheckIn = new Date();
@@ -402,8 +403,11 @@
     var list = itemsForNow();
     var item;
     if (!list.length) {
-      item = { type: 'Quick slide', name: '(nothing scheduled)', seconds: 30,
-               quick: { headline: setting('Business name', 'Welcome'), message: '', background: 'Dark', picture: '' } };
+      item = state.data && state.data.noSchedule
+        ? { type: 'Quick slide', name: '(no schedule)', seconds: 30,
+            quick: { headline: 'No schedule is set for this screen', message: 'Choose one on the Screens page of your Whisper Screens dashboard.', background: 'Dark', picture: '' } }
+        : { type: 'Quick slide', name: '(nothing scheduled)', seconds: 30,
+            quick: { headline: setting('Business name', 'Welcome'), message: '', background: 'Dark', picture: '' } };
     } else {
       state.index = (state.index + 1) % list.length;
       item = list[state.index];

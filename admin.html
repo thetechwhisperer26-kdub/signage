@@ -466,7 +466,7 @@
     c.appendChild(top);
     var l1 = el('div', 'line', 'Last report: '); l1.appendChild(el('b', null, ago(s.minutes))); c.appendChild(l1);
     var l2 = el('div', 'line', 'Showing: '); l2.appendChild(el('b', null, s.showing || '—')); c.appendChild(l2);
-    if (s.schedule) { var l3 = el('div', 'line', 'Schedule: '); l3.appendChild(el('b', null, s.schedule)); c.appendChild(l3); }
+    var l3 = el('div', 'line', 'Schedule: '); l3.appendChild(el('b', null, s.schedule || 'none (shows “No schedule is set”)')); c.appendChild(l3);
     c.appendChild(el('div', 'line', 'Code ' + s.code + (s.version ? ' · player ' + s.version : '')));
     var btns = el('div', 'btns');
     // Open: brings this screen back up on the computer that runs it (its pairing is kept in that browser).

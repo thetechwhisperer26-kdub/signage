@@ -657,11 +657,7 @@
       var first = playlist ? fb_pl(playlist).name : (fb_sortedPlaylists()[0] || {}).name;
       if (!first) throw new Error('Make a playlist first.');
       var ref = fb_cref().collection('schedules').doc(), d = fb_scheduleDoc(name, first, override);
-      var b = db.batch(); b.set(ref, d);
-      // Screens with no schedule yet follow the first regular one.
-      var firstReg = fb_regularNames()[0] || (d.override === 'None' ? name : '');
-      if (firstReg) fb_myScreens().forEach(function (s) { if (!s.schedule) b.update(db.collection('screens').doc(s.code), { schedule: firstReg }); });
-      return b.commit().then(function () { return name; });
+      return ref.set(d).then(function () { return name; });
     },
     renameSchedule: function (oldName, newName) {
       newName = fb_cleanName(newName, 'schedule');
@@ -705,6 +701,10 @@
       }).then(function () { return true; });
     },
     setScreenSchedule: function (code, schedule) {
+      if (!schedule) { // "No schedule": the screen shows a "No schedule is set" slide (Include/Replace schedules still reach it)
+        if (!C.screens[code]) throw new Error('Screen not found.');
+        return db.collection('screens').doc(code).update({ schedule: '' }).then(function () { return true; });
+      }
       var s = fb_sc(schedule);
       if ((s.override || 'None') !== 'None') throw new Error('That schedule is set to Include or Replace, so it can\'t be a screen\'s own schedule.');
       if (!C.screens[code]) throw new Error('Screen not found.');
@@ -722,13 +722,12 @@
         if (x.screensTouched) fb_myScreens().forEach(function (m) {
           var mine = fb_low(m.schedule) === fb_low(name), want = chosen.indexOf(m.code.toUpperCase()) !== -1;
           if (want && !mine) b.update(db.collection('screens').doc(m.code), { schedule: name });
-          if (!want && mine) b.update(db.collection('screens').doc(m.code), { schedule: fallback || name });
+          if (!want && mine) b.update(db.collection('screens').doc(m.code), { schedule: '' }); // unticked: no schedule
         });
       } else {
         fb_myScreens().forEach(function (m) {
           if (fb_low(m.schedule) !== fb_low(name)) return;
-          if (!fallback) throw new Error('Make another regular schedule first, so your screens have something to play underneath.');
-          b.update(db.collection('screens').doc(m.code), { schedule: fallback });
+          b.update(db.collection('screens').doc(m.code), { schedule: fallback || '' });
           if (chosen.indexOf(m.code.toUpperCase()) === -1) chosen.push(m.code.toUpperCase());
         });
       }
@@ -1364,15 +1363,13 @@
     var box = el('div', 'rowform');
     var names = users.map(function (x) { return x.name; }).join(', ');
     box.appendChild(el('p', null, names + (users.length === 1 ? ' uses ' : ' use ') + '“' + sc.name + '” as ' + (users.length === 1 ? 'its' : 'their') +
-      ' own schedule. A screen always needs a schedule, so pick where ' + (users.length === 1 ? 'it' : 'they') + ' should go.'));
+      ' own schedule. Pick another schedule for ' + (users.length === 1 ? 'it' : 'them') + ', or No schedule.'));
     var others = data.schedules.filter(function (x) { return x.override === 'None' && x.name !== sc.name; }).map(function (x) { return x.name; });
     var actions = el('div', 'actions'), cancel = el('button', 'btn', 'Cancel');
     cancel.onclick = closePanel;
-    if (!others.length) {
-      box.appendChild(el('p', 'note', 'There is no other regular schedule to move ' + (users.length === 1 ? 'it' : 'them') + ' to. Make a new schedule first, then delete this one.'));
-      actions.appendChild(cancel); box.appendChild(actions); return box;
-    }
-    var w = el('div'), to = field(w, 'Move ' + (users.length === 1 ? 'it' : 'them') + ' to', select(others, others.indexOf('Main schedule') !== -1 ? 'Main schedule' : others[0]));
+    var w = el('div'), to = field(w, 'Move ' + (users.length === 1 ? 'it' : 'them') + ' to', select(others.length ? others : ['x'], others.indexOf('Main schedule') !== -1 ? 'Main schedule' : others[0]));
+    if (!others.length) to.textContent = '';
+    var nopt = el('option', null, 'No schedule'); nopt.value = ''; to.appendChild(nopt); if (!others.length) to.value = '';
     box.appendChild(w);
     var go = el('button', 'btn danger', 'Move and delete');
     actions.appendChild(go); actions.appendChild(cancel); box.appendChild(actions);
@@ -1380,7 +1377,7 @@
       go.disabled = true; go.textContent = 'Working…';
       var steps = users.map(function (u) { return ['setScreenSchedule', [u.code, to.value]]; });
       steps.push(['deleteSchedule', [sc.name]]);
-      callChain(steps, function () { closePanel(); SCHED = to.value; toast('Moved to ' + to.value + ' and deleted ' + sc.name + '.'); load(); },
+      callChain(steps, function () { closePanel(); SCHED = to.value || null; toast((to.value ? 'Moved to ' + to.value : 'Set to No schedule') + ' and deleted ' + sc.name + '.'); load(); },
         function () { go.disabled = false; go.textContent = 'Move and delete'; });
     };
     return box;
@@ -1849,16 +1846,19 @@
       c.appendChild(top);
       var opts = regular.indexOf(s.schedule) === -1 && s.schedule ? regular.concat([s.schedule]) : regular;
       var sel = field(c, 'Its own schedule', select(opts, s.schedule));
+      var none = el('option', null, 'No schedule'); none.value = ''; sel.insertBefore(none, sel.firstChild); sel.value = s.schedule || '';
       sel.onchange = function () {
         sel.disabled = true;
-        call('setScreenSchedule', [s.code, sel.value], function () { toast(s.name + ' now follows “' + sel.value + '”.'); load(); });
+        call('setScreenSchedule', [s.code, sel.value], function () {
+          toast(sel.value ? s.name + ' now follows “' + sel.value + '”.' : s.name + ' has no schedule now. It shows a “No schedule is set” slide.'); load();
+        });
       };
       var also = data.schedules.filter(function (x) { return sentTo(x, s); });
       var al = el('div', 'ln', 'Also playing: ');
       if (also.length) also.forEach(function (x) { al.appendChild(el('span', 'ovtag ov-' + x.override.toLowerCase(), (x.override === 'Include' ? '☑ ' : '⇄ ') + x.name + (x.start || x.end ? ' · ' + datesText(x) : ''))); al.appendChild(document.createTextNode(' ')); });
       else al.appendChild(el('span', null, '—'));
       c.appendChild(al);
-      var l1 = el('div', 'ln', 'Playing now: '); l1.appendChild(el('b', null, screenPlaying(s, new Date()) || 'nothing scheduled')); c.appendChild(l1);
+      var l1 = el('div', 'ln', 'Playing now: '); l1.appendChild(el('b', null, screenPlaying(s, new Date()) || (s.schedule ? 'nothing scheduled' : 'nothing — no schedule set'))); c.appendChild(l1);
       c.appendChild(el('div', 'ln', 'Checked in ' + ago(s.minutes)));
       var b2 = el('button', 'btn', 'Restart screen');
       b2.onclick = function () {
