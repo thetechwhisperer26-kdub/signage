@@ -99,6 +99,31 @@
   .or { text-align:center; color:var(--muted); font-size:13px; margin:18px 0 4px; }
   .linkbtn { background:none; border:0; color:var(--muted); text-decoration:underline; cursor:pointer; padding:10px 0 0; font-size:14px; }
   .login .actions { flex-wrap:wrap; }
+  .pbox.wide { width:min(1240px, 100%); }
+  .tedit { display:grid; grid-template-columns:minmax(300px, 420px) 1fr; gap:22px; align-items:start; }
+  .tform { max-height:68vh; overflow-y:auto; padding-right:6px; }
+  .tform label { margin-top:12px; }
+  .tform .opt { font-weight:400; color:var(--muted); }
+  .tprev { position:sticky; top:0; }
+  .ttv { position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:10px; overflow:hidden; margin-top:6px; box-shadow:0 0 0 5px #111; }
+  .ttv iframe { position:absolute; left:0; top:0; width:1920px; height:1080px; border:0; transform-origin:0 0; }
+  .trows { display:flex; flex-direction:column; gap:6px; }
+  .trow { display:flex; gap:6px; align-items:center; }
+  .trow input, .trow select { min-width:0; margin:0; }
+  .trow .x { flex:0 0 34px; height:34px; border:1px solid var(--line); background:#fff; border-radius:8px; color:#9CA3AF; cursor:pointer; }
+  .thead { font-size:12px; color:var(--muted); font-weight:600; margin-bottom:-2px; }
+  .thead .xsp { flex:0 0 34px; }
+  .tadd { margin-top:6px; }
+  .tacts { margin-top:14px; align-items:center; }
+  .tacts .sp { flex:1; }
+  .editw { margin-top:10px; }
+  @media (max-width:820px) { .tedit { grid-template-columns:1fr; } .tprev { position:static; } }
+  .tecard { position:relative; display:flex; flex-wrap:wrap; gap:6px 8px; border:1px solid var(--line); border-radius:10px; padding:10px 46px 10px 10px; background:#FAFBFC; }
+  .tcell { flex:0 0 calc(50% - 4px); min-width:0; display:flex; flex-direction:column; }
+  .tcell.full { flex-basis:100%; }
+  .tcell small { font-size:11px; color:var(--muted); font-weight:600; margin-bottom:2px; }
+  .tcell input, .tcell select { width:100%; margin:0; box-sizing:border-box; }
+  .tecard .x { position:absolute; top:8px; right:8px; width:30px; height:30px; border:1px solid var(--line); background:#fff; border-radius:8px; color:#9CA3AF; cursor:pointer; }
   #toast.err { background:#991B1B; padding:14px 44px 14px 18px; font-size:15px; line-height:1.4; box-shadow:0 8px 30px rgba(0,0,0,.35); }
   #toast .x { position:absolute; right:8px; top:6px; background:none; border:0; color:#fff; font-size:22px; cursor:pointer; line-height:1; }
   .ask2 { background:var(--soft, #F1F5F9); border:1px solid var(--line, #E2E8F0); border-radius:12px; padding:14px 16px; margin:4px 0 10px; }
@@ -561,6 +586,15 @@
       var b = db.batch();
       list.forEach(function (x, k) { b.update(fb_cref().collection('slides').doc(x.row), { order: k + 1 }); });
       return b.commit();
+    },
+    // New words for a catalog screen (from the Edit box). Only the same template, only on your own site.
+    saveSlideLink: function (s) {
+      var x = fb_slide(s), link = String((s && s.link) || '').trim();
+      if (!fb_isCatalog(x.link) || !fb_isCatalog(link) || link.split('?')[0] !== String(x.link).split('?')[0] || /[\s"<>]/.test(link)) {
+        throw new Error('This screen could not be changed. Refresh the page and try again.');
+      }
+      if (link.length > 1400) throw new Error('That’s more words than this screen can hold. Please shorten or remove a few lines.');
+      return fb_cref().collection('slides').doc(x.id).update({ link: link });
     },
     clientReload: function (code) {
       if (!C.screens[code]) throw new Error('Screen not found.');
@@ -1096,9 +1130,13 @@
       f.link = field(box, 'Picture link', input('url', '', 'https://...'));
       box.appendChild(el('p', 'note', 'Paste the web address of a picture (it must start with https://). Wide pictures fill the screen best.'));
     } else {
-      box.appendChild(el('div', 'locked', s.catalog
-        ? 'This presentation came from the catalog. To change its look, delete it and add it again with new choices.'
-        : isPic ? 'This is a picture. You can change how long it shows and how it comes on screen.'
+      if (s.catalog) {
+        var lk = el('div', 'locked');
+        lk.appendChild(el('div', null, 'This presentation came from the catalog. To change its colors, delete it and add it again with new choices.'));
+        var eb = el('button', 'btn small editw', '✎ Edit the words on this screen'); eb.type = 'button';
+        eb.onclick = function () { loadCatalog(function () { var tt = templateForLink(s.link); if (!tt || !tt.fields || !tt.fields.length) { toast('This screen has no words to change.'); return; } openTextEditor(s, tt); }); };
+        lk.appendChild(eb); box.appendChild(lk);
+      } else box.appendChild(el('div', 'locked', isPic ? 'This is a picture. You can change how long it shows and how it comes on screen.'
         : 'This presentation was built for you by Whisper Screens. You can switch it on or off and change how long it plays.'));
     }
     box.appendChild(slideOptions(s, f, { canFinish: s.type === 'Presentation' }));
@@ -1237,7 +1275,7 @@
     var b = document.getElementById('panelBody'); b.textContent = ''; b.appendChild(node);
     document.getElementById('panel').classList.add('on'); busy = true;
   }
-  function closePanel() { document.getElementById('panel').classList.remove('on'); document.getElementById('panelBody').textContent = ''; busy = !!openKey; if (pendingRender && !busy) fb_refresh(); }
+  function closePanel() { document.getElementById('panel').classList.remove('on'); document.querySelector('#panel .pbox').classList.remove('wide'); document.getElementById('panelBody').textContent = ''; busy = !!openKey; if (pendingRender && !busy) fb_refresh(); }
   document.getElementById('panelClose').onclick = closePanel;
   document.getElementById('panel').onclick = function (e) { if (e.target === this) closePanel(); };
 
@@ -1833,7 +1871,7 @@
 
   /* ------------------------------------------------------------- catalog */
   var CATALOG = null, catTab = 'all';
-  function tplUrl(p) { return new URL('templates/' + p, location.href).href; }
+  function tplUrl(p) { return TEMPLATES + p; }
   function loadCatalog(then) {
     if (CATALOG) { then(); return; }
     fetch('templates/catalog.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
@@ -1965,6 +2003,148 @@
     }
   }
 
+  /* ---------------------------------------------------------- edit the words on a catalog screen */
+  // Each template lists its words in catalog.json ("fields"). The words are saved in the slide's link,
+  // which the template reads, so nothing in the template itself changes.
+  function clean(v, seps) { v = String(v || '').replace(/[\r\n\t]+/g, ' ').trim(); (seps || []).forEach(function (c) { v = v.split(c).join(c === ',' ? ' ' : c === '|' ? '/' : ','); }); return v.trim(); }
+  function toDateInput(v) {
+    v = String(v || '').trim(); var m;
+    if ((m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]);
+    if ((m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/))) return (+m[3] < 100 ? 2000 + +m[3] : +m[3]) + '-' + pad(+m[1]) + '-' + pad(+m[2]);
+    return '';
+  }
+  function toTimeInput(v) { var m = String(v || '').match(/^(\d{1,2}):(\d{2})/); return m ? pad(+m[1]) + ':' + m[2] : ''; }
+
+  // Builds the boxes for one field. Returns a function that gives the value to save (null = leave it out of the link).
+  function buildField(form, fd, P) {
+    var lab = el('label', null, fd.label); form.appendChild(lab);
+    if (fd.hint) { var h = el('p', 'note', fd.hint); h.style.margin = '0 0 6px'; form.appendChild(h); }
+    var has = P.has(fd.p), raw = has ? P.get(fd.p) : null, get;
+    var type = fd.type || 'text';
+    if (type === 'text') {
+      var x = el(fd.area ? 'textarea' : 'input'); if (!fd.area) x.type = 'text';
+      x.maxLength = fd.max || 120; x.placeholder = fd.ph || (fd.blank === 'hide' ? 'Leave blank to hide this line' : '');
+      x.value = has ? (raw === 'none' ? '' : raw) : (fd.biz && data.business ? data.business : (fd.def || ''));
+      if (fd.blank === 'hide') lab.textContent = fd.label + '  (leave blank to hide)';
+      form.appendChild(x);
+      get = function () {
+        var v = clean(x.value);
+        if (!v) return fd.blank === 'hide' && fd.def ? 'none' : null;
+        return v === (fd.def || '') ? null : v;
+      };
+    } else if (type === 'select') {
+      var sel = el('select');
+      fd.choices.forEach(function (c) { var o = el('option', null, c[1]); o.value = c[0]; sel.appendChild(o); });
+      sel.value = raw || ''; form.appendChild(sel);
+      get = function () { return sel.value || null; };
+    } else {
+      // A list of items (one box each), or rows with several boxes each.
+      var sep = fd.sep || ';', join = fd.join || '|', cols = type === 'list' ? [{ label: fd.item, ph: '' }] : fd.cols;
+      var holder = el('div', 'trows'); form.appendChild(holder);
+      var addB = el('button', 'btn small tadd', '+ Add ' + (type === 'rows' && fd.max === 1 ? 'one' : (/^[aeiou]/i.test(fd.item) ? 'an ' : 'a ') + fd.item)); addB.type = 'button';
+      var card = cols.length > 3; // many boxes per row: show each row as a small card with labels
+      form.appendChild(addB);
+      var start = (has ? raw : (fd.def || '')).split(sep).map(function (r) { return r.trim(); }).filter(Boolean);
+      function addRow(vals) {
+        var row = el('div', card ? 'tecard' : 'trow');
+        cols.forEach(function (c, i) {
+          var v = (vals && vals[i] !== undefined ? vals[i] : '').trim(), inp;
+          if (c.kind === 'select') {
+            inp = el('select'); c.choices.forEach(function (ch) { var o = el('option', null, ch[1]); o.value = ch[0]; inp.appendChild(o); });
+            var match = c.choices.filter(function (ch) { return ch[0].toLowerCase() === v.toLowerCase() || (ch[0] && v.toLowerCase().indexOf(ch[0].toLowerCase()) === 0); })[0];
+            inp.value = match ? match[0] : c.choices[0][0];
+          } else {
+            inp = el('input'); inp.type = c.kind === 'date' ? 'date' : c.kind === 'time' ? 'time' : c.kind === 'url' ? 'url' : 'text';
+            inp.value = c.kind === 'date' ? toDateInput(v) : c.kind === 'time' ? toTimeInput(v) : v;
+            if (c.ph) inp.placeholder = c.ph; inp.maxLength = c.kind === 'url' ? 400 : 90;
+          }
+          inp.title = c.label; inp.setAttribute('aria-label', c.label);
+          if (card) {
+            var cell = el('div', 'tcell' + ((c.w || 1) >= 2 ? ' full' : ''));
+            cell.appendChild(el('small', null, c.label)); cell.appendChild(inp); row.appendChild(cell);
+          } else { inp.style.flex = String(c.w || 1); row.appendChild(inp); }
+        });
+        var rm = el('button', 'x', '✕'); rm.type = 'button'; rm.title = 'Remove';
+        rm.onclick = function () { holder.removeChild(row); sync(); };
+        row.appendChild(rm); holder.appendChild(row); sync();
+      }
+      function sync() {
+        var n = holder.children.length;
+        if (fd.max > 1) lab.textContent = fd.label + '  ·  ' + n + ' of ' + fd.max;
+        addB.style.display = n >= fd.max ? 'none' : '';
+      }
+      if (type === 'rows' && cols.length > 1 && !card) {
+        var head = el('div', 'trow thead');
+        cols.forEach(function (c) { var s = el('span', null, c.label); s.style.flex = String(c.w || 1); head.appendChild(s); });
+        head.appendChild(el('span', 'xsp'));
+        holder.parentNode.insertBefore(head, holder);
+      }
+      start.slice(0, fd.max).forEach(function (r) { addRow(type === 'list' ? [r] : r.split(join)); });
+      addB.onclick = function () { addRow(null); var last = holder.lastChild && holder.lastChild.querySelector('input,select'); if (last) last.focus(); };
+      sync();
+      get = function () {
+        var rows = [].map.call(holder.children, function (row) {
+          var vals = [].map.call(row.querySelectorAll('input,select'), function (inp, i) {
+            var v = clean(inp.value, [sep, join, '|', ';']);
+            if (cols[i].kind === 'url' && v && !/^https:\/\/\S+$/i.test(v)) v = '';
+            return v;
+          });
+          if (!vals.some(function (v, i) { return v && cols[i].kind !== 'select'; })) return '';
+          while (vals.length > 1 && !vals[vals.length - 1]) vals.pop();
+          return vals.join(join);
+        }).filter(Boolean);
+        var out = rows.join(sep);
+        if (!out) return null;
+        return out === (fd.def || '') ? null : out;
+      };
+    }
+    get.p = fd.p;
+    return get;
+  }
+
+  function openTextEditor(s, t) {
+    var url = new URL(s.link), base = url.origin + url.pathname, P = url.searchParams;
+    var wrap = el('div', 'tedit'), form = el('div', 'tform rowform'), prev = el('div', 'tprev');
+    var getters = t.fields.map(function (fd) { return buildField(form, fd, P); });
+    function linkNow() {
+      var q = new URLSearchParams(P.toString());
+      t.fields.forEach(function (f) { q.delete(f.p); });
+      getters.forEach(function (g) { var v = g(); if (v !== null) q.set(g.p, v); });
+      var qs = q.toString();
+      return base + (qs ? '?' + qs : '');
+    }
+    prev.appendChild(el('b', null, 'Live preview'));
+    var tv = el('div', 'ttv'), fr = el('iframe'); fr.setAttribute('scrolling', 'no'); tv.appendChild(fr); prev.appendChild(tv);
+    prev.appendChild(el('p', 'note', 'This is what your screens will show. It updates as you type.'));
+    function fit() { var w = tv.getBoundingClientRect().width; if (w) fr.style.transform = 'scale(' + (w / 1920) + ')'; }
+    var timer; function upd() { clearTimeout(timer); timer = setTimeout(function () { fr.src = linkNow(); }, 700); }
+    form.addEventListener('input', upd); form.addEventListener('change', upd);
+    form.addEventListener('click', function (e) { if (e.target.closest('button')) upd(); });
+    wrap.appendChild(form); wrap.appendChild(prev);
+    var actions = el('div', 'actions tacts');
+    var save = el('button', 'btn primary', 'Save'), cancel = el('button', 'btn', 'Cancel'), reset = el('button', 'btn', '↺ Back to the original words');
+    actions.appendChild(save); actions.appendChild(cancel); actions.appendChild(el('span', 'sp')); actions.appendChild(reset);
+    var outer = el('div'); outer.appendChild(wrap); outer.appendChild(actions);
+    cancel.onclick = closePanel;
+    reset.onclick = function () {
+      var q = new URLSearchParams(P.toString()); t.fields.forEach(function (f) { q.delete(f.p); });
+      var qs = q.toString();
+      openTextEditor(Object.assign({}, s, { link: base + (qs ? '?' + qs : '') }), t);
+      toast('Back to the original words. Click Save to keep them.');
+    };
+    save.onclick = function () {
+      var link = linkNow();
+      if (link.length > 1400) { toastErr('That’s more words than this screen can hold. Please shorten or remove a few lines.'); return; }
+      save.disabled = true; save.textContent = 'Saving…';
+      call('saveSlideLink', [{ row: s.row, name: s.name, link: link }], function () {
+        closePanel(); toast('Saved. Your screens show the new words within a few seconds.'); load();
+      }, function () { save.disabled = false; save.textContent = 'Save'; });
+    };
+    openPanel('Edit the words: ' + s.name, outer);
+    document.querySelector('#panel .pbox').classList.add('wide');
+    fit(); setTimeout(fit, 50); window.addEventListener('resize', fit);
+    fr.src = linkNow();
+  }
   /* ------------------------------------------------------------ sign-in (Firebase) */
   function fb_showOnly(id) {
     ['lsign', 'lverify', 'lnone'].forEach(function (x) { document.getElementById(x).style.display = x === id ? '' : 'none'; });

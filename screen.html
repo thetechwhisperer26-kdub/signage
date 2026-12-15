@@ -113,7 +113,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9'; // 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.1'; // 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
@@ -214,8 +214,11 @@
       if (!s.approved || !s.clientId) {
         stopAll(clientWatch); state.clientId = null; state.data = null; store.del('data');
         stopPlayback(); showPair(state.code, 'Waiting for approval…');
+        state.wasApproved = false;
         return;
       }
+      // Just approved: tell the admin screen what's showing right away, not at the next 5-minute report.
+      if (!state.wasApproved) { state.wasApproved = true; setTimeout(report, 5000); }
       if (s.clientId !== state.clientId) watchClient(s.clientId);
       else rebuild();
     }, function () {
