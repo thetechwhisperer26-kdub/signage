@@ -1,5 +1,5 @@
 {
-  "about": "Whisper Screens catalog. Each template the client dashboard offers. To add one: put its file in templates/<category>/, a 640x360 picture in templates/thumbs/, and a line here.",
+  "about": "Whisper Screens catalog. Each template the client dashboard offers. To add one: put its file in templates/<category>/, a 640x360 picture in templates/thumbs/, and a line here. A field with \"info\" is filled from the client's Church info / Business info page.",
   "categories": [
     [
       "clocks",
@@ -447,7 +447,8 @@
           "label": "Business name",
           "def": "Your Business",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "list",
@@ -631,21 +632,24 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "address",
           "label": "Address",
           "def": "125 Church Street, Newnan, GA 30263",
           "blank": "hide",
-          "max": 90
+          "max": 90,
+          "info": "address"
         },
         {
           "p": "phone",
           "label": "Phone",
           "def": "(770) 555-0142",
           "blank": "hide",
-          "max": 30
+          "max": 30,
+          "info": "phone"
         },
         {
           "p": "web",
@@ -653,21 +657,24 @@
           "def": "www.gracefellowship.org",
           "blank": "hide",
           "max": 60,
-          "hint": "Also makes the QR code. Leave blank to hide both."
+          "hint": "Also makes the QR code. Leave blank to hide both.",
+          "info": "website"
         },
         {
           "p": "email",
           "label": "Email",
           "def": "office@gracefellowship.org",
           "blank": "hide",
-          "max": 60
+          "max": 60,
+          "info": "email"
         },
         {
           "p": "pastor",
           "label": "Pastor",
           "def": "Rev. James Whitfield, Senior Pastor",
           "blank": "hide",
-          "max": 70
+          "max": 70,
+          "info": "pastor"
         },
         {
           "p": "times",
@@ -687,7 +694,9 @@
               "ph": "Sunday 11:00 AM",
               "w": 2
             }
-          ]
+          ],
+          "info": "services",
+          "fmt": "welcome"
         }
       ]
     },
@@ -708,28 +717,32 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "address",
           "label": "Address",
           "def": "125 Church Street, Newnan, GA 30263",
           "blank": "hide",
-          "max": 90
+          "max": 90,
+          "info": "address"
         },
         {
           "p": "phone",
           "label": "Phone",
           "def": "(770) 555-0142",
           "blank": "hide",
-          "max": 30
+          "max": 30,
+          "info": "phone"
         },
         {
           "p": "web",
           "label": "Website",
           "def": "www.gracefellowship.org",
           "blank": "hide",
-          "max": 60
+          "max": 60,
+          "info": "website"
         },
         {
           "p": "times",
@@ -752,7 +765,9 @@
               "ph": "Morning Worship",
               "w": 2
             }
-          ]
+          ],
+          "info": "services",
+          "fmt": "chapel"
         }
       ]
     },
@@ -773,7 +788,8 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "events",
@@ -826,7 +842,8 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "events",
@@ -879,7 +896,8 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "sub",
@@ -936,7 +954,9 @@
               "label": "Start time",
               "kind": "time"
             }
-          ]
+          ],
+          "info": "services",
+          "fmt": "countdown"
         }
       ]
     },
@@ -1175,7 +1195,8 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "people",
@@ -1233,7 +1254,8 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "items",
@@ -1298,7 +1320,8 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "season",
@@ -1361,7 +1384,8 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "line",
@@ -1409,7 +1433,8 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "line",
@@ -1457,7 +1482,8 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "line",
@@ -1505,7 +1531,8 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "line",
@@ -1553,7 +1580,8 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "line",
@@ -1601,7 +1629,8 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "line",
@@ -1649,7 +1678,8 @@
           "label": "Church name",
           "def": "Grace Fellowship Church",
           "max": 60,
-          "biz": true
+          "biz": true,
+          "info": "name"
         },
         {
           "p": "line",
