@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
+<!-- Client dashboard, version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -126,6 +126,16 @@
   .tcell small { font-size:11px; color:var(--muted); font-weight:600; margin-bottom:2px; }
   .tcell input, .tcell select { width:100%; margin:0; box-sizing:border-box; }
   .tecard .x { position:absolute; top:8px; right:8px; width:30px; height:30px; border:1px solid var(--line); background:#fff; border-radius:8px; color:#9CA3AF; cursor:pointer; }
+  .trange { display:flex; align-items:center; gap:10px; }
+  .trange input[type=range] { flex:1; }
+  .trange .trv { min-width:76px; font-size:13px; color:var(--muted); }
+  .trange .tcenter { padding:2px 8px; }
+  .trow input[type=checkbox], .tcell input[type=checkbox] { width:22px !important; height:22px; margin:0 auto !important; accent-color:#DC2626; }
+  .tph { display:flex; align-items:center; justify-content:space-between; }
+  .tsw { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .tsw button { border:0; background:#fff; padding:5px 12px; font:inherit; font-size:13px; cursor:pointer; }
+  .tsw button.on { background:var(--text); color:#fff; }
+  .ttv.tall { width:52%; aspect-ratio:9/16; margin:6px auto 0; }
   #toast.err { background:#991B1B; padding:14px 44px 14px 18px; font-size:15px; line-height:1.4; box-shadow:0 8px 30px rgba(0,0,0,.35); }
   #toast .x { position:absolute; right:8px; top:6px; background:none; border:0; color:#fff; font-size:22px; cursor:pointer; line-height:1; }
   .ask2 { background:var(--soft, #F1F5F9); border:1px solid var(--line, #E2E8F0); border-radius:12px; padding:14px 16px; margin:4px 0 10px; }
@@ -142,6 +152,13 @@
   .picks input { width:17px; height:17px; }
   #catalog main, #catalog { max-width:1120px; margin:0 auto; }
   #catalog { padding:6px 16px 70px; }
+  #p-menu .mboard { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin:14px 0; }
+  #p-menu .mhead { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+  #p-menu .mhead h2 { margin:0; font-size:20px; }
+  #p-menu .mform { max-height:none; overflow:visible; }
+  #p-menu .mform input[type=text], #p-menu .mform select { padding:8px 9px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  #p-menu .mform > input[type=text] { width:100%; box-sizing:border-box; }
+  #p-menu .actions { margin-top:12px; }
   #p-info .icols { display:grid; grid-template-columns:minmax(300px, 520px) 1fr; gap:26px; align-items:start; margin-top:14px; }
   #p-info .iform input, #p-info .iform select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--text); box-sizing:border-box; }
   #p-info .iform .trow input, #p-info .iform .trow select { width:auto; min-width:0; }
@@ -333,7 +350,7 @@
 <header>
   <div class="wrap hdr"><div class="logo-l"><img id="wsLogo" alt="Whisper Screens"><span id="wsText">Whisper Screens</span></div><div class="mid"><h1 id="biz">Your screens</h1><div class="sub" id="sub">Loading&hellip;</div><div class="who" id="who"></div></div><div class="logo-r"><img id="clLogo" alt=""></div></div>
   <div class="nav" id="nav" style="display:none">
-    <button data-p="playlists" class="on">Playlists</button><button data-p="schedules">Schedules</button><button data-p="screens">Screens</button><button data-p="catalog">Catalog</button><button data-p="info">Business info</button>
+    <button data-p="playlists" class="on">Playlists</button><button data-p="schedules">Schedules</button><button data-p="screens">Screens</button><button data-p="catalog">Catalog</button><button data-p="menu" style="display:none">Menu</button><button data-p="info">Business info</button>
   </div>
 </header>
 <section id="login" class="login" style="display:none">
@@ -375,6 +392,7 @@
     <p class="note" style="margin-top:14px">Each screen’s own schedule, plus any Include or Replace schedules sent to it. Changes show up on the TV within a few seconds.</p>
     <div class="scrs" id="screens"></div>
   </section>
+  <section class="page" id="p-menu"></section>
   <section class="page" id="p-info"></section>
 </main>
 <section id="catalog" style="display:none"></section>
@@ -468,7 +486,7 @@
     var screens = fb_vals(C.screens).filter(function (s) { return s.approved; }).map(function (s) {
       var seen = fb_ms(s.lastSeen), minutes = seen ? Math.max(0, Math.round((now - seen) / 60000)) : null;
       return { code: s.code, name: s.name || s.code, online: seen > 0 && minutes < OFFLINE_MIN, minutes: minutes,
-               showing: s.showing || '', schedule: s.schedule || '' };
+               showing: s.showing || '', schedule: s.schedule || '', rotate: [0, 90, 270].indexOf(s.rotate) > -1 ? s.rotate : 0 };
     }).sort(function (a, b) { return a.name.localeCompare(b.name); });
     var slides = fb_vals(C.slides).map(function (s) {
       var cat = s.type === 'Presentation' && fb_isCatalog(s.link);
@@ -636,6 +654,11 @@
         });
         return (n ? batch.commit() : Promise.resolve()).then(function () { return n; });
       });
+    },
+    setScreenRotate: function (code, r) {
+      r = Number(r); if ([0, 90, 270].indexOf(r) === -1) throw new Error('Please pick how the screen hangs.');
+      if (!C.screens[code]) throw new Error('Screen not found.');
+      return db.collection('screens').doc(code).update({ rotate: r });
     },
     clientReload: function (code) {
       if (!C.screens[code]) throw new Error('Screen not found.');
@@ -834,7 +857,12 @@
   function fb_refresh() {
     if (!loaded) return;
     data = fb_buildData();
-    if (busy || document.querySelector('#newBox *')) { pendingRender = true; return; }
+    if (busy || document.querySelector('#newBox *')) {
+      pendingRender = true;
+      // A form is open on the Playlists or Schedules page: leave those alone, but keep the Screens page current.
+      try { renderScreens(); renderMenu(); renderInfo(); } catch (e) {}
+      return;
+    }
     pendingRender = false;
     render();
   }
@@ -1026,7 +1054,7 @@
     out.onclick = fb_signOutNow;
     who.appendChild(out);
     if (!CUR || !data.playlists.some(function (p) { return p.name === CUR; })) CUR = data.playlists.length ? data.playlists[0].name : null;
-    renderPlaylists(); renderSchedules(); renderScreens(); renderInfo();
+    renderPlaylists(); renderSchedules(); renderScreens(); renderInfo(); renderMenu();
   }
   document.getElementById('nav').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -1920,6 +1948,14 @@
           toast(sel.value ? s.name + ' now follows “' + sel.value + '”.' : s.name + ' has no schedule now. It shows a “No schedule is set” slide.'); load();
         });
       };
+      // How the TV hangs: normal (wide) or turned on its side (tall). The player turns the picture to match.
+      var rot = field(c, 'How it hangs', select(['Normal (wide)', 'Turned right (tall)', 'Turned left (tall)'], ['Normal (wide)', 'Turned right (tall)', 'Turned left (tall)'][[0, 90, 270].indexOf(s.rotate || 0)]));
+      rot.onchange = function () {
+        var r = [0, 90, 270][rot.selectedIndex]; rot.disabled = true;
+        call('setScreenRotate', [s.code, r], function () {
+          toast(r ? s.name + ' now shows tall. If the picture is upside down, choose the other “Turned” option.' : s.name + ' is back to wide.'); load();
+        }, function () { rot.disabled = false; });
+      };
       var also = data.schedules.filter(function (x) { return sentTo(x, s); });
       var al = el('div', 'ln', 'Also playing: ');
       if (also.length) also.forEach(function (x) { al.appendChild(el('span', 'ovtag ov-' + x.override.toLowerCase(), (x.override === 'Include' ? '☑ ' : '⇄ ') + x.name + (x.start || x.end ? ' · ' + datesText(x) : ''))); al.appendChild(document.createTextNode(' ')); });
@@ -1944,7 +1980,7 @@
     fetch('templates/catalog.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (j) { CATALOG = j; then(); }, function () { toast('The catalog could not be loaded. Please try again.'); });
   }
-  loadCatalog(function () { if (data) renderPlaylistBody(); });
+  loadCatalog(function () { if (data) { renderPlaylistBody(); renderMenu(); } });
   function templateForLink(link) {
     if (!CATALOG || !link) return null;
     var path = String(link).split('?')[0];
@@ -2280,6 +2316,67 @@
     });
   }
 
+  /* ---------------------------------------------------------- menu page */
+  // One place for a menu board's items, prices and "Sold out". The words live in each board's link (like the Edit box),
+  // and every copy of the same board (on any playlist, wide or tall TV) gets the same menu when you save.
+  var menuDraft = {}; // board id -> true while being changed, so a refresh doesn't wipe what's being typed
+  function fb_menuBoards() {
+    if (!CATALOG || !data) return [];
+    var seen = {}, out = [];
+    data.slides.forEach(function (s) {
+      if (!s.catalog) return;
+      var t = templateForLink(s.link); if (!t || !t.menu) return;
+      if (!seen[t.id]) { seen[t.id] = { t: t, slides: [] }; out.push(seen[t.id]); }
+      seen[t.id].slides.push(s);
+    });
+    var order = (CATALOG.templates || []).map(function (t) { return t.id; });
+    return out.sort(function (a, b) { return order.indexOf(a.t.id) - order.indexOf(b.t.id); });
+  }
+  function renderMenu() {
+    var nb = document.querySelector('#nav button[data-p="menu"]');
+    var boards = fb_menuBoards();
+    if (nb) nb.style.display = boards.length ? '' : 'none';
+    if (!boards.length && PAGE === 'menu') goPage('playlists');
+    var page = document.getElementById('p-menu'); if (!page) return;
+    if (Object.keys(menuDraft).some(function (k) { return menuDraft[k]; }) && page.querySelector('.mboard')) return;
+    page.textContent = '';
+    page.appendChild(el('p', 'note', 'Your menu boards’ items and prices. Tick “Sold out” when something runs out; untick it when it’s back. Saving updates every TV showing that board within a few seconds.')).style.marginTop = '14px';
+    boards.forEach(function (b) {
+      var t = b.t, card = el('div', 'mboard'), head = el('div', 'mhead');
+      head.appendChild(el('h2', null, t.name));
+      head.appendChild(el('span', 'note', 'On ' + b.slides.length + (b.slides.length === 1 ? ' slide: ' : ' slides: ') +
+        b.slides.map(function (s) { return s.name + ' (' + s.playlist + ')'; }).join(', ')));
+      card.appendChild(head);
+      var form = el('div', 'tform mform'), P = new URL(b.slides[0].link).searchParams;
+      var fields = t.fields.filter(function (f) { return f.menu; });
+      var getters = fields.map(function (fd) { return buildField(form, Object.assign({}, fd, { flat: true }), P); });
+      form.addEventListener('input', function () { menuDraft[t.id] = true; });
+      form.addEventListener('change', function () { menuDraft[t.id] = true; });
+      form.addEventListener('click', function (e) { if (e.target.closest('button')) menuDraft[t.id] = true; });
+      card.appendChild(form);
+      var acts = el('div', 'actions'), save = el('button', 'btn primary', 'Save ' + t.name), undo = el('button', 'btn', 'Undo changes');
+      acts.appendChild(save); acts.appendChild(undo); card.appendChild(acts);
+      undo.onclick = function () { menuDraft[t.id] = false; renderMenu(); };
+      save.onclick = function () {
+        var steps = [], tooLong = false;
+        b.slides.forEach(function (s) {
+          var u = new URL(s.link);
+          fields.forEach(function (f) { u.searchParams.delete(f.p); });
+          getters.forEach(function (g) { var v = g(); if (v !== null) u.searchParams.set(g.p, v); });
+          if (u.href.length > 1400) tooLong = true;
+          if (u.href !== s.link) steps.push(['saveSlideLink', [{ row: s.row, name: s.name, link: u.href }]]);
+        });
+        if (tooLong) { toastErr('That’s more words than this board can hold. Please shorten a few descriptions or remove an item.'); return; }
+        if (!steps.length) { menuDraft[t.id] = false; toast('Nothing changed.'); return; }
+        save.disabled = true; save.textContent = 'Saving…';
+        callChain(steps, function () {
+          menuDraft[t.id] = false; toast(t.name + ' saved. Your TVs show it within a few seconds.'); load(); renderMenu();
+        }, function () { save.disabled = false; save.textContent = 'Save ' + t.name; });
+      };
+      page.appendChild(card);
+    });
+  }
+
   /* ---------------------------------------------------------- edit the words on a catalog screen */
   // Each template lists its words in catalog.json ("fields"). The words are saved in the slide's link,
   // which the template reads, so nothing in the template itself changes.
@@ -2309,6 +2406,17 @@
         if (!v) return fd.blank === 'hide' && fd.def ? 'none' : null;
         return v === (fd.def || '') ? null : v;
       };
+    } else if (type === 'range') {
+      // A slider (video size and position). Shows its value; the middle/usual value leaves it out of the link.
+      var def = String(fd.def || 0), rw = el('div', 'trange'), rg = el('input'), rv = el('span', 'trv');
+      rg.type = 'range'; rg.min = fd.min; rg.max = fd.max; rg.step = fd.step || 1; rg.value = has ? raw : def;
+      function showR() { var n = +rg.value; rv.textContent = fd.unit === '%' ? n + '%' : (n === 0 ? 'centered' : (n > 0 ? '+' : '') + n); }
+      showR(); rg.addEventListener('input', showR);
+      var center = el('button', 'mini tcenter', '↺'); center.type = 'button'; center.title = 'Back to the usual';
+      center.onclick = function () { rg.value = def; showR(); rg.dispatchEvent(new Event('input', { bubbles: true })); };
+      rw.appendChild(rg); rw.appendChild(rv); rw.appendChild(center); form.appendChild(rw);
+      if (fd.tallPreview) { rw.setAttribute('data-tall', '1'); lab.setAttribute('data-tall', '1'); }
+      get = function () { return String(rg.value) === def ? null : String(rg.value); };
     } else if (type === 'select') {
       var sel = el('select');
       fd.choices.forEach(function (c) { var o = el('option', null, c[1]); o.value = c[0]; sel.appendChild(o); });
@@ -2319,14 +2427,16 @@
       var sep = fd.sep || ';', join = fd.join || '|', cols = type === 'list' ? [{ label: fd.item, ph: '' }] : fd.cols;
       var holder = el('div', 'trows'); form.appendChild(holder);
       var addB = el('button', 'btn small tadd', '+ Add ' + (type === 'rows' && fd.max === 1 ? 'one' : (/^[aeiou]/i.test(fd.item) ? 'an ' : 'a ') + fd.item)); addB.type = 'button';
-      var card = cols.length > 3; // many boxes per row: show each row as a small card with labels
+      var card = cols.length > 3 && !fd.flat; // many boxes per row: show each row as a small card with labels (the Menu page has room for one line)
       form.appendChild(addB);
       var start = (has ? raw : (fd.def || '')).split(sep).map(function (r) { return r.trim(); }).filter(Boolean);
       function addRow(vals) {
         var row = el('div', card ? 'tecard' : 'trow');
         cols.forEach(function (c, i) {
           var v = (vals && vals[i] !== undefined ? vals[i] : '').trim(), inp;
-          if (c.kind === 'select') {
+          if (c.kind === 'check') {
+            inp = el('input'); inp.type = 'checkbox'; inp.checked = v === '1';
+          } else if (c.kind === 'select') {
             inp = el('select'); c.choices.forEach(function (ch) { var o = el('option', null, ch[1]); o.value = ch[0]; inp.appendChild(o); });
             var match = c.choices.filter(function (ch) { return ch[0].toLowerCase() === v.toLowerCase() || (ch[0] && v.toLowerCase().indexOf(ch[0].toLowerCase()) === 0); })[0];
             inp.value = match ? match[0] : c.choices[0][0];
@@ -2339,7 +2449,7 @@
           if (card) {
             var cell = el('div', 'tcell' + ((c.w || 1) >= 2 ? ' full' : ''));
             cell.appendChild(el('small', null, c.label)); cell.appendChild(inp); row.appendChild(cell);
-          } else { inp.style.flex = String(c.w || 1); row.appendChild(inp); }
+          } else { inp.style.flex = c.kind === 'check' ? '0 0 60px' : String(c.w || 1); row.appendChild(inp); }
         });
         var rm = el('button', 'x', '✕'); rm.type = 'button'; rm.title = 'Remove';
         rm.onclick = function () { holder.removeChild(row); sync(); };
@@ -2352,7 +2462,7 @@
       }
       if (type === 'rows' && cols.length > 1 && !card) {
         var head = el('div', 'trow thead');
-        cols.forEach(function (c) { var s = el('span', c.kind === 'time' ? 'ttime' : null, c.label); s.style.flex = String(c.w || 1); head.appendChild(s); });
+        cols.forEach(function (c) { var s = el('span', c.kind === 'time' ? 'ttime' : null, c.label); s.style.flex = c.kind === 'check' ? '0 0 60px' : String(c.w || 1); head.appendChild(s); });
         head.appendChild(el('span', 'xsp'));
         holder.parentNode.insertBefore(head, holder);
       }
@@ -2362,11 +2472,12 @@
       get = function () {
         var rows = [].map.call(holder.children, function (row) {
           var vals = [].map.call(row.querySelectorAll('input,select'), function (inp, i) {
+            if (inp.type === 'checkbox') return inp.checked ? '1' : '';
             var v = clean(inp.value, [sep, join, '|', ';']);
             if (cols[i].kind === 'url' && v && !/^https:\/\/\S+$/i.test(v)) v = '';
             return v;
           });
-          if (!vals.some(function (v, i) { return v && (cols[i].kind !== 'select' || cols[i].keep); })) return ''; // a "keep" dropdown alone is enough (Thanksgiving + closed)
+          if (!vals.some(function (v, i) { return v && cols[i].kind !== 'check' && (cols[i].kind !== 'select' || cols[i].keep); })) return ''; // a "keep" dropdown alone is enough (Thanksgiving + closed)
           while (vals.length > 1 && !vals[vals.length - 1]) vals.pop();
           return vals.join(join);
         }).filter(Boolean);
@@ -2380,6 +2491,7 @@
   }
 
   function openTextEditor(s, t) {
+    if (t.menu) t = Object.assign({}, t, { fields: t.fields.filter(function (f) { return !f.menu; }) }); // items and prices live on the Menu tab
     var url = new URL(s.link), base = url.origin + url.pathname, P = url.searchParams;
     var wrap = el('div', 'tedit'), form = el('div', 'tform rowform'), prev = el('div', 'tprev');
     var getters = t.fields.map(function (fd) { return buildField(form, fd, P); });
@@ -2396,12 +2508,33 @@
         ' come from ' + tab + '. Change them here only if this screen should be different from your other screens.';
       form.insertBefore(inote, form.firstChild);
     }
-    prev.appendChild(el('b', null, 'Live preview'));
+    if (t.menu) {
+      var mn = el('p', 'note infonote'); mn.textContent = 'Items, prices and “Sold out” are on the Menu tab. Here you change the titles, the video and how it sits.';
+      form.insertBefore(mn, form.firstChild);
+    }
+    var ph = el('div', 'tph'); ph.appendChild(el('b', null, 'Live preview')); prev.appendChild(ph);
+    var tall = false, sw;
+    if (t.tall) {
+      sw = el('div', 'tsw'); var bw = el('button', 'on', 'Wide TV'), bt = el('button', null, 'Tall TV'); bw.type = bt.type = 'button';
+      bw.onclick = function () { setTall(false); }; bt.onclick = function () { setTall(true); };
+      sw.appendChild(bw); sw.appendChild(bt); ph.appendChild(sw);
+    }
+    function setTall(x) {
+      if (!sw || tall === x) return; tall = x;
+      sw.children[0].className = x ? '' : 'on'; sw.children[1].className = x ? 'on' : '';
+      tv.classList.toggle('tall', x); fit(); fr.src = previewLink();
+    }
+    function previewLink() { var l = linkNow(); return tall ? l + (l.indexOf('?') > -1 ? '&' : '?') + 'layout=tall' : l; }
     var tv = el('div', 'ttv'), fr = el('iframe'); fr.setAttribute('scrolling', 'no'); tv.appendChild(fr); prev.appendChild(tv);
     prev.appendChild(el('p', 'note', 'This is what your screens will show. It updates as you type.'));
-    function fit() { var w = tv.getBoundingClientRect().width; if (w) fr.style.transform = 'scale(' + (w / 1920) + ')'; }
-    var timer; function upd() { clearTimeout(timer); timer = setTimeout(function () { fr.src = linkNow(); }, 700); }
-    form.addEventListener('input', upd); form.addEventListener('change', upd);
+    function fit() {
+      var w = tv.getBoundingClientRect().width, W = tall ? 1080 : 1920;
+      fr.style.width = W + 'px'; fr.style.height = (tall ? 1920 : 1080) + 'px';
+      if (w) fr.style.transform = 'scale(' + (w / W) + ')';
+    }
+    var timer; function upd() { clearTimeout(timer); timer = setTimeout(function () { fr.src = previewLink(); }, 700); }
+    form.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('[data-tall]')) setTall(true); upd(); });
+    form.addEventListener('change', upd);
     form.addEventListener('click', function (e) { if (e.target.closest('button')) upd(); });
     wrap.appendChild(form); wrap.appendChild(prev);
     var actions = el('div', 'actions tacts');
@@ -2426,7 +2559,7 @@
     openPanel('Edit the words: ' + s.name, outer);
     document.querySelector('#panel .pbox').classList.add('wide');
     fit(); setTimeout(fit, 50); window.addEventListener('resize', fit);
-    fr.src = linkNow();
+    fr.src = previewLink();
   }
   /* ------------------------------------------------------------ sign-in (Firebase) */
   function fb_showOnly(id) {
