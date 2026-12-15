@@ -113,7 +113,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9.1'; // 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.2'; // 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
@@ -396,13 +396,13 @@
     state.showing = '';
   }
 
-  function next() {
+  function next(fallback) {
     clearTimeout(state.slideTimer);
     if (!state.playing) return;
 
     var list = itemsForNow();
     var item;
-    if (!list.length) {
+    if (!list.length || fallback) {
       item = state.data && state.data.noSchedule
         ? { type: 'Quick slide', name: '(no schedule)', seconds: 30,
             quick: { headline: 'No schedule is set for this screen', message: 'Choose one on the Screens page of your Whisper Screens dashboard.', background: 'Dark', picture: '' } }
@@ -423,8 +423,9 @@
 
     var revealed = false;
     function reveal() {
-      if (revealed || !state.playing) return;
+      if (revealed || !state.playing || layer.skipped) return;
       revealed = true;
+      state.skipRun = 0;
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
           layer.classList.add('show');
@@ -461,6 +462,18 @@
       (d && typeof d === 'object' && (d.type === 'done' || d.whisper === 'done' || d.done === true));
     var cur = state.waitingDone, frame = cur && cur.querySelector('iframe');
     if (done && frame && e.source === frame.contentWindow) { state.waitingDone = null; next(); }
+    // A presentation can ask to be skipped when it has nothing to show (like Holiday hours with no holiday coming up).
+    var skip = d === 'whisper:skip' || (d && typeof d === 'object' && (d.whisper === 'skip' || d.type === 'skip'));
+    if (!skip) return;
+    [].forEach.call(stage.children, function (ly) {
+      var f = ly.querySelector('iframe');
+      if (!f || e.source !== f.contentWindow || ly.skipped) return;
+      ly.skipped = true;
+      state.skipRun = (state.skipRun || 0) + 1;
+      var tooMany = state.skipRun > Math.max(1, itemsForNow().length); // everything skipped: show the plain welcome slide
+      if (ly !== state.current) { if (ly.parentNode) ly.parentNode.removeChild(ly); next(tooMany); }
+      else if (state.playing) { clearTimeout(state.slideTimer); next(tooMany); }
+    });
   });
 
   function buildLayer(item) {

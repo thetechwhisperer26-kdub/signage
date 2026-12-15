@@ -100,7 +100,7 @@
   .linkbtn { background:none; border:0; color:var(--muted); text-decoration:underline; cursor:pointer; padding:10px 0 0; font-size:14px; }
   .login .actions { flex-wrap:wrap; }
   .pbox.wide { width:min(1240px, 100%); }
-  .tedit { display:grid; grid-template-columns:minmax(300px, 420px) 1fr; gap:22px; align-items:start; }
+  .tedit { display:grid; grid-template-columns:minmax(300px, 500px) 1fr; gap:22px; align-items:start; }
   .tform { max-height:68vh; overflow-y:auto; padding-right:6px; }
   .tform label { margin-top:12px; }
   .tform .opt { font-weight:400; color:var(--muted); }
@@ -110,6 +110,8 @@
   .trows { display:flex; flex-direction:column; gap:6px; }
   .trow { display:flex; gap:6px; align-items:center; }
   .trow input, .trow select { min-width:0; margin:0; }
+  .trow input[type=time] { flex:0 0 116px !important; padding-left:6px; padding-right:2px; } /* room for "10:00 AM" */
+  .thead span.ttime { flex:0 0 116px !important; }
   .trow .x { flex:0 0 34px; height:34px; border:1px solid var(--line); background:#fff; border-radius:8px; color:#9CA3AF; cursor:pointer; }
   .thead { font-size:12px; color:var(--muted); font-weight:600; margin-bottom:-2px; }
   .thead .xsp { flex:0 0 34px; }
@@ -2075,7 +2077,7 @@
       }
       if (type === 'rows' && cols.length > 1 && !card) {
         var head = el('div', 'trow thead');
-        cols.forEach(function (c) { var s = el('span', null, c.label); s.style.flex = String(c.w || 1); head.appendChild(s); });
+        cols.forEach(function (c) { var s = el('span', c.kind === 'time' ? 'ttime' : null, c.label); s.style.flex = String(c.w || 1); head.appendChild(s); });
         head.appendChild(el('span', 'xsp'));
         holder.parentNode.insertBefore(head, holder);
       }
@@ -2089,7 +2091,7 @@
             if (cols[i].kind === 'url' && v && !/^https:\/\/\S+$/i.test(v)) v = '';
             return v;
           });
-          if (!vals.some(function (v, i) { return v && cols[i].kind !== 'select'; })) return '';
+          if (!vals.some(function (v, i) { return v && (cols[i].kind !== 'select' || cols[i].keep); })) return ''; // a "keep" dropdown alone is enough (Thanksgiving + closed)
           while (vals.length > 1 && !vals[vals.length - 1]) vals.pop();
           return vals.join(join);
         }).filter(Boolean);
