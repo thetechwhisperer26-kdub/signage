@@ -431,6 +431,190 @@
       ]
     },
     {
+      "id": "holiday-hours",
+      "category": "seasonal",
+      "name": "Holiday Hours",
+      "path": "seasonal/holiday-hours.html",
+      "thumb": "thumbs/seasonal-holiday-hours.png",
+      "short": "Your holiday hours, shown 2 weeks before each holiday",
+      "description": "Tells customers when you're closed or open short hours for each holiday, with a picture that matches the holiday. Pick your holidays once; the dates fill in by themselves every year. When no holiday is coming up, it skips itself.",
+      "clock": false,
+      "message": false,
+      "seconds": 15,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Business name",
+          "def": "Your Business",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "list",
+          "label": "Holidays",
+          "type": "rows",
+          "max": 19,
+          "item": "holiday",
+          "def": "nyday;memorial;july4;labor;thanksgiving;xmaseve|09:00|14:00;xmasday;nyeve|09:00|18:00",
+          "hint": "Pick each holiday you change your hours for. Leave both times empty if you're closed that day. The dates fill in by themselves every year.",
+          "cols": [
+            {
+              "label": "Holiday",
+              "kind": "select",
+              "keep": true,
+              "w": 2,
+              "choices": [
+                [
+                  "nyday",
+                  "New Year’s Day"
+                ],
+                [
+                  "mlk",
+                  "Martin Luther King Jr. Day"
+                ],
+                [
+                  "valentines",
+                  "Valentine’s Day"
+                ],
+                [
+                  "presidents",
+                  "Presidents’ Day"
+                ],
+                [
+                  "goodfriday",
+                  "Good Friday"
+                ],
+                [
+                  "easter",
+                  "Easter Sunday"
+                ],
+                [
+                  "mothers",
+                  "Mother’s Day"
+                ],
+                [
+                  "memorial",
+                  "Memorial Day"
+                ],
+                [
+                  "juneteenth",
+                  "Juneteenth"
+                ],
+                [
+                  "fathers",
+                  "Father’s Day"
+                ],
+                [
+                  "july4",
+                  "July 4th"
+                ],
+                [
+                  "labor",
+                  "Labor Day"
+                ],
+                [
+                  "halloween",
+                  "Halloween"
+                ],
+                [
+                  "veterans",
+                  "Veterans Day"
+                ],
+                [
+                  "thanksgiving",
+                  "Thanksgiving Day"
+                ],
+                [
+                  "blackfriday",
+                  "Day After Thanksgiving"
+                ],
+                [
+                  "xmaseve",
+                  "Christmas Eve"
+                ],
+                [
+                  "xmasday",
+                  "Christmas Day"
+                ],
+                [
+                  "nyeve",
+                  "New Year’s Eve"
+                ]
+              ]
+            },
+            {
+              "label": "Opens",
+              "kind": "time"
+            },
+            {
+              "label": "Closes",
+              "kind": "time"
+            }
+          ]
+        },
+        {
+          "p": "extra",
+          "label": "Other days (optional)",
+          "type": "rows",
+          "max": 6,
+          "item": "day",
+          "hint": "Any other day with special hours, like an inventory day or a snow day.",
+          "cols": [
+            {
+              "label": "Date",
+              "kind": "date"
+            },
+            {
+              "label": "What it is",
+              "ph": "Inventory day",
+              "w": 2
+            },
+            {
+              "label": "Opens",
+              "kind": "time"
+            },
+            {
+              "label": "Closes",
+              "kind": "time"
+            }
+          ]
+        },
+        {
+          "p": "days",
+          "label": "Start showing it",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "2 weeks before (usual)"
+            ],
+            [
+              "7",
+              "1 week before"
+            ],
+            [
+              "10",
+              "10 days before"
+            ],
+            [
+              "21",
+              "3 weeks before"
+            ],
+            [
+              "30",
+              "1 month before"
+            ]
+          ]
+        },
+        {
+          "p": "note",
+          "label": "Extra line at the bottom (optional)",
+          "ph": "Order ahead online at yourwebsite.com",
+          "max": 80
+        }
+      ]
+    },
+    {
       "id": "welcome",
       "category": "church",
       "name": "Church Welcome",
