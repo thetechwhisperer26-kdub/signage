@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
+<!-- Client dashboard, version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -142,6 +142,7 @@
   .picks input { width:17px; height:17px; }
   #catalog main, #catalog { max-width:1120px; margin:0 auto; }
   #catalog { padding:6px 16px 70px; }
+  #catalog select.plpick { width:100%; margin:4px 0 14px; padding:10px 12px; font:inherit; font-size:15px; border:1px solid var(--line); border-radius:10px; background:#fff; }
   .back { background:none; border:none; color:var(--brand); font:inherit; font-weight:700; padding:12px 0; cursor:pointer; font-size:15px; }
   .cat-title { font-size:28px; margin:2px 0 4px; }
   .tabs { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 20px; }
@@ -310,7 +311,7 @@
 <header>
   <div class="wrap hdr"><div class="logo-l"><img id="wsLogo" alt="Whisper Screens"><span id="wsText">Whisper Screens</span></div><div class="mid"><h1 id="biz">Your screens</h1><div class="sub" id="sub">Loading&hellip;</div><div class="who" id="who"></div></div><div class="logo-r"><img id="clLogo" alt=""></div></div>
   <div class="nav" id="nav" style="display:none">
-    <button data-p="playlists" class="on">Playlists</button><button data-p="schedules">Schedules</button><button data-p="screens">Screens</button>
+    <button data-p="playlists" class="on">Playlists</button><button data-p="schedules">Schedules</button><button data-p="screens">Screens</button><button data-p="catalog">Catalog</button>
   </div>
 </header>
 <section id="login" class="login" style="display:none">
@@ -986,10 +987,31 @@
   }
   document.getElementById('nav').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    PAGE = b.dataset.p;
-    [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
-    [].forEach.call(document.querySelectorAll('.page'), function (p) { p.classList.toggle('on', p.id === 'p-' + PAGE); });
+    goPage(b.dataset.p);
   };
+  function goPage(p) {
+    var wasCat = PAGE === 'catalog';
+    PAGE = p;
+    [].forEach.call(document.getElementById('nav').children, function (x) { x.classList.toggle('on', x.dataset.p === PAGE); });
+    if (PAGE === 'catalog') {
+      // The Catalog tab: browse everything, then add to any playlist.
+      loadCatalog(function () {
+        if (PAGE !== 'catalog') return;
+        catMode = 'tab';
+        document.getElementById('app').style.display = 'none';
+        document.getElementById('catalog').style.display = '';
+        renderCatalog(); window.scrollTo(0, 0);
+      });
+      return;
+    }
+    if (wasCat) {
+      catMode = 'playlist';
+      document.getElementById('catalog').style.display = 'none';
+      document.getElementById('app').style.display = '';
+      if (pendingRender && !busy) fb_refresh();
+    }
+    [].forEach.call(document.querySelectorAll('.page'), function (pg) { pg.classList.toggle('on', pg.id === 'p-' + PAGE); });
+  }
 
   /* ---------------------------------------------------------- playlists */
   function renderPlaylists() {
@@ -1872,7 +1894,7 @@
   }
 
   /* ------------------------------------------------------------- catalog */
-  var CATALOG = null, catTab = 'all';
+  var CATALOG = null, catTab = 'all', catMode = 'playlist'; // catMode: 'tab' = opened from the Catalog tab, 'playlist' = from + Add from catalog
   function tplUrl(p) { return TEMPLATES + p; }
   function loadCatalog(then) {
     if (CATALOG) { then(); return; }
@@ -1892,13 +1914,17 @@
     busy = show;
     window.scrollTo(0, 0);
   }
-  function openCatalog() { loadCatalog(function () { showCatalog(true); renderCatalog(); }); }
+  function openCatalog() { loadCatalog(function () { catMode = 'playlist'; showCatalog(true); renderCatalog(); }); }
   function renderCatalog() {
     var box = document.getElementById('catalog'); box.textContent = '';
-    var back = el('button', 'back', '← Back to ' + CUR); back.onclick = function () { showCatalog(false); };
-    box.appendChild(back);
+    if (catMode !== 'tab') {
+      var back = el('button', 'back', '← Back to ' + CUR); back.onclick = function () { showCatalog(false); };
+      box.appendChild(back);
+    }
     box.appendChild(el('h1', 'cat-title', 'Catalog'));
-    box.appendChild(el('p', 'note', 'Pick a ready-made screen to add to “' + CUR + '”. Tap one to preview it and choose your colors.'));
+    box.appendChild(el('p', 'note', catMode === 'tab'
+      ? 'Ready-made screens for your TVs. Open one to watch it play and choose your colors, then add it to any playlist.'
+      : 'Pick a ready-made screen to add to “' + CUR + '”. Tap one to preview it and choose your colors.'));
     var all = CATALOG.templates || [];
     var tabs = el('div', 'tabs');
     [['all', 'All']].concat(CATALOG.categories || []).forEach(function (c) {
@@ -1971,14 +1997,32 @@
     }
     var f = {};
     right.appendChild(slideOptions({ days: 'Every day', seconds: t.seconds || 15 }, f, { canFinish: !!t.canFinish }));
+    var dest = CUR;
     var add = el('button', 'btn big', 'Add to ' + CUR);
+    if (catMode === 'tab') {
+      // From the Catalog tab: choose which playlist it goes in.
+      if (!data.playlists.length) {
+        right.appendChild(el('p', 'note', 'Make a playlist first on the Playlists tab, then come back to add this screen.'));
+        add.style.display = 'none';
+      } else {
+        dest = CUR && data.playlists.some(function (p) { return p.name === CUR; }) ? CUR : data.playlists[0].name;
+        right.appendChild(el('label', null, 'Add it to this playlist'));
+        var ps = el('select', 'plpick');
+        data.playlists.forEach(function (p) { var o = el('option', null, p.name); o.value = p.name; ps.appendChild(o); });
+        ps.value = dest; add.textContent = 'Add to ' + dest;
+        ps.onchange = function () { dest = ps.value; add.textContent = 'Add to ' + dest; };
+        right.appendChild(ps);
+      }
+    }
     add.onclick = function () {
-      var out = { on: true, name: t.name, link: link(), playlist: CUR };
+      var out = { on: true, name: t.name, link: link(), playlist: dest };
       if (!readOptions(f, out)) return;
       add.disabled = true; add.textContent = 'Adding…';
       call('addPresentation', [out], function () {
-        showCatalog(false); toast(t.name + ' was added to ' + CUR + '.'); load();
-      }, function () { add.disabled = false; add.textContent = 'Add to ' + CUR; });
+        if (catMode === 'tab') { CUR = dest; openKey = null; busy = false; goPage('playlists'); }
+        else showCatalog(false);
+        toast(t.name + ' was added to ' + dest + '. It plays at the end of the playlist.'); load();
+      }, function () { add.disabled = false; add.textContent = 'Add to ' + dest; });
     };
     right.appendChild(add);
     d.appendChild(left); d.appendChild(right); box.appendChild(d);
