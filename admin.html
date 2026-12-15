@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper Screens – Admin</title>
+<link rel="icon" href="brand/whisper-icon.png">
+<style>
+  :root { --bg:#0B0D11; --panel:#15181E; --panel2:#1C2028; --line:#2A2F39; --text:#F1F5F9; --muted:#9AA6B8;
+          --good:#22C55E; --bad:#EF4444; --warn:#F59E0B; --blue:#1E8BFF; --teal:#19E3D3; --silver:#D7DEE8; }
+  html[data-theme=light] { --bg:#F3F5F9; --panel:#FFFFFF; --panel2:#F1F4F9; --line:#DCE2EB; --text:#0F172A; --muted:#566275; --silver:#334155; }
+  html[data-theme=light] header { background:radial-gradient(1200px 260px at 18% -40%, rgba(30,139,255,.18), transparent 70%), radial-gradient(900px 240px at 85% -60%, rgba(25,227,211,.18), transparent 70%), #FFFFFF; color:var(--text); }
+  html[data-theme=light] nav button { color:var(--text); }
+  html[data-theme=light] nav button:hover { background:rgba(15,23,42,.06); }
+  html[data-theme=light] .btn { background:#fff; color:var(--text); border-color:var(--line); }
+  html[data-theme=light] .btn:hover { background:var(--panel2); }
+  html[data-theme=light] .card, html[data-theme=light] .tile, html[data-theme=light] .ccard, html[data-theme=light] .tcard { box-shadow:0 1px 3px rgba(15,23,42,.06); }
+  html[data-theme=light] .waitbox { background:#FFF8E6; border-color:#F3D27A; }
+  html[data-theme=light] .waitbox h2 { color:#8A5A00; }
+  html[data-theme=light] .card.wait .state { color:#B45309; }
+  html[data-theme=light] .err { color:#B91C1C; }
+  html[data-theme=light] .hlogo { filter:none; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; }
+  header { padding:16px 28px 0; background:radial-gradient(1200px 260px at 18% -40%, rgba(30,139,255,.35), transparent 70%), radial-gradient(900px 240px at 85% -60%, rgba(25,227,211,.25), transparent 70%), #05070A; border-bottom:2px solid transparent; border-image:linear-gradient(90deg,var(--blue),var(--teal)) 1; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:24px; font-weight:800; }
+  header .sub { font-size:13px; opacity:.9; margin-top:2px; }
+  .hlogo { height:96px; max-width:420px; object-fit:contain; display:none; margin-bottom:0; filter:drop-shadow(0 0 14px rgba(25,227,211,.25)); }
+  header .sub { color:var(--silver); }
+  .btn { background:rgba(255,255,255,.16); color:#fff; border:1px solid rgba(255,255,255,.35); border-radius:8px; padding:8px 14px; font-size:14px; cursor:pointer; text-decoration:none; display:inline-block; font-family:inherit; }
+  .btn:hover { background:rgba(255,255,255,.26); }
+  nav { display:flex; gap:4px; margin-top:16px; flex-wrap:wrap; }
+  nav button { background:transparent; border:0; color:#fff; opacity:.8; font-size:15px; font-weight:600; padding:10px 18px; border-radius:10px 10px 0 0; cursor:pointer; font-family:inherit; }
+  nav button:hover { opacity:1; background:rgba(255,255,255,.12); }
+  nav button.on { background:var(--bg); opacity:1; box-shadow:inset 0 2px 0 var(--teal); }
+  nav .badge { background:var(--warn); color:#111; border-radius:10px; padding:1px 7px; font-size:12px; margin-left:6px; }
+  main { padding:24px 28px 40px; max-width:1240px; margin:0 auto; }
+  .page { display:none; } .page.on { display:block; }
+  h2.sec { font-size:18px; margin:0 0 12px; }
+  .hint { color:var(--muted); font-size:14px; margin:-4px 0 16px; line-height:1.45; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:26px; }
+  .tile { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .tile { border-top:2px solid rgba(25,227,211,.25); }
+  .tile .num { font-size:34px; font-weight:800; line-height:1.1; }
+  .tile .lbl { color:var(--muted); font-size:13px; margin-top:4px; }
+  .tile.bad .num { color:var(--bad); } .tile.good .num { color:var(--good); } .tile.warn .num { color:var(--warn); }
+  .client { margin-bottom:28px; }
+  .client-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border-bottom:1px solid var(--line); padding-bottom:8px; margin-bottom:14px; }
+  .client-head h3 { margin:0; font-size:19px; }
+  .cname { display:flex; align-items:center; gap:12px; }
+  .clogo { height:44px; max-width:160px; object-fit:contain; }
+  .initials { width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:16px; color:#fff; flex:none; }
+  .cfilter { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 18px; }
+  .meta { color:var(--muted); font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--good); border-radius:12px; padding:14px 16px; }
+  .card.off { border-left-color:var(--bad); } .card.wait { border-left-color:var(--warn); }
+  .row { display:flex; align-items:center; gap:8px; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--good); flex:none; }
+  .card.off .dot { background:var(--bad); } .card.wait .dot { background:var(--warn); }
+  .name { font-weight:700; font-size:16px; }
+  .state { margin-left:auto; font-size:12px; font-weight:700; color:var(--good); }
+  .card.off .state { color:var(--bad); } .card.wait .state { color:var(--warn); }
+  .line { color:var(--muted); font-size:13px; margin-top:6px; }
+  .line b { color:var(--text); font-weight:600; }
+  .code { font-family:Consolas,monospace; font-size:26px; letter-spacing:.12em; font-weight:700; margin-top:8px; }
+  .sbtn { margin-top:12px; background:transparent; border:1px solid var(--line); color:var(--text); font-size:13px; padding:6px 12px; border-radius:8px; cursor:pointer; font-family:inherit; text-decoration:none; display:inline-block; }
+  .sbtn:hover { border-color:var(--teal); } .sbtn:disabled { opacity:.6; cursor:default; }
+  .sbtn.go { background:linear-gradient(90deg,var(--blue),var(--teal)); border-color:transparent; color:#04141a; font-weight:700; }
+  .sbtn.go:hover { filter:brightness(1.1); }
+  input[type=text], input[type=date], select { background:var(--panel2); border:1px solid var(--line); color:var(--text); border-radius:8px; padding:8px 10px; font-size:14px; font-family:inherit; }
+  input[type=text] { width:100%; margin-top:10px; }
+  .empty, .err { color:var(--muted); font-size:14px; padding:10px 0; } .err { color:#FCA5A5; }
+  .waitbox { background:#2b2412; border:1px solid #5c4510; border-radius:12px; padding:16px 18px; margin-bottom:26px; }
+  .waitbox h2 { margin:0 0 4px; font-size:17px; color:#FCD34D; }
+  /* clients page */
+  .ccard { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-bottom:18px; }
+  .links { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:10px; margin-top:14px; }
+  .lk { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:6px; }
+  .lk .t { font-weight:700; font-size:14px; }
+  .lk .u { color:var(--muted); font-size:12px; word-break:break-all; }
+  .lk .acts { display:flex; gap:8px; margin-top:2px; }
+  .lk .acts .sbtn { margin-top:0; }
+  .steps { margin:14px 0 0; padding:14px 18px; background:var(--panel2); border-radius:10px; border:1px dashed var(--line); display:none; font-size:14px; line-height:1.6; }
+  .steps.on { display:block; }
+  .steps ol { margin:6px 0 0; padding-left:20px; }
+  /* templates page */
+  .tbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:18px; }
+  .tbar label { color:var(--muted); font-size:14px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+  .chip { background:var(--panel); border:1px solid var(--line); color:var(--text); border-radius:20px; padding:6px 14px; font-size:14px; cursor:pointer; font-family:inherit; }
+  .chip.on { background:linear-gradient(90deg,var(--blue),var(--teal)); border-color:transparent; color:#04141a; font-weight:700; }
+  .tgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px; }
+  .tcard { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .thumb { aspect-ratio:16/9; background:#0d0f13 center/cover no-repeat; position:relative; }
+  .soon { position:absolute; top:8px; left:8px; background:#334155; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:6px; }
+  .tbody { padding:12px 14px 14px; display:flex; flex-direction:column; gap:4px; flex:1; }
+  .tbody .n { font-weight:700; }
+  .tbody .s { color:var(--muted); font-size:13px; flex:1; }
+  .tbody .acts { display:flex; gap:8px; }
+  /* links page */
+  .lgroup { margin-bottom:24px; }
+  .lgroup h3 { font-size:15px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin:0 0 10px; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; }
+  #viewer { position:fixed; inset:0; background:rgba(0,0,0,.82); display:none; align-items:center; justify-content:center; z-index:50; padding:24px; }
+  #viewer.on { display:flex; }
+  .vbox { width:min(1100px, 100%); }
+  .vhead { display:flex; align-items:center; gap:12px; margin-bottom:10px; color:#fff; flex-wrap:wrap; }
+  .vhead .t { font-weight:700; font-size:17px; } .vhead .m { color:#9AA6B8; font-size:13px; }
+  .vhead .sp { flex:1; }
+  .vhead .sbtn { margin-top:0; color:#fff; border-color:#3a4150; }
+  .vscreen { position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:10px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+  .vscreen iframe, .vscreen img { position:absolute; inset:0; width:100%; height:100%; border:0; object-fit:contain; }
+  .qs { position:absolute; inset:0; display:flex; align-items:center; gap:4%; padding:6% 7%; font-family:"Segoe UI",Roboto,Arial,sans-serif; }
+  .qs .txt { flex:1; } .qs .biz { position:absolute; top:5%; left:7%; font-size:clamp(9px,1.1vw,14px); letter-spacing:.14em; text-transform:uppercase; opacity:.75; font-weight:700; }
+  .qs h4 { margin:0 0 .4em; font-size:clamp(22px,4.4vw,58px); line-height:1.05; } .qs p { margin:0; font-size:clamp(12px,1.9vw,26px); line-height:1.35; opacity:.92; }
+  .qs .pic { width:38%; aspect-ratio:4/3; object-fit:cover; border-radius:12px; position:static; }
+  #toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:linear-gradient(90deg,var(--blue),var(--teal)); color:#04141a!important; font-weight:700; color:#fff; padding:10px 18px; border-radius:10px; font-size:14px; opacity:0; transition:opacity .25s; pointer-events:none; }
+  #toast.on { opacity:1; }
+  #toast.bad { background:#B91C1C; color:#fff!important; }
+  .secbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:6px; }
+  .secbar .btns .sbtn { margin-top:0; }
+  #panel { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:flex-start; justify-content:center; z-index:60; padding:6vh 16px; overflow-y:auto; }
+  #panel.on { display:flex; }
+  .pbox { background:var(--panel); border:1px solid var(--line); border-radius:14px; width:min(620px,100%); padding:18px 22px 22px; }
+  .phd { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:18px; }
+  .form .flabel { display:block; font-weight:700; font-size:14px; margin:14px 0 4px; }
+  .form input[type=text], .form textarea, .form select { width:100%; margin-top:4px; background:var(--panel2); border:1px solid var(--line); color:var(--text); border-radius:8px; padding:9px 10px; font-size:14px; font-family:inherit; }
+  .form textarea { min-height:64px; }
+  .form input:disabled { opacity:.6; }
+  .form .btns { margin-top:18px; }
+  .two2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  #gate { position:fixed; inset:0; background:var(--bg); display:none; align-items:center; justify-content:center; z-index:70; }
+  .gbox { text-align:center; padding:30px; max-width:460px; }
+  .glogo { height:90px; max-width:360px; object-fit:contain; }
+  .gmsg { color:var(--bad); min-height:1.2em; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <img id="wsLogo" alt="Whisper Screens" class="hlogo"><h1 id="wsText">Whisper Screens</h1>
+      <div class="sub">Admin &middot; <span id="status">Loading&hellip;</span></div>
+    </div>
+    <div class="row" style="gap:10px"><button class="btn" id="theme" title="Switch between light and dark">Look: Auto</button><button class="btn" id="signOut">Sign out</button></div>
+  </div>
+  <nav id="nav">
+    <button data-p="screens" class="on">Screens<span class="badge" id="waitBadge" style="display:none"></span></button>
+    <button data-p="clients">Clients &amp; links</button>
+    <button data-p="templates">Templates</button>
+    <button data-p="links">My links</button>
+  </nav>
+</header>
+<main>
+  <section class="page on" id="p-screens">
+    <div class="tiles" id="tiles"></div>
+    <div id="waiting"></div>
+    <div class="cfilter" id="cfilter"></div>
+    <div id="clients"><div class="empty">Loading your screens&hellip;</div></div>
+  </section>
+  <section class="page" id="p-clients">
+    <div class="secbar"><h2 class="sec">Clients &amp; their links</h2><div class="btns"><button class="sbtn go" id="newClient">+ New client</button><button class="sbtn" id="importBtn">Move a client from a Google Sheet</button></div></div>
+    <p class="hint">Everything for each client in one place. <b>Copy</b> puts the link on your clipboard so you can paste it into an email or a screen's browser.</p>
+    <div id="clientLinks"></div>
+  </section>
+  <section class="page" id="p-templates">
+    <h2 class="sec">Template library</h2>
+    <p class="hint">Every template in your catalog. <b>Preview</b> opens it in a new tab &mdash; press F11 there for full screen. Pick a date to see how a seasonal screen looks on that day.</p>
+    <div class="tbar">
+      <label for="pdate">Preview as of</label>
+      <input type="date" id="pdate">
+      <button class="sbtn" id="today" style="margin-top:0">Today</button>
+      <button class="sbtn" id="recat" style="margin-top:0">Reload catalog from GitHub</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="tgrid" id="tgrid"></div>
+  </section>
+  <section class="page" id="p-links">
+    <h2 class="sec">My links</h2>
+    <p class="hint">Your everyday addresses. <b>+ Add link</b> adds one; <b>Remove</b> takes one off.</p>
+    <div class="btns" style="margin:-6px 0 18px"><button class="sbtn go" id="addLink" style="margin-top:0">+ Add link</button></div>
+    <div id="mylinks"></div>
+  </section>
+</main>
+<div id="viewer"><div class="vbox">
+  <div class="vhead"><span class="t" id="vTitle"></span><span class="m" id="vMeta"></span><span class="sp"></span>
+    <a class="sbtn" id="vOpen" target="_blank" rel="noopener">Open full size ↗</a><button class="sbtn" id="vClose">Close ✕</button></div>
+  <div class="vscreen" id="vScreen"></div>
+</div></div>
+<div id="panel"><div class="pbox"><div class="phd"><b id="panelTitle"></b><button class="sbtn" id="panelClose" style="margin-top:0">Close ✕</button></div><div id="panelBody"></div></div></div>
+<div id="gate"><div class="gbox"><img src="brand/whisper-logo.png" alt="Whisper Screens" class="glogo" onerror="this.style.display='none'"><h2>Whisper Screens admin</h2>
+  <p class="meta">For Whisper Screens only. Sign in with your business Google account.</p>
+  <button class="sbtn go" id="gSign" style="font-size:16px;padding:10px 22px">Sign in with Google</button><p class="gmsg" id="gateMsg"></p></div></div>
+<div id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+<script>
+  /* Whisper Screens admin, version 3 (Firebase). Only thetechwhisperer26@gmail.com can use it; the locks in Firebase enforce that too. */
+  var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
+  var ADMIN_EMAIL = 'thetechwhisperer26@gmail.com';
+  var SITE = new URL('./', location.href).href;                       // https://thetechwhisperer26-kdub.github.io/signage/
+  var GITHUB = 'https://github.com/thetechwhisperer26-kdub/signage';
+  var CONSOLE = 'https://console.firebase.google.com/project/whisper-screens';
+  var OFFLINE_MIN = 12;
+  firebase.initializeApp(FB_CONFIG);
+  var auth = firebase.auth(), db = firebase.firestore(), FV = firebase.firestore.FieldValue;
+  if (window.__EMU) { auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); db.useEmulator('127.0.0.1', 8080); }
+
+  var CAT = 'all', CLIENT = 'all', typing = false, CATALOG = null;
+  var C = { clients: {}, screens: {}, slides: {}, links: null }, unsub = [], ready = false;
+
+  /* light / dark look: Auto follows the computer's setting; your choice is remembered on this computer */
+  var THEMES = ['auto', 'light', 'dark'], LABEL = { auto: 'Auto', light: 'Light', dark: 'Dark' };
+  function savedTheme() { try { return localStorage.getItem('ws-admin-theme') || 'auto'; } catch (e) { return 'auto'; } }
+  function applyTheme(t) {
+    var sysLight = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches;
+    document.documentElement.setAttribute('data-theme', t === 'light' || (t === 'auto' && sysLight) ? 'light' : 'dark');
+    document.getElementById('theme').textContent = 'Look: ' + LABEL[t];
+  }
+  var THEME = savedTheme(); applyTheme(THEME);
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () { applyTheme(THEME); });
+  document.getElementById('theme').onclick = function () {
+    THEME = THEMES[(THEMES.indexOf(THEME) + 1) % 3]; try { localStorage.setItem('ws-admin-theme', THEME); } catch (e) {}
+    applyTheme(THEME); toast('Look: ' + LABEL[THEME] + (THEME === 'auto' ? ' (follows your computer)' : ''));
+  };
+  var PALETTE = ['#1E8BFF', '#0EA5A4', '#8B5CF6', '#E11D48', '#F59E0B', '#16A34A', '#DB2777', '#0891B2'];
+  function badge(c) {
+    if (c.logo) { var lg = el('img', 'clogo'); lg.alt = ''; lg.onerror = function () { lg.replaceWith(initialsBadge(c)); }; lg.src = c.logo; return lg; }
+    return initialsBadge(c);
+  }
+  function initialsBadge(c) {
+    var words = c.name.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).filter(String);
+    var b = el('div', 'initials', ((words[0] || '?')[0] + (words[1] ? words[1][0] : '')).toUpperCase());
+    var h = 0; for (var i = 0; i < c.name.length; i++) h = (h * 31 + c.name.charCodeAt(i)) >>> 0;
+    b.style.background = PALETTE[h % PALETTE.length]; return b;
+  }
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; return e; }
+  function ago(m) { if (m === null || m === undefined) return 'never'; if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+    var h = Math.floor(m / 60); if (h < 48) return h + ' hr ago'; return Math.floor(h / 24) + ' days ago'; }
+  function tile(num, label, kind) { var t = el('div', 'tile' + (kind ? ' ' + kind : '')); t.appendChild(el('div', 'num', String(num))); t.appendChild(el('div', 'lbl', label)); return t; }
+  function toast(msg, bad) { var t = document.getElementById('toast'); t.textContent = msg; t.classList.toggle('bad', !!bad); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('on'); }, bad ? 7000 : 2600); }
+  function oops(e) { var c = (e && e.code) || ''; toast(c.indexOf('permission-denied') !== -1 ? 'Firebase refused that. Are you signed in as ' + ADMIN_EMAIL + '?' : ((e && e.message) || 'Something went wrong'), true); }
+  function copy(text) {
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    if (ok) toast('Copied'); else window.prompt('Copy this link:', text);
+  }
+  function openBtn(url, label, cls) { var a = el('a', 'sbtn' + (cls ? ' ' + cls : ''), label || 'Open ↗'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; }
+  function linkBox(title, url, missing) {
+    var b = el('div', 'lk'); b.appendChild(el('div', 't', title));
+    if (!url) { b.appendChild(el('div', 'u', missing)); return b; }
+    b.appendChild(el('div', 'u', url));
+    var acts = el('div', 'acts'); acts.appendChild(openBtn(url));
+    var c = el('button', 'sbtn', 'Copy'); c.onclick = function () { copy(url); }; acts.appendChild(c);
+    b.appendChild(acts); return b;
+  }
+  function armed(btn, text, go) {
+    btn.onclick = function () {
+      if (!btn._armed) { btn._armed = true; btn._t = btn.textContent; btn.textContent = text; btn.style.borderColor = 'var(--bad)'; btn.style.color = 'var(--bad)';
+        setTimeout(function () { btn._armed = false; btn.textContent = btn._t; btn.style.borderColor = ''; btn.style.color = ''; }, 4000); return; }
+      btn._armed = false; go();
+    };
+  }
+  function ms(ts) { return ts && ts.toMillis ? ts.toMillis() : 0; }
+  function slug(s) { return String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); }
+  function emailsIn(text) {
+    return String(text || '').split(/[\s,;]+/).map(function (e) { return e.trim().toLowerCase(); })
+      .filter(function (e, i, a) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && a.indexOf(e) === i; });
+  }
+
+  /* tabs */
+  document.getElementById('nav').onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+    [].forEach.call(document.querySelectorAll('.page'), function (p) { p.classList.toggle('on', p.id === 'p-' + b.dataset.p); });
+  };
+
+  /* pop-up box for forms */
+  function openPanel(title, node) {
+    document.getElementById('panelTitle').textContent = title;
+    var b = document.getElementById('panelBody'); b.textContent = ''; b.appendChild(node);
+    document.getElementById('panel').classList.add('on'); typing = true;
+  }
+  function closePanel() { document.getElementById('panel').classList.remove('on'); document.getElementById('panelBody').textContent = ''; typing = false; render(); }
+  document.getElementById('panelClose').onclick = closePanel;
+  function fld(parent, label, input, hint) {
+    var l = el('label', 'flabel', label); parent.appendChild(l);
+    if (hint) parent.appendChild(el('div', 'meta', hint));
+    parent.appendChild(input); return input;
+  }
+  function inp(value, placeholder, type) { var i = el(type === 'area' ? 'textarea' : 'input'); if (type !== 'area') i.type = type || 'text'; i.value = value || ''; if (placeholder) i.placeholder = placeholder; return i; }
+
+  /* ---------- live data from Firebase ---------- */
+  function data() {
+    var now = Date.now();
+    var clients = Object.keys(C.clients).map(function (id) {
+      var c = C.clients[id];
+      var screens = Object.keys(C.screens).map(function (k) { return C.screens[k]; })
+        .filter(function (s) { return s.approved && s.clientId === id; })
+        .map(function (s) {
+          var seen = ms(s.lastSeen), minutes = seen ? Math.max(0, Math.round((now - seen) / 60000)) : null;
+          return { code: s.code, uid: s.uid, slot: s.slot || '', name: s.name || s.code, online: seen > 0 && minutes < OFFLINE_MIN, minutes: minutes,
+                   showing: s.showing || '', schedule: s.schedule || '', version: s.version || '', reloadPending: ms(s.reloadAt) > seen };
+        }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+      var slides = C.slides[id] || [];
+      return { id: id, clientId: id, name: c.name || id, logo: (c.logos && c.logos.client) || '', doc: c, screens: screens,
+               slidesOn: slides.filter(function (s) { return s.on !== false; }).length,
+               dashboard: SITE + 'dashboard.html?c=' + id, player: SITE + 'screen.html',
+               firebase: CONSOLE + '/firestore/databases/-default-/data/~2Fclients~2F' + id,
+               github: GITHUB + '/tree/main/clients/' + id };
+    }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var waiting = Object.keys(C.screens).map(function (k) { return C.screens[k]; }).filter(function (s) { return !s.approved; })
+      .map(function (s) { var t = ms(s.created) || ms(s.lastSeen); return { code: s.code, uid: s.uid, minutes: t ? Math.max(0, Math.round((now - t) / 60000)) : null }; })
+      .sort(function (a, b) { return (a.minutes || 0) - (b.minutes || 0); });
+    return { clients: clients, waiting: waiting };
+  }
+  function stopData() { unsub.forEach(function (u) { try { u(); } catch (e) {} }); unsub = []; ready = false; }
+  function startData() {
+    stopData();
+    var got = { clients: 0, screens: 0 };
+    function done(k) { got[k] = 1; if (got.clients && got.screens) { ready = true; render(); } }
+    unsub.push(db.collection('clients').onSnapshot(function (qs) {
+      var m = {}; qs.forEach(function (d) { m[d.id] = d.data(); });
+      // Follow each client's slides too (for the slide count and Watch).
+      Object.keys(m).forEach(function (id) {
+        if (C.slides[id] !== undefined || m[id] === undefined) return;
+        C.slides[id] = [];
+        unsub.push(db.collection('clients').doc(id).collection('slides').onSnapshot(function (s) {
+          var l = []; s.forEach(function (d) { l.push(d.data()); }); C.slides[id] = l; if (ready) render();
+        }, function () {}));
+      });
+      C.clients = m; done('clients');
+    }, function (e) { oops(e); }));
+    unsub.push(db.collection('screens').onSnapshot(function (qs) {
+      var m = {}; qs.forEach(function (d) { m[d.id] = Object.assign({ code: d.id }, d.data()); });
+      C.screens = m; done('screens');
+    }, function (e) { oops(e); }));
+    unsub.push(db.collection('admin').doc('links').onSnapshot(function (d) {
+      C.links = d.exists ? (d.data().links || []) : null;
+      if (!d.exists) db.collection('admin').doc('links').set({ links: DEFAULT_LINKS });
+      if (ready) renderLinks();
+    }, function () {}));
+  }
+  var DEFAULT_LINKS = [
+    { group: 'GitHub', name: 'My GitHub files (signage folder)', url: GITHUB, note: 'Upload and replace files here' },
+    { group: 'GitHub', name: 'Templates folder on GitHub', url: GITHUB + '/tree/main/templates', note: 'church, clocks, seasonal, thumbs, weather' },
+    { group: 'GitHub', name: 'Catalog file (catalog.json)', url: GITHUB + '/blob/main/templates/catalog.json', note: 'The list of templates clients can pick' },
+    { group: 'GitHub', name: 'My live website', url: SITE, note: 'Where screens and dashboards are served from' },
+    { group: 'Firebase', name: 'Firebase console', url: CONSOLE + '/overview', note: 'Your database, sign-ins and usage' },
+    { group: 'Firebase', name: 'Free plan usage', url: CONSOLE + '/usage', note: 'How much of the free daily allowance is used' },
+    { group: 'Planning', name: 'Signage Player — Plan & Roadmap', url: 'https://claude.ai/artifact/BT46bmSovdaA8b8HFALk1z', note: 'Fix list and new-client checklist' }
+  ];
+
+  function render() {
+    if (!ready) return;
+    var d = data();
+    if (!typing) renderScreens(d);
+    renderClients(d);
+    renderLinks();
+    if (!document.getElementById('tgrid').children.length) renderTemplates();
+    document.getElementById('status').textContent = 'live · signed in as ' + (auth.currentUser ? auth.currentUser.email : '');
+  }
+  setInterval(function () { if (ready && !typing) render(); }, 60000); // keeps "min ago" current
+
+  /* ---------- Screens page */
+  function renderScreens(data) {
+    var online = 0, offline = 0, waiting = data.waiting.length;
+    data.clients.forEach(function (c) { c.screens.forEach(function (s) { if (s.online) online++; else offline++; }); });
+    var tiles = document.getElementById('tiles'); tiles.textContent = '';
+    tiles.appendChild(tile(online, 'Screens online', 'good'));
+    tiles.appendChild(tile(offline, 'Screens offline', offline ? 'bad' : ''));
+    tiles.appendChild(tile(data.clients.length, 'Clients'));
+    tiles.appendChild(tile(waiting, 'Waiting for approval', waiting ? 'warn' : ''));
+    var wb = document.getElementById('waitBadge'); wb.textContent = waiting; wb.style.display = waiting ? '' : 'none';
+
+    var wbox = document.getElementById('waiting'); wbox.textContent = '';
+    if (waiting) {
+      var w = el('div', 'waitbox');
+      w.appendChild(el('h2', null, 'New screens waiting for approval'));
+      w.appendChild(el('div', 'hint', 'Match the code to the one showing on the new screen, pick the client, give it a name, and click Approve. It starts playing within a few seconds.'));
+      var g = el('div', 'grid');
+      data.waiting.forEach(function (s) { g.appendChild(waitCard(data, s)); });
+      w.appendChild(g); wbox.appendChild(w);
+    }
+
+    var cf = document.getElementById('cfilter'); cf.textContent = '';
+    if (data.clients.length > 1) {
+      [{ id: 'all', name: 'All clients' }].concat(data.clients).forEach(function (c) {
+        var off = c.screens ? c.screens.filter(function (s) { return !s.online; }).length : 0;
+        var b = el('button', 'chip' + (CLIENT === c.id ? ' on' : ''), c.name + (off ? '  ● ' + off + ' offline' : ''));
+        b.onclick = function () { CLIENT = c.id; renderScreens(data); };
+        cf.appendChild(b);
+      });
+    }
+    var box = document.getElementById('clients'); box.textContent = '';
+    if (!data.clients.length) box.appendChild(el('div', 'empty', 'No clients yet. Add one on the Clients & links tab.'));
+    data.clients.slice().sort(function (a, b) { var x = a.screens.some(function (s) { return !s.online; }), y = b.screens.some(function (s) { return !s.online; }); return x === y ? a.name.localeCompare(b.name) : (x ? -1 : 1); }).forEach(function (c) {
+      if (CLIENT !== 'all' && CLIENT !== c.id) return;
+      var sec = el('section', 'client'), head = el('div', 'client-head'), left = el('div', 'cname');
+      left.appendChild(badge(c));
+      left.appendChild(el('h3', null, c.name));
+      head.appendChild(left);
+      var on = c.screens.filter(function (s) { return s.online; }).length, off = c.screens.length - on;
+      head.appendChild(el('div', 'meta', c.screens.length + ' screen' + (c.screens.length === 1 ? '' : 's') + (off ? ' · ' + off + ' offline' : c.screens.length ? ' · all online' : '') + ' · ' + c.slidesOn + ' slide' + (c.slidesOn === 1 ? '' : 's') + ' on'));
+      sec.appendChild(head);
+      if (!c.screens.length) sec.appendChild(el('div', 'empty', 'No approved screens yet.'));
+      else { var grid = el('div', 'grid'); c.screens.forEach(function (s) { grid.appendChild(card(c, s)); }); sec.appendChild(grid); }
+      box.appendChild(sec);
+    });
+  }
+
+  // First regular schedule of a client: what a newly approved screen follows.
+  function firstSchedule(cid) {
+    return db.collection('clients').doc(cid).collection('schedules').get().then(function (qs) {
+      var l = []; qs.forEach(function (d) { l.push(d.data()); });
+      l = l.filter(function (s) { return (s.override || 'None') === 'None'; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+      return l.length ? l[0].name : '';
+    });
+  }
+  function waitCard(data, s) {
+    var c = el('div', 'card wait'), top = el('div', 'row');
+    top.appendChild(el('span', 'dot')); top.appendChild(el('span', 'name', 'New screen')); top.appendChild(el('span', 'state', 'WAITING'));
+    c.appendChild(top);
+    c.appendChild(el('div', 'code', s.code));
+    c.appendChild(el('div', 'line', 'Asked ' + ago(s.minutes)));
+    var pick = el('select'); pick.style.width = '100%'; pick.style.marginTop = '10px';
+    var o0 = el('option', null, 'Which client is this screen for?'); o0.value = ''; pick.appendChild(o0);
+    data.clients.forEach(function (cl) { var o = el('option', null, cl.name); o.value = cl.id; pick.appendChild(o); });
+    if (data.clients.length === 1) pick.value = data.clients[0].id;
+    pick.onfocus = function () { typing = true; }; pick.onblur = function () { typing = false; };
+    c.appendChild(pick);
+    var nm = el('input'); nm.type = 'text'; nm.placeholder = 'Screen name, like Front counter'; nm.maxLength = 60;
+    nm.onfocus = function () { typing = true; }; nm.onblur = function () { typing = false; };
+    c.appendChild(nm);
+    var row = el('div', 'row');
+    var ok = el('button', 'sbtn go', 'Approve'), rm = el('button', 'sbtn', 'Remove');
+    ok.onclick = function () {
+      if (!pick.value) { pick.focus(); toast('Pick the client first', true); return; }
+      if (!nm.value.trim()) { nm.focus(); toast('Type a screen name first', true); return; }
+      ok.disabled = rm.disabled = true; ok.textContent = 'Approving…';
+      var cid = pick.value;
+      firstSchedule(cid).then(function (sched) {
+        var b = db.batch();
+        b.update(db.collection('screens').doc(s.code), { approved: true, clientId: cid, name: nm.value.trim().slice(0, 60), schedule: sched });
+        b.set(db.collection('screenUids').doc(s.uid), { clientId: cid, code: s.code });
+        return b.commit();
+      }).then(function () { typing = false; toast('Approved — it starts in a few seconds'); render(); },
+              function (e) { ok.disabled = rm.disabled = false; ok.textContent = 'Approve'; oops(e); });
+    };
+    armed(rm, 'Tap again to remove', function () {
+      ok.disabled = rm.disabled = true;
+      db.collection('screens').doc(s.code).delete().then(function () { toast('Removed'); }, function (e) { ok.disabled = rm.disabled = false; oops(e); });
+    });
+    row.appendChild(ok); row.appendChild(rm); c.appendChild(row);
+    return c;
+  }
+
+  function card(client, s) {
+    var c = el('div', 'card' + (s.online ? '' : ' off')), top = el('div', 'row');
+    top.appendChild(el('span', 'dot')); top.appendChild(el('span', 'name', s.name)); top.appendChild(el('span', 'state', s.online ? 'ONLINE' : 'OFFLINE'));
+    c.appendChild(top);
+    var l1 = el('div', 'line', 'Last report: '); l1.appendChild(el('b', null, ago(s.minutes))); c.appendChild(l1);
+    var l2 = el('div', 'line', 'Showing: '); l2.appendChild(el('b', null, s.showing || '—')); c.appendChild(l2);
+    if (s.schedule) { var l3 = el('div', 'line', 'Schedule: '); l3.appendChild(el('b', null, s.schedule)); c.appendChild(l3); }
+    c.appendChild(el('div', 'line', 'Code ' + s.code + (s.version ? ' · player ' + s.version : '')));
+    var btns = el('div', 'btns');
+    // Open: brings this screen back up on the computer that runs it (its pairing is kept in that browser).
+    var op = el('a', 'sbtn', 'Open ↗'); op.title = 'Bring this screen back up on the same computer, without pairing again';
+    op.href = SITE + 'screen.html' + (s.slot ? '?s=' + encodeURIComponent(s.slot) : ''); op.target = '_blank'; op.rel = 'noopener';
+    btns.appendChild(op);
+    if (s.online && s.showing) {
+      var w = el('button', 'sbtn go', 'Watch'); w.title = 'See what this screen is showing right now';
+      w.onclick = function () { watch(client, s); };
+      btns.appendChild(w);
+    }
+    var btn = el('button', 'sbtn', s.reloadPending ? 'Reload requested' : 'Reload');
+    btn.onclick = function () {
+      btn.disabled = true; btn.textContent = 'Sending…';
+      db.collection('screens').doc(s.code).update({ reloadAt: FV.serverTimestamp() })
+        .then(function () { btn.textContent = 'Reload requested ✓'; }, function (e) { btn.disabled = false; btn.textContent = 'Reload'; oops(e); });
+    };
+    btns.appendChild(btn);
+    var rm = el('button', 'sbtn', 'Remove'); rm.title = 'Take this screen off the list';
+    armed(rm, 'Tap again to remove', function () {
+      rm.disabled = true; rm.textContent = 'Removing…';
+      var b = db.batch();
+      b.delete(db.collection('screens').doc(s.code));
+      if (s.uid) b.delete(db.collection('screenUids').doc(s.uid));
+      b.commit().then(function () { toast(s.name + ' was removed'); }, function (e) { rm.disabled = false; rm.textContent = 'Remove'; oops(e); });
+    });
+    btns.appendChild(rm);
+    c.appendChild(btns);
+    return c;
+  }
+
+  /* ---------- Watch: what a screen is showing right now */
+  function watch(client, s) {
+    var slide = (C.slides[client.id] || []).filter(function (x) { return x.name === s.showing; })[0];
+    if (!slide) { toast('That screen is showing “' + s.showing + '”, which isn’t a slide on its playlists any more.', true); return; }
+    var box = document.getElementById('vScreen'), open = document.getElementById('vOpen'), cd = client.doc || {};
+    box.textContent = '';
+    document.getElementById('vTitle').textContent = client.name + ' · ' + s.name;
+    document.getElementById('vMeta').textContent = 'Showing now: ' + slide.name + ' (' + slide.type + ')';
+    if (slide.type === 'Quick slide') {
+      var q = slide.quick || {}, bg = q.background === 'Dark' ? '#111827' : q.background === 'Light' ? '#F8FAFC' : (cd.brand || '#1F6FEB');
+      var fg = q.background === 'Dark' ? '#FFFFFF' : q.background === 'Light' ? '#0F172A' : (cd.brandText || '#FFFFFF');
+      var qs = el('div', 'qs'); qs.style.background = bg; qs.style.color = fg;
+      if (cd.name) qs.appendChild(el('div', 'biz', cd.name));
+      var t = el('div', 'txt'); t.appendChild(el('h4', null, q.headline || '')); t.appendChild(el('p', null, q.message || '')); qs.appendChild(t);
+      if (q.picture) { var im = el('img', 'pic'); im.src = q.picture; qs.appendChild(im); }
+      box.appendChild(qs); open.style.display = 'none';
+    } else if (slide.type === 'Picture') {
+      var img = el('img'); img.src = slide.link; box.appendChild(img);
+      open.href = slide.link; open.style.display = '';
+    } else {
+      var f = el('iframe'); f.src = slide.link; f.allow = 'autoplay; fullscreen'; box.appendChild(f);
+      open.href = slide.link; open.style.display = '';
+    }
+    document.getElementById('viewer').classList.add('on');
+  }
+  function closeViewer() { document.getElementById('viewer').classList.remove('on'); document.getElementById('vScreen').textContent = ''; }
+  document.getElementById('vClose').onclick = closeViewer;
+  document.getElementById('viewer').onclick = function (e) { if (e.target === this) closeViewer(); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeViewer(); if (document.getElementById('panel').classList.contains('on')) closePanel(); } });
+
+  /* ---------- Clients & links page */
+  function renderClients(data) {
+    var box = document.getElementById('clientLinks');
+    var open = {}; [].forEach.call(box.querySelectorAll('.steps.on'), function (x) { open[x.dataset.id] = true; });
+    box.textContent = '';
+    if (!data.clients.length) { box.appendChild(el('div', 'empty', 'No clients yet. Click “+ New client” above.')); return; }
+    data.clients.forEach(function (c) {
+      var k = el('div', 'ccard'), head = el('div', 'client-head'), left = el('div', 'cname');
+      head.style.marginBottom = '0';
+      left.appendChild(badge(c));
+      left.appendChild(el('h3', null, c.name));
+      left.appendChild(el('span', 'meta', 'Client ID: ' + c.id));
+      head.appendChild(left);
+      var hb = el('div', 'btns'); hb.style.marginTop = '0';
+      var edit = el('button', 'sbtn', '✎ Edit client'); edit.style.marginTop = '0';
+      edit.onclick = function () { openPanel('Edit ' + c.name, clientForm(c)); };
+      var add = el('button', 'sbtn go', '+ Add a screen'); add.style.marginTop = '0';
+      hb.appendChild(edit); hb.appendChild(add); head.appendChild(hb); k.appendChild(head);
+
+      var who = el('div', 'line', 'Can sign in: ');
+      who.appendChild(el('b', null, (c.doc.members || []).join(', ') || 'nobody yet — click ✎ Edit client'));
+      k.appendChild(who);
+
+      var steps = el('div', 'steps'); steps.dataset.id = c.id; if (open[c.id]) steps.classList.add('on');
+      steps.appendChild(el('b', null, 'Adding a screen for ' + c.name));
+      var ol = el('ol');
+      ol.appendChild(el('li', null, 'Testing on this computer? A new tab just opened with a brand-new screen and its 6-character code, even if this browser already runs a screen.'));
+      ol.appendChild(el('li', null, 'For a real TV: on the TV, open the Player link below (Copy, then email or text it to yourself). The TV shows its own code and remembers it after restarts.'));
+      ol.appendChild(el('li', null, 'Come back to the Screens page here. The code appears under “New screens waiting for approval.” Pick ' + c.name + ', type a name and click Approve.'));
+      steps.appendChild(ol); k.appendChild(steps);
+      add.onclick = function () {
+        var ln = openBtn(c.player + '?new=1'); ln.style.display = 'none'; document.body.appendChild(ln); ln.click(); ln.remove();
+        steps.classList.add('on');
+      };
+
+      var links = el('div', 'links');
+      links.appendChild(linkBox('Client dashboard (send to the client)', c.dashboard));
+      links.appendChild(linkBox('Player link (the same for every client)', c.player));
+      links.appendChild(linkBox('Client’s data in Firebase', c.firebase));
+      links.appendChild(linkBox('Client’s folder on GitHub (logo, pictures)', c.github));
+      k.appendChild(links);
+      box.appendChild(k);
+    });
+  }
+
+  // New client, or change an existing one: name, who can sign in, colors, logo.
+  function clientForm(c) {
+    var isNew = !c, d = isNew ? {} : c.doc, box = el('div', 'form');
+    var name = fld(box, 'Business name', inp(d.name, 'Central Baptist Church'));
+    var id = fld(box, 'Client ID', inp(isNew ? '' : c.id, 'central-baptist'), isNew ? 'Made for you from the name. It’s part of their dashboard link and can’t be changed later.' : 'Part of their dashboard link; can’t be changed.');
+    if (!isNew) id.disabled = true;
+    else name.oninput = function () { if (!id._touched) id.value = slug(name.value); };
+    id.oninput = function () { id._touched = true; };
+    var mem = fld(box, 'Who can sign in', inp((d.members || []).join(', '), 'office@example.org, pastor@example.org', 'area'), 'Email addresses, separated by commas. Each person signs in with Google, or makes a password the first time.');
+    var two = el('div', 'two2'), a = el('div'), b2 = el('div');
+    var brand = fld(a, 'Brand color', inp(d.brand || '#1F6FEB', '#1F6FEB'));
+    var text = fld(b2, 'Text color on brand', inp(d.brandText || '#FFFFFF', '#FFFFFF'));
+    two.appendChild(a); two.appendChild(b2); box.appendChild(two);
+    var logo = fld(box, 'Client logo link (optional)', inp((d.logos && d.logos.client) || '', SITE + 'clients/central-baptist/logo.png'), 'Upload the logo to their folder on GitHub, then paste its link here.');
+    var acts = el('div', 'btns'), save = el('button', 'sbtn go', isNew ? 'Make this client' : 'Save'), cancel = el('button', 'sbtn', 'Cancel');
+    acts.appendChild(save); acts.appendChild(cancel); box.appendChild(acts);
+    cancel.onclick = closePanel;
+    save.onclick = function () {
+      var n = name.value.trim().slice(0, 60), cid = isNew ? slug(id.value) : c.id, members = emailsIn(mem.value);
+      var color = /^#[0-9a-f]{6}$/i.test(brand.value.trim()) ? brand.value.trim() : '', tcolor = /^#[0-9a-f]{6}$/i.test(text.value.trim()) ? text.value.trim() : '';
+      var lg = logo.value.trim();
+      if (!n) { name.focus(); toast('Type the business name', true); return; }
+      if (!cid) { id.focus(); toast('Type a client ID', true); return; }
+      if (!color || !tcolor) { toast('Colors look like #1F6FEB', true); return; }
+      if (lg && !/^https:\/\/[^\s"<>]+$/i.test(lg)) { logo.focus(); toast('The logo link must start with https://', true); return; }
+      if (isNew && C.clients[cid]) { id.focus(); toast('There is already a client with that ID', true); return; }
+      var logos = { whisper: SITE + 'brand/whisper-logo.png', client: lg };
+      var pub = { name: n, brand: color, brandText: tcolor, logos: logos };
+      save.disabled = true; save.textContent = 'Saving…';
+      var b = db.batch(), cref = db.collection('clients').doc(cid);
+      if (isNew) {
+        b.set(cref, Object.assign({ members: members, timezone: 'America/New_York', dissolve: 1.5, created: FV.serverTimestamp() }, pub));
+        b.set(cref.collection('playlists').doc(), { name: 'Main', color: '#2563EB', order: 1 });
+        b.set(cref.collection('schedules').doc(), { name: 'Main schedule', override: 'None', all: false, screens: [], start: '', end: '', order: 1,
+          rows: [{ playlist: 'Main', on: true, days: 'Every day', from: '', to: '', start: '', end: '', takeover: false }] });
+      } else b.update(cref, Object.assign({ members: members }, pub));
+      b.set(db.collection('publicInfo').doc(cid), pub);
+      b.commit().then(function () {
+        closePanel();
+        toast(isNew ? n + ' is ready. Send them the Client dashboard link.' : 'Saved');
+      }, function (e) { save.disabled = false; save.textContent = isNew ? 'Make this client' : 'Save'; oops(e); });
+    };
+    return box;
+  }
+  document.getElementById('newClient').onclick = function () { openPanel('New client', clientForm(null)); };
+
+  /* ---------- One-time move of a client from their Google Sheet ---------- */
+  function importForm() {
+    var box = el('div', 'form');
+    box.appendChild(el('p', 'meta', 'Copies a client’s playlists, slides and schedules from their Google Sheet into Firebase. Their screens re-pair once on the new player link. The Sheet itself is not changed.'));
+    var id = fld(box, 'Client ID', inp('kims-tacos', 'kims-tacos'), 'The same ID their old dashboard link used (manage.html?c=…).');
+    var em = fld(box, 'Your email', inp(auth.currentUser ? auth.currentUser.email : '', 'you@example.com'), 'Must be on the “Client login emails” line of their Sheet. A code is emailed to it, like the old dashboard sign-in.');
+    var mem = fld(box, 'Who can sign in to the new dashboard', inp('', 'kim@example.com', 'area'), 'Email addresses, separated by commas. You can change this later with ✎ Edit client.');
+    var step2 = el('div'); step2.style.display = 'none';
+    var code = fld(step2, '6-digit code from the email', inp('', '123456'));
+    box.appendChild(step2);
+    var status = el('div', 'line'); box.appendChild(status);
+    var acts = el('div', 'btns'), go = el('button', 'sbtn go', 'Send me a code'), cancel = el('button', 'sbtn', 'Cancel');
+    acts.appendChild(go); acts.appendChild(cancel); box.appendChild(acts);
+    cancel.onclick = closePanel;
+    var FEED = '';
+    function post(name, args) {
+      return fetch(FEED, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: name, args: args }) })
+        .then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw new Error(r.error || 'The Sheet said no.'); return r.result; });
+    }
+    go.onclick = function () {
+      var cid = slug(id.value);
+      if (step2.style.display === 'none') {
+        if (!cid) { toast('Type the client ID', true); return; }
+        go.disabled = true; status.textContent = 'Finding their Sheet…';
+        fetch(SITE + 'clients/' + cid + '/config.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No clients/' + cid + '/config.json on GitHub.'); return r.json(); })
+          .then(function (cfg) { FEED = cfg.feed; status.textContent = 'Asking their Sheet to email you a code…'; return post('requestCode', [em.value.trim()]); })
+          .then(function () { go.disabled = false; step2.style.display = ''; go.textContent = 'Copy into Firebase'; status.textContent = 'Check your email for the code (and the spam folder).'; code.focus(); },
+                function (e) { go.disabled = false; status.textContent = ''; toast(e.message || String(e), true); });
+        return;
+      }
+      go.disabled = true; status.textContent = 'Signing in to their Sheet…';
+      post('verifyCode', [em.value.trim(), code.value.replace(/\D/g, '')]).then(function (res) {
+        status.textContent = 'Reading playlists, slides and schedules…';
+        return post('clientData', [res.token]);
+      }).then(function (d) {
+        status.textContent = 'Writing to Firebase…';
+        return importClient(cid, d, emailsIn(mem.value));
+      }).then(function (n) {
+        closePanel(); toast('Copied: ' + n.playlists + ' playlists, ' + n.slides + ' slides, ' + n.schedules + ' schedules' + (n.skipped ? ' (' + n.skipped + ' skipped — see the note)' : ''));
+        if (n.skipped) alert(n.skipped + ' slide(s) were set up by you directly in the Sheet with links the old dashboard kept private, so they weren’t copied: ' + n.skippedNames.join(', ') + '. Add them again from the catalog.');
+      }, function (e) { go.disabled = false; status.textContent = ''; toast(e.message || String(e), true); });
+    };
+    return box;
+  }
+  function importClient(cid, d, members) {
+    var cref = db.collection('clients').doc(cid), b = db.batch(), out = { playlists: 0, slides: 0, schedules: 0, skipped: 0, skippedNames: [] };
+    var logos = { whisper: SITE + 'brand/whisper-logo.png', client: (d.logos && d.logos.client) || '' };
+    var pub = { name: d.business || cid, brand: d.brand || '#1F6FEB', brandText: d.brandText || '#FFFFFF', logos: logos };
+    return cref.get().then(function (ex) {
+      if (ex.exists) throw new Error('There is already a client called ' + cid + ' in Firebase. Nothing was changed.');
+      b.set(cref, Object.assign({ members: members, timezone: d.timezone || 'America/New_York', dissolve: 1.5, created: FV.serverTimestamp() }, pub));
+      b.set(db.collection('publicInfo').doc(cid), pub);
+      (d.playlists || []).forEach(function (p, i) { b.set(cref.collection('playlists').doc(), { name: p.name, color: p.color || '#2563EB', order: i + 1 }); out.playlists++; });
+      (d.slides || []).forEach(function (s, i) {
+        if ((s.type === 'Presentation' || s.type === 'Picture') && !s.link) { out.skipped++; out.skippedNames.push(s.name); return; }
+        b.set(cref.collection('slides').doc(), {
+          playlist: s.playlist, order: Number(s.order) || 999, on: s.on !== false, type: s.type, name: String(s.name).slice(0, 80), link: s.link || '',
+          seconds: s.seconds === 'done' ? 'done' : (Number(s.seconds) || 15), start: s.start || '', end: s.end || '', days: s.days || 'Every day',
+          from: s.from || '', to: s.to || '', takeover: !!s.takeover, transition: s.transition || 'Fade', created: i,
+          quick: s.type === 'Quick slide' && s.quick ? { headline: s.quick.headline || '', message: s.quick.message || '', background: s.quick.background || 'Brand color', picture: s.quick.picture || '' } : null });
+        out.slides++;
+      });
+      (d.schedules || []).forEach(function (sc, i) {
+        b.set(cref.collection('schedules').doc(), { name: sc.name, override: sc.override || 'None', all: !!sc.all, screens: sc.screens || [],
+          start: sc.start || '', end: sc.end || '', order: i + 1,
+          rows: (sc.rows || []).map(function (r) { return { playlist: r.playlist, on: r.on !== false, days: r.days || 'Every day', from: r.from || '', to: r.to || '', start: r.start || '', end: r.end || '', takeover: !!r.takeover }; }) });
+        out.schedules++;
+      });
+      return b.commit();
+    }).then(function () { return out; });
+  }
+  document.getElementById('importBtn').onclick = function () { openPanel('Move a client from their Google Sheet', importForm()); };
+
+  /* ---------- Templates page */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  var pdate = document.getElementById('pdate'); pdate.value = todayStr();
+  document.getElementById('today').onclick = function () { pdate.value = todayStr(); };
+  function loadCatalog() {
+    return fetch(SITE + 'templates/catalog.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('Could not read catalog.json (code ' + r.status + ')'); return r.json(); })
+      .then(function (c) {
+        CATALOG = { categories: c.categories || [], templates: (c.templates || []).map(function (t) {
+          return { id: t.id, category: t.category, name: t.name, short: t.short || '', soon: !!t.soon,
+                   url: t.path ? SITE + 'templates/' + t.path : '', thumb: t.thumb ? SITE + 'templates/' + t.thumb : '' }; }) };
+      }, function (e) { CATALOG = { error: e.message }; }).then(renderTemplates);
+  }
+  document.getElementById('recat').onclick = function () { toast('Reading the catalog from GitHub…'); loadCatalog(); };
+  function previewUrl(url) { var d = pdate.value; return d && d !== todayStr() ? url + (url.indexOf('?') > -1 ? '&' : '?') + 'test=' + d : url; }
+  function renderTemplates() {
+    var cat = CATALOG || {}, chips = document.getElementById('chips'), grid = document.getElementById('tgrid');
+    chips.textContent = ''; grid.textContent = '';
+    if (!CATALOG) { grid.appendChild(el('div', 'empty', 'Loading the catalog…')); return; }
+    if (cat.error) { grid.appendChild(el('div', 'err', cat.error)); return; }
+    var list = cat.templates || [], cats = [['all', 'All']].concat(cat.categories || []);
+    cats.forEach(function (c) {
+      var n = c[0] === 'all' ? list.length : list.filter(function (t) { return t.category === c[0]; }).length;
+      if (!n) return;
+      var b = el('button', 'chip' + (CAT === c[0] ? ' on' : ''), c[1] + ' (' + n + ')');
+      b.onclick = function () { CAT = c[0]; renderTemplates(); };
+      chips.appendChild(b);
+    });
+    list.filter(function (t) { return CAT === 'all' || t.category === CAT; }).forEach(function (t) {
+      var k = el('div', 'tcard'), th = el('div', 'thumb');
+      if (t.thumb) th.style.backgroundImage = 'url("' + t.thumb.replace(/"/g, '%22') + '")';
+      if (t.soon) th.appendChild(el('span', 'soon', 'COMING SOON'));
+      k.appendChild(th);
+      var b = el('div', 'tbody'); b.appendChild(el('div', 'n', t.name)); b.appendChild(el('div', 's', t.short));
+      if (t.url) {
+        var acts = el('div', 'acts');
+        var pv = el('button', 'sbtn go', 'Preview ↗'); pv.onclick = function () { window.open(previewUrl(t.url), '_blank', 'noopener'); };
+        var cp = el('button', 'sbtn', 'Copy link'); cp.onclick = function () { copy(t.url); };
+        acts.appendChild(pv); acts.appendChild(cp); b.appendChild(acts);
+      }
+      k.appendChild(b); grid.appendChild(k);
+    });
+  }
+
+  /* ---------- My links page (kept in Firebase; add or remove right here) */
+  function renderLinks() {
+    var box = document.getElementById('mylinks'); box.textContent = '';
+    var list = C.links || [], groups = {}, order = [];
+    list.forEach(function (l, i) { l._i = i; if (!groups[l.group]) { groups[l.group] = []; order.push(l.group); } groups[l.group].push(l); });
+    order.forEach(function (g) {
+      var sec = el('div', 'lgroup'); sec.appendChild(el('h3', null, g));
+      var grid = el('div', 'links');
+      groups[g].forEach(function (l) {
+        var b = linkBox(l.name, l.url); if (l.note) b.insertBefore(el('div', 'u', l.note), b.children[1]);
+        var rm = el('button', 'sbtn', 'Remove'); rm.style.marginTop = '0';
+        armed(rm, 'Tap again', function () {
+          var next = (C.links || []).filter(function (x, i) { return i !== l._i; }).map(function (x) { return { group: x.group, name: x.name, url: x.url, note: x.note || '' }; });
+          db.collection('admin').doc('links').set({ links: next }).catch(oops);
+        });
+        b.querySelector('.acts').appendChild(rm);
+        grid.appendChild(b);
+      });
+      sec.appendChild(grid); box.appendChild(sec);
+    });
+    if (!order.length) box.appendChild(el('div', 'empty', 'No links yet.'));
+  }
+  document.getElementById('addLink').onclick = function () {
+    var box = el('div', 'form');
+    var g = fld(box, 'Group', inp('', 'GitHub')), n = fld(box, 'Name', inp('', 'What the button says')), u = fld(box, 'Link', inp('', 'https://…')), nt = fld(box, 'Note (optional)', inp('', 'A short reminder'));
+    var acts = el('div', 'btns'), save = el('button', 'sbtn go', 'Add link'), cancel = el('button', 'sbtn', 'Cancel');
+    acts.appendChild(save); acts.appendChild(cancel); box.appendChild(acts);
+    cancel.onclick = closePanel;
+    save.onclick = function () {
+      if (!n.value.trim() || !/^https:\/\/\S+$/i.test(u.value.trim())) { toast('Type a name and a link that starts with https://', true); return; }
+      var next = (C.links || []).map(function (x) { return { group: x.group, name: x.name, url: x.url, note: x.note || '' }; });
+      next.push({ group: g.value.trim() || 'Other', name: n.value.trim(), url: u.value.trim(), note: nt.value.trim() });
+      db.collection('admin').doc('links').set({ links: next }).then(closePanel, oops);
+    };
+    openPanel('Add a link', box);
+  };
+
+  /* ---------- sign-in: only you ---------- */
+  var ws = document.getElementById('wsLogo'), wsText = document.getElementById('wsText');
+  ws.onload = function () { ws.style.display = 'block'; wsText.style.display = 'none'; };
+  ws.onerror = function () { ws.style.display = 'none'; wsText.style.display = ''; };
+  ws.src = SITE + 'brand/whisper-logo.png';
+  function gate(show, msg) {
+    document.getElementById('gate').style.display = show ? 'flex' : 'none';
+    document.getElementById('gateMsg').textContent = msg || '';
+    document.querySelector('main').style.display = show ? 'none' : '';
+    document.getElementById('nav').style.display = show ? 'none' : '';
+  }
+  document.getElementById('gSign').onclick = function () {
+    var p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+    auth.signInWithPopup(p).catch(function (e) {
+      if (e && e.code === 'auth/popup-blocked') { auth.signInWithRedirect(p); return; }
+      if (e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request')) return;
+      gate(true, (e && e.message) || 'Could not sign in.');
+    });
+  };
+  document.getElementById('signOut').onclick = function () { stopData(); auth.signOut().then(function () { location.reload(); }); };
+  auth.onAuthStateChanged(function (u) {
+    if (!u || u.isAnonymous) { stopData(); gate(true, ''); return; }
+    if (String(u.email).toLowerCase() !== ADMIN_EMAIL || !u.emailVerified) {
+      stopData(); gate(true, u.email + ' isn’t the Whisper Screens admin account. Sign in with ' + ADMIN_EMAIL + '.');
+      auth.signOut(); return;
+    }
+    gate(false);
+    document.getElementById('status').textContent = 'connecting…';
+    startData(); loadCatalog();
+  });
+</script>
+</body>
+</html>
