@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
+<!-- Client dashboard, version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -93,7 +93,13 @@
   #code { font-size:22px; letter-spacing:.3em; text-align:center; }
   .fine { color:var(--muted); font-size:12px; margin:16px 0 0; }
   #toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 16px;
-           border-radius:10px; font-size:14px; display:none; z-index:9; max-width:92vw; text-align:center; }
+           border-radius:10px; font-size:14px; display:none; z-index:40; max-width:92vw; text-align:center; }
+  #toast.err { background:#991B1B; padding:14px 44px 14px 18px; font-size:15px; line-height:1.4; box-shadow:0 8px 30px rgba(0,0,0,.35); }
+  #toast .x { position:absolute; right:8px; top:6px; background:none; border:0; color:#fff; font-size:22px; cursor:pointer; line-height:1; }
+  .ask2 { background:var(--soft, #F1F5F9); border:1px solid var(--line, #E2E8F0); border-radius:12px; padding:14px 16px; margin:4px 0 10px; }
+  .ask2 b { display:block; margin-bottom:6px; }
+  .ask2 .actions { margin-top:12px; flex-wrap:wrap; }
+  .porder { font-weight:600; }
   @media (max-width:520px) { .two { grid-template-columns:1fr; } .srow { flex-wrap:wrap; } .tools { width:100%; justify-content:flex-end; } }
   /* ---- version 8: catalog, screens, transitions ---- */
   .hbtns { display:flex; gap:8px; flex-wrap:wrap; }
@@ -335,8 +341,15 @@
   }
   function toast(msg) {
     var t = document.getElementById('toast');
-    t.textContent = msg; t.style.display = 'block';
+    t.className = ''; t.textContent = msg; t.style.display = 'block';
     clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 4000);
+  }
+  // Problems stay on screen until you close them, so they can't be missed.
+  function toastErr(msg) {
+    var t = document.getElementById('toast');
+    clearTimeout(t._h); t.className = 'err'; t.textContent = '⚠ ' + msg;
+    var x = el('button', 'x', '×'); x.setAttribute('aria-label', 'Close'); x.onclick = function () { t.style.display = 'none'; };
+    t.appendChild(x); t.style.display = 'block';
   }
 
   // Sends one request to the client's Google Sheet and returns its answer.
@@ -359,9 +372,17 @@
     api(fn, [TOKEN].concat(args || [])).then(ok || function () {}, function (e) {
       var msg = (e && e.message) || '';
       if (msg.indexOf('SIGNIN') !== -1) { showLogin(); return; }
-      toast(msg || 'Something went wrong. Please try again.');
+      toastErr(msg || 'Something went wrong. Please try again.');
       if (fail) fail(msg); else load();
     });
+  }
+  // Runs several requests one after another; stops at the first problem.
+  function callChain(steps, ok, fail) {
+    var i = 0;
+    (function next() {
+      if (i >= steps.length) { (ok || function () {})(); return; }
+      var st = steps[i++]; call(st[0], st[1], next, fail);
+    })();
   }
   function callPublic(fn, args, ok, fail) {
     api(fn, (args || []).slice()).then(ok || function () {}, function (e) {
@@ -914,7 +935,9 @@
         call('renameSchedule', [sc.name, n], function (nn) { SCHED = nn; toast('Renamed.'); load(); });
       });
     };
-    confirmBtn(del, 'Tap again to delete', function () { call('deleteSchedule', [sc.name], function () { SCHED = null; toast('Schedule deleted.'); load(); }); });
+    var users = ownUsers(sc);
+    if (users.length) del.onclick = function () { openPanel('Delete ' + sc.name + '?', deleteForm(sc, users)); };
+    else confirmBtn(del, 'Tap again to delete', function () { call('deleteSchedule', [sc.name], function () { SCHED = null; toast('Schedule deleted.'); load(); }); });
     btns.appendChild(add); btns.appendChild(tk); btns.appendChild(ren); btns.appendChild(del);
     info.appendChild(btns);
     card.appendChild(info);
@@ -936,6 +959,74 @@
     Replace: 'Plays instead of each chosen screen’s own schedule.'
   };
   function ownUsers(sc) { return data.screens.filter(function (x) { return x.schedule.toLowerCase() === sc.name.toLowerCase(); }); }
+  // A schedule that screens still use as their own: move them first, then delete.
+  function deleteForm(sc, users) {
+    var box = el('div', 'rowform');
+    var names = users.map(function (x) { return x.name; }).join(', ');
+    box.appendChild(el('p', null, names + (users.length === 1 ? ' uses ' : ' use ') + '“' + sc.name + '” as ' + (users.length === 1 ? 'its' : 'their') +
+      ' own schedule. A screen always needs a schedule, so pick where ' + (users.length === 1 ? 'it' : 'they') + ' should go.'));
+    var others = data.schedules.filter(function (x) { return x.override === 'None' && x.name !== sc.name; }).map(function (x) { return x.name; });
+    var actions = el('div', 'actions'), cancel = el('button', 'btn', 'Cancel');
+    cancel.onclick = closePanel;
+    if (!others.length) {
+      box.appendChild(el('p', 'note', 'There is no other regular schedule to move ' + (users.length === 1 ? 'it' : 'them') + ' to. Make a new schedule first, then delete this one.'));
+      actions.appendChild(cancel); box.appendChild(actions); return box;
+    }
+    var w = el('div'), to = field(w, 'Move ' + (users.length === 1 ? 'it' : 'them') + ' to', select(others, others.indexOf('Main schedule') !== -1 ? 'Main schedule' : others[0]));
+    box.appendChild(w);
+    var go = el('button', 'btn danger', 'Move and delete');
+    actions.appendChild(go); actions.appendChild(cancel); box.appendChild(actions);
+    go.onclick = function () {
+      go.disabled = true; go.textContent = 'Working…';
+      var steps = users.map(function (u) { return ['setScreenSchedule', [u.code, to.value]]; });
+      steps.push(['deleteSchedule', [sc.name]]);
+      callChain(steps, function () { closePanel(); SCHED = to.value; toast('Moved to ' + to.value + ' and deleted ' + sc.name + '.'); load(); },
+        function () { go.disabled = false; go.textContent = 'Move and delete'; });
+    };
+    return box;
+  }
+
+  // ---- Which rows play at the same time? ----
+  function spanOf(r) {
+    var a = r.from ? toMin(r.from) : 0, b = r.to ? toMin(r.to) : 1440;
+    return b > a ? [[a, b]] : [[a, 1440], [0, b]]; // past midnight = two pieces
+  }
+  function timesMeet(x, y) {
+    return spanOf(x).some(function (p) { return spanOf(y).some(function (q) { return p[0] < q[1] && q[0] < p[1]; }); });
+  }
+  function daysMeet(x, y) { return !((x.days === 'Weekdays' && y.days === 'Weekends') || (x.days === 'Weekends' && y.days === 'Weekdays')); }
+  function datesMeet(x, y) {
+    var a1 = x.start || '0000', a2 = x.end || '9999', b1 = y.start || '0000', b2 = y.end || '9999';
+    return a1 <= b2 && b1 <= a2;
+  }
+  function rowsMeet(x, y) { return daysMeet(x, y) && timesMeet(x, y) && datesMeet(x, y); }
+  // Does row x cover all of row y (days, hours and dates)?
+  function covers(x, y) {
+    var days = x.days === 'Every day' || x.days === y.days;
+    var tx = spanOf(x), ty = spanOf(y);
+    var times = ty.every(function (q) { return tx.some(function (p) { return p[0] <= q[0] && q[1] <= p[1]; }); });
+    var dates = (!x.start || (y.start && x.start <= y.start)) && (!x.end || (y.end && y.end <= x.end));
+    return days && times && dates;
+  }
+  function clashes(sc, out) {
+    return sc.rows.filter(function (r) { return r.on && r.playlist && r.playlist.toLowerCase() !== out.playlist.toLowerCase() && !r.takeover && rowsMeet(r, out); });
+  }
+  // Plain words for the play order of playlists that share a time.
+  function playOrderText(sc) {
+    var rows = sc.rows.filter(function (r) { return r.on && r.playlist && !r.takeover; }), groups = [];
+    rows.forEach(function (r, i) {
+      rows.slice(i + 1).forEach(function (q) {
+        if (q.playlist.toLowerCase() === r.playlist.toLowerCase() || !rowsMeet(r, q)) return;
+        var g = groups.filter(function (x) { return x.indexOf(r.playlist) !== -1 || x.indexOf(q.playlist) !== -1; })[0];
+        if (!g) { g = []; groups.push(g); }
+        [r.playlist, q.playlist].forEach(function (p) { if (g.indexOf(p) === -1) g.push(p); });
+      });
+    });
+    groups.forEach(function (g) { g.sort(function (a, b) { return idxOf(sc, a) - idxOf(sc, b); }); });
+    return groups.map(function (g) { return g.join(', then '); });
+  }
+  function idxOf(sc, name) { for (var i = 0; i < sc.rows.length; i++) if (sc.rows[i].playlist === name) return i; return 99; }
+
   function settingsBlock(sc) {
     var box = el('div', 'sset');
     function line(k, val, side) {
@@ -954,6 +1045,9 @@
     line('Override', ov, OV_TEXT[sc.override]);
     line('Distribution', dist);
     line('Dates', sc.start || sc.end ? datesText(sc) : 'All the time');
+    var po = playOrderText(sc);
+    if (po.length) line('Play order', el('span', 'porder', po.join(' · ')), 'These share the same time, so they play back to back, top to bottom. Change the order with ↑ ↓ in List.');
+    else if (sc.rows.some(function (r) { return r.on && r.playlist; })) line('Play order', 'One playlist at a time');
     var edit = el('button', 'ebtn', '✎ Edit settings');
     edit.onclick = function () { openPanel('Settings for ' + sc.name, settingsForm(sc)); };
     var er = el('div', 'srow2'); er.appendChild(el('span')); er.appendChild(el('span')); var es = el('div', 'side'); es.appendChild(edit); er.appendChild(es); box.appendChild(er);
@@ -1267,14 +1361,51 @@
     }
     box.appendChild(actions);
     cancel.onclick = closePanel;
+    var askBox = null;
+    // Another playlist already plays then: ask "instead of" or "after", so nothing is added by surprise.
+    function askOverlap(clash, out, done, undo) {
+      var names = clash.map(function (x) { return x.playlist; }).filter(function (p, i, a) { return a.indexOf(p) === i; });
+      var nm = names.join(' and ');
+      askBox = el('div', 'ask2');
+      askBox.appendChild(el('b', null, nm + ' already ' + (names.length > 1 ? 'play' : 'plays') + ' at this time on ' + sc.name + '.'));
+      askBox.appendChild(el('span', 'note', 'What should ' + out.playlist + ' do?'));
+      var acts = el('div', 'actions');
+      var inst = el('button', 'btn primary', 'Play instead of ' + nm), aft = el('button', 'btn', 'Play after ' + nm), back = el('button', 'btn', 'Go back');
+      acts.appendChild(inst); acts.appendChild(aft); acts.appendChild(back); askBox.appendChild(acts);
+      actions.style.display = 'none'; box.appendChild(askBox);
+      var busyNow = function () { inst.disabled = aft.disabled = back.disabled = true; };
+      var undo2 = function () { inst.disabled = aft.disabled = back.disabled = false; undo(); };
+      back.onclick = function () { box.removeChild(askBox); askBox = null; actions.style.display = ''; };
+      aft.onclick = function () { busyNow(); call('saveScheduleRow', [out], done, undo2); };
+      inst.onclick = function () {
+        busyNow();
+        var whole = clash.filter(function (x) { return covers(out, x); });
+        if (whole.length === clash.length) {
+          // It covers them completely: put it in their place.
+          var keep = whole[0], put = JSON.parse(JSON.stringify(out)); put.row = keep.row;
+          var steps = [['saveScheduleRow', [put]]];
+          whole.slice(1).sort(function (a, b) { return b.row - a.row; }).forEach(function (x) {
+            steps.push(['deleteScheduleRow', [{ row: x.row, schedule: sc.name, playlist: x.playlist }]]);
+          });
+          callChain(steps, function () { closePanel(); toast(out.playlist + ' now plays instead of ' + nm + '.'); load(); }, undo2);
+        } else {
+          // Only part of the time: it takes over during these hours and dates, then the others come back.
+          var t = JSON.parse(JSON.stringify(out)); t.takeover = true;
+          call('saveScheduleRow', [t], function () { closePanel(); toast(out.playlist + ' plays instead of ' + nm + ' during those times.'); load(); }, undo2);
+        }
+      };
+    }
     save.onclick = function () {
       if (!f.allDay.checked && !f.from.value && !f.to.value) { toast('Pick a From time, or check All day.'); f.from.focus(); return; }
       if (f.start.value && f.end.value && f.end.value < f.start.value) { toast('The end date is before the start date.'); f.end.focus(); return; }
       var out = { row: isNew ? '' : r.row, schedule: sc.name, playlist: f.playlist.value, days: f.days.value, on: f.on.checked, takeover: !!r.takeover,
                   from: f.allDay.checked ? '' : f.from.value, to: f.allDay.checked ? '' : f.to.value, start: f.start.value, end: f.end.value };
+      var done = function () { closePanel(); toast('Schedule saved. Screens update within a few minutes.'); load(); };
+      var undo = function () { save.disabled = false; save.textContent = isNew ? 'Add to schedule' : 'Save'; };
+      var clash = isNew && out.on ? clashes(sc, out) : [];
+      if (clash.length && !askBox) { askOverlap(clash, out, done, undo); return; }
       save.disabled = true; save.textContent = 'Saving…';
-      call('saveScheduleRow', [out], function () { closePanel(); toast('Schedule saved. Screens update within a few minutes.'); load(); },
-        function () { save.disabled = false; save.textContent = isNew ? 'Add to schedule' : 'Save'; });
+      call('saveScheduleRow', [out], done, undo);
     };
     return box;
   }

@@ -111,7 +111,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '8'; // 6: transitions, Done, short ?c= link · 6.1: wipes, circle reveal, zooms · 7: playlists and schedules · 8: Include / Replace schedules
+  var VERSION = '8.1'; // 8.1: &new=1 makes a brand-new screen that keeps its code in the link · 6: transitions, Done, short ?c= link · 6.1: wipes, circle reveal, zooms · 7: playlists and schedules · 8: Include / Replace schedules
   // Your data feed address (the Web app URL ending in /exec).
   var DEFAULT_FEED = 'https://script.google.com/macros/s/AKfycbxSF90tEpJjtjlkYziH8qnguXbwWTlWmJISJi3wWlAy80DX5UCtZ_W1Sx8ZXJJJnaSs/exec';
 
@@ -119,6 +119,17 @@
   var CLIENT = (params.get('c') || '').replace(/[^a-z0-9-]/gi, '').toLowerCase(); // short link: player.html?c=client-id
   var FEED = params.get('feed') || DEFAULT_FEED;
   var PREFIX = 'signage:' + FEED.slice(-16) + ':';
+  // A link with &new=1 or &code= keeps its screen code in the link itself, so it never takes over
+  // (or gets mixed up with) a screen this browser already runs.
+  var LINK_CODE = params.has('new') || !!params.get('code');
+  function dataKey() { return LINK_CODE ? 'data:' + (state.code || '') : 'data'; }
+  function codeToLink(code) {
+    try {
+      var q = new URLSearchParams(location.search); q.delete('new');
+      if (code) q.set('code', code); else q.delete('code');
+      history.replaceState(null, '', location.pathname + '?' + q.toString());
+    } catch (e) {}
+  }
 
   var memory = {};
   var store = {
@@ -128,7 +139,7 @@
   };
 
   var state = {
-    code: params.get('code') || store.get('code'),
+    code: null,
     data: null,
     index: -1,
     showing: '',
@@ -166,7 +177,7 @@
       }
       if (!res.ok || !res.code) throw new Error(res.error || 'No code');
       state.code = res.code;
-      store.set('code', res.code);
+      if (LINK_CODE) codeToLink(res.code); else store.set('code', res.code);
       showPair(res.code, 'Waiting for approval…');
       scheduleCheck(10);
     }).catch(function () {
@@ -184,7 +195,8 @@
         if (res.reload) { location.reload(); return; } // remote reload from the Sheet
         if (!res.ok) {
           if (res.error === 'unknown-code' || res.error === 'missing-code') {
-            store.del('code'); store.del('data');
+            store.del(dataKey());
+            if (LINK_CODE) codeToLink(''); else store.del('code');
             state.code = null; state.data = null;
             stopPlayback();
             register();
@@ -199,14 +211,14 @@
           return;
         }
         state.data = res;
-        store.set('data', JSON.stringify(res));
+        store.set(dataKey(), JSON.stringify(res));
         startPlayback();
         scheduleCheck(checkMinutes() * 60);
       })
       .catch(function () {
         state.online = false;
         if (!state.data) {
-          var saved = store.get('data');
+          var saved = store.get(dataKey());
           if (saved) { try { state.data = JSON.parse(saved); } catch (e) { state.data = null; } }
         }
         if (state.data && state.data.approved) {
@@ -510,9 +522,9 @@
 
   /* ---------------------------------------------------------------- start */
   function start() {
-  state.code = params.get('code') || store.get('code');
+  state.code = params.has('new') ? null : (params.get('code') || store.get('code'));
   if (state.code) {
-    var saved = store.get('data');
+    var saved = store.get(dataKey());
     if (saved) { try { state.data = JSON.parse(saved); } catch (e) { state.data = null; } }
     if (state.data && state.data.approved) startPlayback();
     else showPair(state.code, 'Connecting…');
