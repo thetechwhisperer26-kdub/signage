@@ -63,7 +63,16 @@
             "swatch": "#e8c26b"
           }
         ]
-      }
+      },
+      "fields": [
+        {
+          "p": "message",
+          "label": "Message line (optional)",
+          "def": "",
+          "max": 60,
+          "ph": "Like: Welcome to Kim's Tacos"
+        }
+      ]
     },
     {
       "id": "flip",
@@ -139,7 +148,16 @@
             "swatch": "#26262a"
           }
         ]
-      }
+      },
+      "fields": [
+        {
+          "p": "message",
+          "label": "Message line (optional)",
+          "def": "",
+          "max": 60,
+          "ph": "Like: Welcome to Kim's Tacos"
+        }
+      ]
     },
     {
       "id": "split",
@@ -225,7 +243,16 @@
             "swatch": "#b04dff"
           }
         ]
-      }
+      },
+      "fields": [
+        {
+          "p": "message",
+          "label": "Message line (optional)",
+          "def": "",
+          "max": 60,
+          "ph": "Like: Welcome to Kim's Tacos"
+        }
+      ]
     },
     {
       "id": "arc",
@@ -258,7 +285,16 @@
             "swatch": "#e86a5c"
           }
         ]
-      }
+      },
+      "fields": [
+        {
+          "p": "message",
+          "label": "Message line (optional)",
+          "def": "",
+          "max": 60,
+          "ph": "Like: Welcome to Kim's Tacos"
+        }
+      ]
     },
     {
       "id": "forecast",
@@ -324,7 +360,28 @@
       "description": "A real winter scene with gently falling snow and a warm holiday greeting.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "top",
+          "label": "Small line on top (optional)",
+          "def": "",
+          "max": 50,
+          "ph": "Leave blank for the usual"
+        },
+        {
+          "p": "msg",
+          "label": "Big message",
+          "def": "Merry Christmas",
+          "max": 40
+        },
+        {
+          "p": "sub",
+          "label": "Line under it",
+          "def": "Wishing you warmth, joy & peace this season",
+          "max": 70
+        }
+      ]
     },
     {
       "id": "holidays",
@@ -336,7 +393,21 @@
       "description": "A festive greeting with strings of colored lights and falling snow.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "msg",
+          "label": "Big message",
+          "def": "Happy Holidays",
+          "max": 40
+        },
+        {
+          "p": "sub",
+          "label": "Line under it",
+          "def": "Wishing you warmth, joy & peace this season",
+          "max": 70
+        }
+      ]
     },
     {
       "id": "new-year",
@@ -348,7 +419,16 @@
       "description": "Counts the days, then the hours, to the new year, and celebrates when it arrives.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "sub",
+          "label": "Line under the countdown (optional)",
+          "def": "",
+          "max": 70,
+          "ph": "Leave blank for the usual"
+        }
+      ]
     },
     {
       "id": "welcome",
@@ -360,7 +440,72 @@
       "description": "A warm welcome screen with worship times, address and phone number in large, easy-to-read type.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "address",
+          "label": "Address",
+          "def": "125 Church Street, Newnan, GA 30263",
+          "blank": "hide",
+          "max": 90
+        },
+        {
+          "p": "phone",
+          "label": "Phone",
+          "def": "(770) 555-0142",
+          "blank": "hide",
+          "max": 30
+        },
+        {
+          "p": "web",
+          "label": "Website",
+          "def": "www.gracefellowship.org",
+          "blank": "hide",
+          "max": 60,
+          "hint": "Also makes the QR code. Leave blank to hide both."
+        },
+        {
+          "p": "email",
+          "label": "Email",
+          "def": "office@gracefellowship.org",
+          "blank": "hide",
+          "max": 60
+        },
+        {
+          "p": "pastor",
+          "label": "Pastor",
+          "def": "Rev. James Whitfield, Senior Pastor",
+          "blank": "hide",
+          "max": 70
+        },
+        {
+          "p": "times",
+          "label": "Service times",
+          "type": "rows",
+          "max": 6,
+          "item": "service",
+          "def": "Sunday School|Sunday 9:45 AM;Morning Worship|Sunday 11:00 AM;Evening Worship|Sunday 6:00 PM;Bible Study & Prayer|Wednesday 7:00 PM",
+          "cols": [
+            {
+              "label": "Service",
+              "ph": "Morning Worship",
+              "w": 2
+            },
+            {
+              "label": "When",
+              "ph": "Sunday 11:00 AM",
+              "w": 2
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "chapel-welcome",
@@ -372,7 +517,60 @@
       "description": "A bright, clean welcome with service times and contact information.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "address",
+          "label": "Address",
+          "def": "125 Church Street, Newnan, GA 30263",
+          "blank": "hide",
+          "max": 90
+        },
+        {
+          "p": "phone",
+          "label": "Phone",
+          "def": "(770) 555-0142",
+          "blank": "hide",
+          "max": 30
+        },
+        {
+          "p": "web",
+          "label": "Website",
+          "def": "www.gracefellowship.org",
+          "blank": "hide",
+          "max": 60
+        },
+        {
+          "p": "times",
+          "label": "Service times",
+          "type": "rows",
+          "max": 4,
+          "item": "service",
+          "def": "Sunday|9:45 AM|Sunday School;Sunday|11:00 AM|Morning Worship;Sunday|6:00 PM|Evening Worship;Wednesday|7:00 PM|Bible Study & Prayer",
+          "cols": [
+            {
+              "label": "Day",
+              "ph": "Sunday"
+            },
+            {
+              "label": "Time",
+              "ph": "11:00 AM"
+            },
+            {
+              "label": "Service",
+              "ph": "Morning Worship",
+              "w": 2
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "events",
@@ -384,7 +582,48 @@
       "description": "Upcoming events with dates and times, shown three at a time in large type.",
       "clock": false,
       "message": false,
-      "seconds": 30
+      "seconds": 30,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "events",
+          "label": "Events",
+          "type": "rows",
+          "max": 8,
+          "item": "event",
+          "hint": "Past events drop off the screen by themselves. If the list is empty, sample events show.",
+          "cols": [
+            {
+              "label": "Date",
+              "kind": "date"
+            },
+            {
+              "label": "Time",
+              "ph": "6:30 PM"
+            },
+            {
+              "label": "Event",
+              "ph": "Fellowship Supper",
+              "w": 2
+            },
+            {
+              "label": "Place",
+              "ph": "Fellowship Hall"
+            },
+            {
+              "label": "Note (optional)",
+              "ph": "All are welcome",
+              "w": 2
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "hymnal-events",
@@ -396,7 +635,48 @@
       "description": "A traditional, printed-page look for upcoming events.",
       "clock": false,
       "message": false,
-      "seconds": 30
+      "seconds": 30,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "events",
+          "label": "Events",
+          "type": "rows",
+          "max": 8,
+          "item": "event",
+          "hint": "Past events drop off the screen by themselves. If the list is empty, sample events show.",
+          "cols": [
+            {
+              "label": "Date",
+              "kind": "date"
+            },
+            {
+              "label": "Time",
+              "ph": "6:30 PM"
+            },
+            {
+              "label": "Event",
+              "ph": "Fellowship Supper",
+              "w": 2
+            },
+            {
+              "label": "Place",
+              "ph": "Fellowship Hall"
+            },
+            {
+              "label": "Note (optional)",
+              "ph": "All are welcome",
+              "w": 2
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "countdown",
@@ -408,7 +688,73 @@
       "description": "A burgundy stained-glass look counting down to the next worship service.",
       "clock": false,
       "message": false,
-      "seconds": 15
+      "seconds": 15,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "sub",
+          "label": "Line under the clock",
+          "def": "Please silence your cell phones",
+          "max": 70
+        },
+        {
+          "p": "services",
+          "label": "Service start times",
+          "type": "rows",
+          "max": 6,
+          "item": "start time",
+          "sep": ",",
+          "join": " ",
+          "def": "Sun 11:00",
+          "hint": "The countdown starts 2 hours before each one.",
+          "cols": [
+            {
+              "label": "Day",
+              "kind": "select",
+              "choices": [
+                [
+                  "Sun",
+                  "Sunday"
+                ],
+                [
+                  "Mon",
+                  "Monday"
+                ],
+                [
+                  "Tue",
+                  "Tuesday"
+                ],
+                [
+                  "Wed",
+                  "Wednesday"
+                ],
+                [
+                  "Thu",
+                  "Thursday"
+                ],
+                [
+                  "Fri",
+                  "Friday"
+                ],
+                [
+                  "Sat",
+                  "Saturday"
+                ]
+              ]
+            },
+            {
+              "label": "Start time",
+              "kind": "time"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "navy-countdown",
@@ -432,7 +778,49 @@
       "description": "A chalkboard-style menu with the meal, time and price.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "title",
+          "label": "Title",
+          "def": "Wednesday Night Supper",
+          "max": 50
+        },
+        {
+          "p": "time",
+          "label": "Time",
+          "def": "5:30 – 6:30 PM",
+          "max": 40
+        },
+        {
+          "p": "place",
+          "label": "Place",
+          "def": "Fellowship Hall",
+          "max": 50
+        },
+        {
+          "p": "price",
+          "label": "Price",
+          "def": "$7 Adults · $4 Kids",
+          "blank": "hide",
+          "max": 50
+        },
+        {
+          "p": "menu",
+          "label": "Menu",
+          "type": "list",
+          "max": 7,
+          "item": "menu item",
+          "def": "Fried Chicken;Green Beans;Mac & Cheese;Yeast Rolls;Banana Pudding"
+        },
+        {
+          "p": "note",
+          "label": "Note at the bottom",
+          "def": "Reservations due Monday by noon — call the church office",
+          "blank": "hide",
+          "max": 90
+        }
+      ]
     },
     {
       "id": "youth-night",
@@ -444,7 +832,41 @@
       "description": "A colorful, energetic screen for youth events. Not a church announcement look.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "title",
+          "label": "Title",
+          "def": "Youth Night",
+          "max": 30
+        },
+        {
+          "p": "when",
+          "label": "When",
+          "def": "Wednesdays · 6:30 PM",
+          "max": 40
+        },
+        {
+          "p": "place",
+          "label": "Place",
+          "def": "The Youth Room",
+          "max": 40
+        },
+        {
+          "p": "line",
+          "label": "Who it's for",
+          "def": "Grades 6–12 · Everybody's welcome",
+          "max": 60
+        },
+        {
+          "p": "tags",
+          "label": "Highlights",
+          "type": "list",
+          "max": 5,
+          "item": "highlight",
+          "def": "Free Pizza;Games;Worship;Bring a Friend"
+        }
+      ]
     },
     {
       "id": "would-you-rather",
@@ -456,7 +878,29 @@
       "description": "Two-choice questions that get students talking.",
       "clock": false,
       "message": false,
-      "seconds": 30
+      "seconds": 30,
+      "fields": [
+        {
+          "p": "q",
+          "label": "Questions",
+          "type": "rows",
+          "max": 30,
+          "item": "question",
+          "hint": "Leave empty to use the built-in questions.",
+          "cols": [
+            {
+              "label": "Would you rather…",
+              "ph": "Be able to fly",
+              "w": 2
+            },
+            {
+              "label": "…or",
+              "ph": "Be invisible",
+              "w": 2
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "missions",
@@ -468,7 +912,55 @@
       "description": "A missionary or mission-trip spotlight with photos that flip through like scrapbook pages.",
       "clock": false,
       "message": false,
-      "seconds": 40
+      "seconds": 40,
+      "fields": [
+        {
+          "p": "trip",
+          "label": "Trip",
+          "def": "San José, Costa Rica",
+          "max": 50
+        },
+        {
+          "p": "dates",
+          "label": "Dates",
+          "def": "June 8–16, 2027",
+          "max": 40
+        },
+        {
+          "p": "blurb",
+          "label": "About the trip",
+          "def": "Our team is serving local families, leading kids' clubs and sharing Christ's love.",
+          "max": 160,
+          "area": true
+        },
+        {
+          "p": "ask",
+          "label": "Ask",
+          "def": "Pray for our team",
+          "max": 40
+        },
+        {
+          "p": "photos",
+          "label": "Photos",
+          "type": "rows",
+          "max": 20,
+          "item": "photo",
+          "hint": "Paste a link to each picture (it must start with https://). Leave empty to show sample frames.",
+          "cols": [
+            {
+              "label": "Picture link",
+              "kind": "url",
+              "ph": "https://…/photo.jpg",
+              "w": 3
+            },
+            {
+              "label": "Caption",
+              "ph": "Kids' club day",
+              "w": 2
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "bible-trivia",
@@ -492,7 +984,53 @@
       "description": "Honors church members' birthdays and anniversaries for the month.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "people",
+          "label": "Birthdays and anniversaries",
+          "type": "rows",
+          "max": 60,
+          "item": "person",
+          "hint": "The screen shows this month's names by itself. Leave empty to show sample names.",
+          "cols": [
+            {
+              "label": "Month/day",
+              "ph": "12/3"
+            },
+            {
+              "label": "Name",
+              "ph": "Betty Johnson",
+              "w": 2
+            },
+            {
+              "label": "Kind",
+              "kind": "select",
+              "choices": [
+                [
+                  "",
+                  "Birthday"
+                ],
+                [
+                  "anniversary",
+                  "Anniversary"
+                ]
+              ]
+            },
+            {
+              "label": "Years (anniversary)",
+              "ph": "45"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "celebrations",
@@ -504,7 +1042,60 @@
       "description": "Celebrates special moments in the life of the church.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "items",
+          "label": "Celebrations",
+          "type": "rows",
+          "max": 12,
+          "item": "celebration",
+          "def": "baptism|Emma Clark|Baptized Sunday, December 7;dedication|Noah James Miller|Son of Ben & Kate Miller;newmember|The Reed Family|Joined our church family December 7",
+          "cols": [
+            {
+              "label": "Kind",
+              "kind": "select",
+              "choices": [
+                [
+                  "baptism",
+                  "Baptism"
+                ],
+                [
+                  "dedication",
+                  "Baby dedication"
+                ],
+                [
+                  "newmember",
+                  "New member"
+                ]
+              ]
+            },
+            {
+              "label": "Name",
+              "ph": "Emma Clark",
+              "w": 2
+            },
+            {
+              "label": "Short line",
+              "ph": "Baptized Sunday, December 7",
+              "w": 2
+            },
+            {
+              "label": "Photo link (optional)",
+              "kind": "url",
+              "ph": "https://…",
+              "w": 2
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "seasons",
@@ -516,7 +1107,58 @@
       "description": "Shows the current season of the year with a matching verse.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "season",
+          "label": "Season",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Follow the church calendar"
+            ],
+            [
+              "advent",
+              "Advent"
+            ],
+            [
+              "christmas",
+              "Christmas"
+            ],
+            [
+              "lent",
+              "Lent"
+            ],
+            [
+              "easter",
+              "Easter"
+            ],
+            [
+              "pentecost",
+              "Pentecost"
+            ],
+            [
+              "thanksgiving",
+              "Thanksgiving"
+            ]
+          ]
+        },
+        {
+          "p": "line",
+          "label": "Extra line (optional)",
+          "def": "",
+          "max": 90,
+          "ph": "Like: Join us Sunday at 11 AM"
+        }
+      ]
     },
     {
       "id": "advent",
@@ -528,7 +1170,43 @@
       "description": "Real candle flames light one more candle each week, with the week's theme, verse and days until Christmas.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "line",
+          "label": "Extra line (optional)",
+          "def": "",
+          "max": 90,
+          "ph": "Like: Join us Sunday at 11 AM"
+        },
+        {
+          "p": "verse",
+          "label": "Bible verse (optional)",
+          "type": "rows",
+          "max": 1,
+          "item": "verse",
+          "hint": "Leave empty to use the built-in verse for the season.",
+          "cols": [
+            {
+              "label": "Verse",
+              "ph": "For unto us a child is born…",
+              "w": 3
+            },
+            {
+              "label": "Reference",
+              "ph": "Isaiah 9:6",
+              "w": 1
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "christmas",
@@ -540,7 +1218,43 @@
       "description": "Counts down to Christmas, then says Merry Christmas through January 5. Luke 2:11.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "line",
+          "label": "Extra line (optional)",
+          "def": "",
+          "max": 90,
+          "ph": "Like: Join us Sunday at 11 AM"
+        },
+        {
+          "p": "verse",
+          "label": "Bible verse (optional)",
+          "type": "rows",
+          "max": 1,
+          "item": "verse",
+          "hint": "Leave empty to use the built-in verse for the season.",
+          "cols": [
+            {
+              "label": "Verse",
+              "ph": "For unto us a child is born…",
+              "w": 3
+            },
+            {
+              "label": "Reference",
+              "ph": "Isaiah 9:6",
+              "w": 1
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "lent",
@@ -552,7 +1266,43 @@
       "description": "For Ash Wednesday through Holy Week, with a softly flickering candle. Joel 2:13.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "line",
+          "label": "Extra line (optional)",
+          "def": "",
+          "max": 90,
+          "ph": "Like: Join us Sunday at 11 AM"
+        },
+        {
+          "p": "verse",
+          "label": "Bible verse (optional)",
+          "type": "rows",
+          "max": 1,
+          "item": "verse",
+          "hint": "Leave empty to use the built-in verse for the season.",
+          "cols": [
+            {
+              "label": "Verse",
+              "ph": "For unto us a child is born…",
+              "w": 3
+            },
+            {
+              "label": "Reference",
+              "ph": "Isaiah 9:6",
+              "w": 1
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "easter",
@@ -564,7 +1314,43 @@
       "description": "Counts down to Easter, then proclaims He Is Risen! until Pentecost.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "line",
+          "label": "Extra line (optional)",
+          "def": "",
+          "max": 90,
+          "ph": "Like: Join us Sunday at 11 AM"
+        },
+        {
+          "p": "verse",
+          "label": "Bible verse (optional)",
+          "type": "rows",
+          "max": 1,
+          "item": "verse",
+          "hint": "Leave empty to use the built-in verse for the season.",
+          "cols": [
+            {
+              "label": "Verse",
+              "ph": "For unto us a child is born…",
+              "w": 3
+            },
+            {
+              "label": "Reference",
+              "ph": "Isaiah 9:6",
+              "w": 1
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "easter-garden",
@@ -576,7 +1362,43 @@
       "description": "A springtime Easter screen with drifting petals.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "line",
+          "label": "Extra line (optional)",
+          "def": "",
+          "max": 90,
+          "ph": "Like: Join us Sunday at 11 AM"
+        },
+        {
+          "p": "verse",
+          "label": "Bible verse (optional)",
+          "type": "rows",
+          "max": 1,
+          "item": "verse",
+          "hint": "Leave empty to use the built-in verse for the season.",
+          "cols": [
+            {
+              "label": "Verse",
+              "ph": "For unto us a child is born…",
+              "w": 3
+            },
+            {
+              "label": "Reference",
+              "ph": "Isaiah 9:6",
+              "w": 1
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "pentecost",
@@ -588,7 +1410,43 @@
       "description": "Rays of light and rising embers for Pentecost Sunday.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "line",
+          "label": "Extra line (optional)",
+          "def": "",
+          "max": 90,
+          "ph": "Like: Join us Sunday at 11 AM"
+        },
+        {
+          "p": "verse",
+          "label": "Bible verse (optional)",
+          "type": "rows",
+          "max": 1,
+          "item": "verse",
+          "hint": "Leave empty to use the built-in verse for the season.",
+          "cols": [
+            {
+              "label": "Verse",
+              "ph": "For unto us a child is born…",
+              "w": 3
+            },
+            {
+              "label": "Reference",
+              "ph": "Isaiah 9:6",
+              "w": 1
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "thanksgiving",
@@ -600,7 +1458,43 @@
       "description": "Counts down to Thanksgiving with Psalm 107:1 and soft falling leaves.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Church name",
+          "def": "Grace Fellowship Church",
+          "max": 60,
+          "biz": true
+        },
+        {
+          "p": "line",
+          "label": "Extra line (optional)",
+          "def": "",
+          "max": 90,
+          "ph": "Like: Join us Sunday at 11 AM"
+        },
+        {
+          "p": "verse",
+          "label": "Bible verse (optional)",
+          "type": "rows",
+          "max": 1,
+          "item": "verse",
+          "hint": "Leave empty to use the built-in verse for the season.",
+          "cols": [
+            {
+              "label": "Verse",
+              "ph": "For unto us a child is born…",
+              "w": 3
+            },
+            {
+              "label": "Reference",
+              "ph": "Isaiah 9:6",
+              "w": 1
+            }
+          ]
+        }
+      ]
     }
   ]
 }
