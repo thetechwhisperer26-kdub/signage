@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
+<!-- Client dashboard, version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -344,13 +344,35 @@
   .icon { margin-right:4px; }
   .scr .ln .ovtag { font-size:11px; padding:1px 8px; }
   @media (max-width:640px) { .srow2 { grid-template-columns:1fr; } .srow2 .side { text-align:left; } }
+  /* version 11.4: people, activity, screen limit, locations */
+  .limitbar { grid-column:1 / -1; display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:14px; }
+  .limitbar .count { font-weight:700; } .limitbar .count small { display:block; font-weight:400; color:var(--muted); font-size:13px; margin-top:2px; }
+  .limitbar .btn { margin-left:auto; }
+  .meter { height:8px; border-radius:99px; background:#E5E7EB; overflow:hidden; width:160px; } .meter i { display:block; height:100%; background:var(--brand); }
+  .scr .acts { display:flex; gap:8px; flex-wrap:wrap; } .scr .acts .btn.danger { margin-left:auto; color:var(--bad); }
+  .people { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:6px; }
+  .prow { display:grid; grid-template-columns:1fr 150px auto; gap:10px; align-items:center; padding:10px 14px; border-top:1px solid var(--line); }
+  .prow:first-child { border-top:0; } .prow .em { font-weight:600; word-break:break-all; } .prow .em small { display:block; font-weight:400; color:var(--muted); font-size:12.5px; }
+  .prow select { margin:0; }
+  .addp { display:grid; grid-template-columns:1fr 150px auto; gap:10px; align-items:end; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-top:14px; }
+  .addp label { margin-top:0; }
+  .roles { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; font-size:13.5px; }
+  .roles div { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; } .roles b { display:block; margin-bottom:3px; }
+  .acts-list { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:6px; }
+  .arow { display:grid; grid-template-columns:150px 1fr; gap:12px; padding:9px 14px; border-top:1px solid var(--line); font-size:14px; }
+  .arow:first-child { border-top:0; } .arow .when { color:var(--muted); font-size:13px; } .arow .by { color:var(--muted); font-size:12.5px; display:block; margin-top:2px; }
+  .switch { margin-left:8px; } header .who select { background:transparent; border:1px solid rgba(255,255,255,.6); color:inherit; border-radius:6px; padding:2px 6px; font-size:12px; margin:0 0 0 8px; width:auto; }
+  header .who select option { color:#111; }
+  .pick { display:block; width:100%; text-align:left; border:1px solid var(--line); background:#fff; border-radius:10px; padding:12px 14px; margin-top:8px; font:inherit; font-weight:700; cursor:pointer; color:var(--text); }
+  .pick:hover { border-color:var(--brand); } .pick small { display:block; font-weight:400; color:var(--muted); font-size:13px; }
+  @media (max-width:640px) { .prow, .addp { grid-template-columns:1fr; } .roles { grid-template-columns:1fr; } .arow { grid-template-columns:1fr; gap:2px; } }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap hdr"><div class="logo-l"><img id="wsLogo" alt="Whisper Screens"><span id="wsText">Whisper Screens</span></div><div class="mid"><h1 id="biz">Your screens</h1><div class="sub" id="sub">Loading&hellip;</div><div class="who" id="who"></div></div><div class="logo-r"><img id="clLogo" alt=""></div></div>
   <div class="nav" id="nav" style="display:none">
-    <button data-p="playlists" class="on">Playlists</button><button data-p="schedules">Schedules</button><button data-p="screens">Screens</button><button data-p="catalog">Catalog</button><button data-p="menu" style="display:none">Menu</button><button data-p="info">Business info</button>
+    <button data-p="playlists" class="on">Playlists</button><button data-p="schedules">Schedules</button><button data-p="screens">Screens</button><button data-p="catalog">Catalog</button><button data-p="menu" style="display:none">Menu</button><button data-p="info">Business info</button><button data-p="people" style="display:none">People</button><button data-p="activity">Activity</button>
   </div>
 </header>
 <section id="login" class="login" style="display:none">
@@ -368,6 +390,12 @@
       <h2 class="lh">Confirm your email</h2>
       <p class="note" id="vText"></p>
       <div class="actions"><button class="btn primary" id="vDone">I’ve confirmed it</button><button class="btn" id="vResend">Send the link again</button></div>
+      <button class="linkbtn lout">Use a different account</button>
+    </div>
+    <div id="lpick" style="display:none">
+      <h2 class="lh">Choose a location</h2>
+      <p class="note">This account can open more than one location.</p>
+      <div id="pickList"></div>
       <button class="linkbtn lout">Use a different account</button>
     </div>
     <div id="lnone" style="display:none">
@@ -394,6 +422,8 @@
   </section>
   <section class="page" id="p-menu"></section>
   <section class="page" id="p-info"></section>
+  <section class="page" id="p-people"></section>
+  <section class="page" id="p-activity"></section>
 </main>
 <section id="catalog" style="display:none"></section>
 <div id="viewer"><div class="vbox"><div class="vhead"><span class="t" id="vTitle"></span><button class="mini" id="vClose">Close ✕</button></div><div class="vscr" id="vScr"></div></div></div>
@@ -469,7 +499,7 @@
   var TRANSITIONS = ['Fade', 'Slide from left', 'Slide from right', 'Wipe', 'Diagonal wipe', 'Circle reveal', 'Zoom in', 'Zoom out', 'None'];
   var OFFLINE_MIN = 12;           // a screen that hasn't reported in this long shows as offline (it reports every 5 minutes)
   var TEMPLATES = window.__EMU && window.__TEMPLATES ? window.__TEMPLATES : new URL('templates/', location.href).href;
-  var C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null }; // live copies of this client's data
+  var C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null, log: [], places: [] }; // live copies of this client's data
   var unsub = [], loaded = false, USER = null;
 
   function fb_cref() { return db.collection('clients').doc(CLIENT); }
@@ -510,9 +540,57 @@
       checkMinutes: 0, timezone: cl.timezone || 'America/New_York', signedInAs: USER ? USER.email : '',
       logos: cl.logos || {}, screens: screens, slides: slides,
       playlists: fb_sortedPlaylists().map(function (p) { return { name: p.name, color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#64748B' }; }),
-      schedules: schedules, info: fb_info()
+      schedules: schedules, info: fb_info(),
+      role: fb_role(), people: fb_people(), limit: fb_limit(), used: screens.length, log: C.log, places: C.places
     };
   }
+  /* ---------- version 11.4: who may do what ---------- */
+  function fb_me() { return USER && USER.email ? USER.email.toLowerCase() : ''; }
+  function fb_members() { return ((C.client && C.client.members) || []).map(fb_low); }
+  // Locations made before version 11.4 have no admins list: everyone on the list counts as a location admin.
+  function fb_admins() { var c = C.client || {}; return (Array.isArray(c.admins) ? c.admins : (c.members || [])).map(fb_low); }
+  function fb_role() { return fb_admins().indexOf(fb_me()) > -1 ? 'admin' : 'editor'; }
+  function fb_isLocAdmin() { return fb_role() === 'admin'; }
+  function fb_people() {
+    var a = fb_admins();
+    return fb_members().map(function (e) { return { email: e, role: a.indexOf(e) > -1 ? 'admin' : 'editor', me: e === fb_me() }; })
+      .sort(function (x, y) { return (x.role === y.role ? 0 : x.role === 'admin' ? -1 : 1) || x.email.localeCompare(y.email); });
+  }
+  function fb_limit() { var n = C.client && C.client.screenLimit; return typeof n === 'number' && n >= 0 ? n : 5; }
+  // The count Firebase keeps (it must match exactly when a screen is paired or removed).
+  function fb_usedCount() { var n = C.client && C.client.screensUsed; return typeof n === 'number' ? n : 0; }
+  // One line in the Activity page for each change. Firebase stamps the name and time itself.
+  function fb_log(what) {
+    if (!USER || !what) return;
+    fb_cref().collection('log').add({ by: fb_me(), at: FV.serverTimestamp(), what: String(what).slice(0, 300) }).catch(function () {});
+  }
+  function fb_scrName(code) { var s = C.screens[code]; return s ? (s.name || code) : code; }
+  function fb_q(v) { return '“' + String(v || '').slice(0, 80) + '”'; }
+  var LOG_TEXT = {
+    saveSlide: function (s) { return 'Changed the slide ' + fb_q(s.name); },
+    addQuickSlide: function (s) { return 'Added a quick slide ' + fb_q((s.quick || {}).headline || '') + ' to ' + fb_q(s.playlist); },
+    addPresentation: function (s) { return 'Added ' + fb_q(s.name) + ' to ' + fb_q(s.playlist); },
+    addPicture: function (s) { return 'Added a picture ' + fb_q(s.name) + ' to ' + fb_q(s.playlist); },
+    deleteSlide: function (s) { return 'Deleted the slide ' + fb_q(s.name); },
+    moveSlide: function (s) { return 'Moved the slide ' + fb_q(s.name); },
+    saveSlideLink: function (s) { return 'Edited the words on ' + fb_q(s.name); },
+    saveInfo: function () { return 'Changed the business info'; },
+    setScreenRotate: function (c, r) { return 'Set ' + fb_q(fb_scrName(c)) + ' to ' + (Number(r) ? 'tall (turned sideways)' : 'wide'); },
+    clientReload: function (c) { return 'Restarted the screen ' + fb_q(fb_scrName(c)); },
+    createPlaylist: function (n) { return 'Made the playlist ' + fb_q(n); },
+    renamePlaylist: function (a, b) { return 'Renamed the playlist ' + fb_q(a) + ' to ' + fb_q(b); },
+    copyPlaylist: function (a, b) { return 'Copied the playlist ' + fb_q(a) + ' as ' + fb_q(b); },
+    deletePlaylist: function (n) { return 'Deleted the playlist ' + fb_q(n); },
+    createSchedule: function (n) { return 'Made the schedule ' + fb_q(n); },
+    renameSchedule: function (a, b) { return 'Renamed the schedule ' + fb_q(a) + ' to ' + fb_q(b); },
+    deleteSchedule: function (n) { return 'Deleted the schedule ' + fb_q(n); },
+    saveScheduleRow: function (x) { return 'Changed the schedule ' + fb_q(x.schedule); },
+    deleteScheduleRow: function (x) { return 'Removed a line from the schedule ' + fb_q(x.schedule); },
+    moveScheduleRow: function (x) { return 'Reordered the schedule ' + fb_q(x.schedule); },
+    setScreenSchedule: function (c, s) { return s ? 'Set ' + fb_q(fb_scrName(c)) + ' to follow ' + fb_q(s) : 'Took the schedule off ' + fb_q(fb_scrName(c)); },
+    saveScheduleSettings: function (x) { return 'Changed the settings of the schedule ' + fb_q(x.schedule); },
+    addTakeover: function (x) { return 'Added a takeover message ' + fb_q(x.headline) + ' to ' + fb_q(x.schedule); }
+  };
 
   /* ---------- small checks, same as the Sheet version ---------- */
   function fb_cleanName(name, what) {
@@ -663,6 +741,64 @@
     clientReload: function (code) {
       if (!C.screens[code]) throw new Error('Screen not found.');
       return db.collection('screens').doc(code).update({ reloadAt: FV.serverTimestamp() });
+    },
+
+    /* ----- version 11.4: location admins only (Firebase checks this too) ----- */
+    // Pair a waiting TV: the screen, its key and the screen count change together, or not at all.
+    pairScreen: function (code, name) {
+      if (!fb_isLocAdmin()) throw new Error('Only a location admin can pair a screen.');
+      code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      name = fb_cleanName(name, 'screen');
+      if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) throw new Error('Please type the 6 letters and numbers shown on the TV.');
+      if (fb_vals(C.screens).some(function (s) { return s.approved && fb_low(s.name) === fb_low(name); })) throw new Error('You already have a screen called “' + name + '”. Please pick another name.');
+      var used = fb_usedCount(), limit = fb_limit();
+      if (Math.max(used, fb_myScreens().length) >= limit) throw new Error('LIMIT');
+      var ref = db.collection('screens').doc(code);
+      return ref.get().then(function (d) {
+        if (!d.exists) throw new Error('No screen is showing the code ' + code + '. Check the letters on the TV and try again.');
+        var s = d.data();
+        if (s.approved || s.clientId) throw new Error('That screen is already paired.');
+        var sched = fb_regularNames()[0] || '';
+        var b = db.batch();
+        b.update(ref, { approved: true, clientId: CLIENT, name: name, schedule: sched });
+        b.set(db.collection('screenUids').doc(s.uid), { clientId: CLIENT, code: code });
+        b.update(fb_cref(), { screensUsed: used + 1, lastScreen: code });
+        return b.commit().then(function () { return name; });
+      }, function (e) {
+        if (e && /permission/.test(e.code || '')) throw new Error('No screen is showing the code ' + code + '. Check the letters on the TV and try again.');
+        throw e;
+      });
+    },
+    renameScreen: function (code, name) {
+      if (!fb_isLocAdmin()) throw new Error('Only a location admin can rename a screen.');
+      if (!C.screens[code]) throw new Error('Screen not found.');
+      name = fb_cleanName(name, 'screen');
+      if (fb_vals(C.screens).some(function (s) { return s.approved && s.code !== code && fb_low(s.name) === fb_low(name); })) throw new Error('You already have a screen called “' + name + '”. Please pick another name.');
+      return db.collection('screens').doc(code).update({ name: name });
+    },
+    removeScreen: function (code) {
+      if (!fb_isLocAdmin()) throw new Error('Only a location admin can remove a screen.');
+      var s = C.screens[code]; if (!s) throw new Error('Screen not found.');
+      var used = fb_usedCount();
+      if (used < 1) throw new Error('This location’s screen count needs a quick fix by Whisper Screens. Please contact them.');
+      var b = db.batch();
+      b.delete(db.collection('screens').doc(code));
+      if (s.uid) b.delete(db.collection('screenUids').doc(s.uid));
+      b.update(fb_cref(), { screensUsed: used - 1, lastScreen: code });
+      return b.commit();
+    },
+    // Who may sign in, and who is a location admin.
+    savePeople: function (list) {
+      if (!fb_isLocAdmin()) throw new Error('Only a location admin can change who signs in.');
+      var members = [], admins = [];
+      list.forEach(function (p) {
+        var e = fb_low(p.email);
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) || e.length > 120 || members.indexOf(e) > -1) return;
+        members.push(e); if (p.role === 'admin') admins.push(e);
+      });
+      if (!admins.length) throw new Error('Every location needs at least one location admin.');
+      if (members.length > 25) throw new Error('A location can have up to 25 people.');
+      return fb_cref().update({ members: members, admins: admins });
     },
 
     createPlaylist: function (name) {
@@ -835,6 +971,9 @@
       if (!auth.currentUser) throw new Error('SIGNIN');
       if (!API[fn]) throw new Error('Unknown request.');
       return API[fn].apply(null, args || []);
+    }).then(function (r) {
+      if (LOG_TEXT[fn]) { try { fb_log(LOG_TEXT[fn].apply(null, args || [])); } catch (e) {} }
+      return r;
     }).then(ok || function () {}, function (e) {
       var msg = fb_friendly(e);
       if (msg.indexOf('SIGNIN') !== -1) { showLogin(); return; }
@@ -852,7 +991,7 @@
   }
 
   /* ---------- live data ---------- */
-  function fb_stopData() { unsub.forEach(function (u) { try { u(); } catch (e) {} }); unsub = []; loaded = false; C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null }; }
+  function fb_stopData() { unsub.forEach(function (u) { try { u(); } catch (e) {} }); unsub = []; loaded = false; C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null, log: [], places: [] }; }
   var pendingRender = false;
   function fb_refresh() {
     if (!loaded) return;
@@ -898,6 +1037,13 @@
       if (!loaded && d.metadata.fromCache) return;
       C.info = d.exists ? d.data() : null; fb_refresh();
     }, function () { C.info = null; }));
+    // Activity log: the last 100 changes. It never blocks the page.
+    unsub.push(fb_cref().collection('log').orderBy('at', 'desc').limit(100).onSnapshot(function (qs) {
+      var l = []; qs.forEach(function (d) { var x = d.data(); l.push({ by: x.by || '', at: fb_ms(x.at), what: x.what || '' }); });
+      C.log = l; if (loaded) { data = fb_buildData(); renderActivity(); }
+    }, function () { C.log = []; }));
+    // Every location this email can open (for the "Switch location" list).
+    fb_places().then(function (l) { C.places = l; if (loaded) { data = fb_buildData(); renderWho(); } }, function () {});
     unsub.push(db.collection('screens').where('clientId', '==', CLIENT).onSnapshot(function (qs) {
       if (!loaded && qs.metadata.fromCache) return;
       var m = {}; qs.forEach(function (d) { m[d.id] = Object.assign({ code: d.id }, d.data()); });
@@ -1048,13 +1194,26 @@
     document.getElementById('biz').textContent = data.business || 'Your screens';
     setLogos(data.logos || {});
     document.getElementById('sub').textContent = 'Changes show on your screens within a few seconds.';
+    renderWho();
+    var pb = document.querySelector('#nav button[data-p="people"]');
+    pb.style.display = data.role === 'admin' ? '' : 'none';
+    if (PAGE === 'people' && data.role !== 'admin') goPage('playlists');
+    if (!CUR || !data.playlists.some(function (p) { return p.name === CUR; })) CUR = data.playlists.length ? data.playlists[0].name : null;
+    renderPlaylists(); renderSchedules(); renderScreens(); renderInfo(); renderMenu(); renderPeople(); renderActivity();
+  }
+  function renderWho() {
     var who = document.getElementById('who');
-    who.textContent = 'Signed in as ' + data.signedInAs;
+    who.textContent = 'Signed in as ' + data.signedInAs + (data.role === 'admin' ? ' · location admin' : ' · editor');
+    if (data.places.length > 1) {
+      var sw = el('select'); sw.setAttribute('aria-label', 'Switch location');
+      data.places.forEach(function (p) { var o = el('option', null, p.name); o.value = p.id; sw.appendChild(o); });
+      sw.value = CLIENT;
+      sw.onchange = function () { location.href = location.pathname + '?c=' + encodeURIComponent(sw.value); };
+      who.appendChild(sw);
+    }
     var out = el('button', null, 'Sign out');
     out.onclick = fb_signOutNow;
     who.appendChild(out);
-    if (!CUR || !data.playlists.some(function (p) { return p.name === CUR; })) CUR = data.playlists.length ? data.playlists[0].name : null;
-    renderPlaylists(); renderSchedules(); renderScreens(); renderInfo(); renderMenu();
   }
   document.getElementById('nav').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -1933,7 +2092,22 @@
   /* ------------------------------------------------------------ screens */
   function renderScreens() {
     var box = document.getElementById('screens'); box.textContent = '';
-    if (!data.screens.length) { box.appendChild(el('div', 'empty', 'No screens are connected yet.')); return; }
+    var isAdm = data.role === 'admin';
+    // How many screens this location has, out of how many it may have.
+    var bar = el('div', 'limitbar'), cnt = el('div', 'count', data.used + ' of ' + data.limit + ' screens used');
+    cnt.appendChild(el('small', null, data.used >= data.limit ? 'To add more screens, contact Whisper Screens.' : (data.limit - data.used) + ' more can be paired.'));
+    var mt = el('div', 'meter'), mi = el('i'); mi.style.width = Math.min(100, data.limit ? data.used / data.limit * 100 : 100) + '%'; mt.appendChild(mi);
+    bar.appendChild(cnt); bar.appendChild(mt);
+    if (isAdm) {
+      var pb = el('button', 'btn primary', '+ Pair a new screen');
+      pb.onclick = function () {
+        if (data.used >= data.limit) { toastErr('You’ve used ' + data.used + ' of ' + data.limit + ' screens. Contact Whisper Screens to add more.'); return; }
+        pairForm();
+      };
+      bar.appendChild(pb);
+    }
+    box.appendChild(bar);
+    if (!data.screens.length) { box.appendChild(el('div', 'empty', isAdm ? 'No screens are connected yet. Click “Pair a new screen” to add one.' : 'No screens are connected yet.')); return; }
     var regular = data.schedules.filter(function (x) { return x.override === 'None'; }).map(function (x) { return x.name; });
     data.screens.forEach(function (s) {
       var c = el('div', 'scr' + (s.online ? '' : ' off'));
@@ -1948,7 +2122,8 @@
           toast(sel.value ? s.name + ' now follows “' + sel.value + '”.' : s.name + ' has no schedule now. It shows a “No schedule is set” slide.'); load();
         });
       };
-      // How the TV hangs: normal (wide) or turned on its side (tall). The player turns the picture to match.
+      // How the TV hangs: normal (wide) or turned on its side (tall). The player turns the picture to match. Location admins only.
+      if (isAdm) {
       var rot = field(c, 'How it hangs', select(['Normal (wide)', 'Turned right (tall)', 'Turned left (tall)'], ['Normal (wide)', 'Turned right (tall)', 'Turned left (tall)'][[0, 90, 270].indexOf(s.rotate || 0)]));
       rot.onchange = function () {
         var r = [0, 90, 270][rot.selectedIndex]; rot.disabled = true;
@@ -1956,6 +2131,7 @@
           toast(r ? s.name + ' now shows tall. If the picture is upside down, choose the other “Turned” option.' : s.name + ' is back to wide.'); load();
         }, function () { rot.disabled = false; });
       };
+      }
       var also = data.schedules.filter(function (x) { return sentTo(x, s); });
       var al = el('div', 'ln', 'Also playing: ');
       if (also.length) also.forEach(function (x) { al.appendChild(el('span', 'ovtag ov-' + x.override.toLowerCase(), (x.override === 'Include' ? '☑ ' : '⇄ ') + x.name + (x.start || x.end ? ' · ' + datesText(x) : ''))); al.appendChild(document.createTextNode(' ')); });
@@ -1968,7 +2144,140 @@
         b2.disabled = true; b2.textContent = 'Restarting…';
         call('clientReload', [s.code], function () { b2.textContent = 'Restart requested ✓'; toast('The screen will restart at its next check-in.'); });
       };
-      c.appendChild(b2); box.appendChild(c);
+      var acts = el('div', 'acts'); acts.appendChild(b2);
+      if (isAdm) {
+        var rn = el('button', 'btn', 'Rename');
+        rn.onclick = function () {
+          askName('Rename this screen', 'The new name shows here and in Activity.', s.name, 'Rename', function (v) {
+            call('renameScreen', [s.code, v], function () { toast('Renamed to “' + v + '”.'); fb_log('Renamed the screen ' + fb_q(s.name) + ' to ' + fb_q(v)); });
+          });
+        };
+        var rm = el('button', 'btn danger', 'Remove');
+        confirmBtn(rm, 'Tap again to remove', function () {
+          call('removeScreen', [s.code], function () { toast(s.name + ' was removed. The TV goes back to showing a pairing code.'); fb_log('Removed the screen ' + fb_q(s.name)); },
+               function () { rm.disabled = false; rm.textContent = 'Remove'; });
+        });
+        acts.appendChild(rn); acts.appendChild(rm);
+      }
+      c.appendChild(acts); box.appendChild(c);
+    });
+  }
+
+  /* ------------------------------------------- version 11.4: pair a screen */
+  function pairForm() {
+    var box = el('div');
+    box.appendChild(el('p', 'note', 'Turn on the TV and open the Whisper Screens player link. It shows a 6-character code. Type that code here and give the screen a name.'));
+    var code = field(box, 'Code on the TV', input('text', '', 'e.g. YHLVFT'));
+    code.maxLength = 6; code.style.textTransform = 'uppercase'; code.autocomplete = 'off';
+    var name = field(box, 'Screen name', input('text', '', 'e.g. Front counter'));
+    name.maxLength = 40;
+    box.appendChild(el('p', 'note', 'This uses 1 of your ' + data.limit + ' screens (' + data.used + ' used so far).'));
+    var acts = el('div', 'actions'), ok = el('button', 'btn primary', 'Pair this screen'), no = el('button', 'btn', 'Cancel');
+    no.onclick = closePanel;
+    ok.onclick = function () {
+      if (!code.value.trim()) { code.focus(); return; }
+      if (!name.value.trim()) { name.focus(); return; }
+      ok.disabled = true; ok.textContent = 'Pairing…';
+      var c = code.value.trim().toUpperCase(), n = name.value.trim();
+      Promise.resolve().then(function () { return API.pairScreen(c, n); }).then(function (nm) {
+        fb_log('Paired a new screen ' + fb_q(nm) + ' (code ' + c + ')');
+        closePanel(); toast('“' + nm + '” is paired. It starts playing within a few seconds.');
+      }, function (e) {
+        ok.disabled = false; ok.textContent = 'Pair this screen';
+        var m = e && e.message === 'LIMIT' ? 'You’ve used all ' + data.limit + ' of your screens. Contact Whisper Screens to add more.' : fb_friendly(e);
+        toastErr(m);
+      });
+    };
+    code.onkeydown = name.onkeydown = function (e) { if (e.key === 'Enter') ok.click(); };
+    acts.appendChild(no); acts.appendChild(ok); box.appendChild(acts);
+    openPanel('Pair a new screen', box);
+    setTimeout(function () { code.focus(); }, 50);
+  }
+
+  /* ------------------------------------------------ version 11.4: people */
+  function renderPeople() {
+    var box = document.getElementById('p-people'); if (!box) return;
+    box.textContent = '';
+    if (!data || data.role !== 'admin') return;
+    box.appendChild(el('p', 'note', 'Everyone who can sign in to ' + (data.business || 'this location') + '. Changes take effect right away; a person you remove loses access immediately.'));
+    var roles = el('div', 'roles');
+    var r1 = el('div'); r1.appendChild(el('b', null, 'Location admin')); r1.appendChild(document.createTextNode('Everything an editor can do, plus add or remove people, pair new screens, and rename, turn or remove screens.'));
+    var r2 = el('div'); r2.appendChild(el('b', null, 'Editor')); r2.appendChild(document.createTextNode('Slides, playlists, schedules, menus and business info. Can pick a screen’s schedule and restart it.'));
+    roles.appendChild(r1); roles.appendChild(r2); box.appendChild(roles);
+    var list = el('div', 'people');
+    var adminsLeft = data.people.filter(function (p) { return p.role === 'admin'; }).length;
+    function save(next, done, what) {
+      call('savePeople', [next], function () { toast('Saved.'); fb_log(what); if (done) done(); }, function () { renderPeople(); });
+    }
+    data.people.forEach(function (p) {
+      var row = el('div', 'prow'), em = el('div', 'em', p.email);
+      if (p.me) em.appendChild(el('small', null, 'This is you'));
+      row.appendChild(em);
+      var sel = select(['Location admin', 'Editor'], p.role === 'admin' ? 'Location admin' : 'Editor');
+      sel.setAttribute('aria-label', 'Role for ' + p.email);
+      sel.onchange = function () {
+        var role = sel.value === 'Location admin' ? 'admin' : 'editor';
+        if (role === 'editor' && p.role === 'admin' && adminsLeft <= 1) { toastErr('Every location needs at least one location admin. Make someone else a location admin first.'); sel.value = 'Location admin'; return; }
+        sel.disabled = true;
+        save(data.people.map(function (x) { return { email: x.email, role: x.email === p.email ? role : x.role }; }), null,
+             'Made ' + p.email + ' ' + (role === 'admin' ? 'a location admin' : 'an editor'));
+      };
+      row.appendChild(sel);
+      var rm = el('button', 'mini danger', p.me ? 'Remove me' : 'Remove');
+      confirmBtn(rm, 'Tap again', function () {
+        if (p.role === 'admin' && adminsLeft <= 1) { toastErr('Every location needs at least one location admin. Make someone else a location admin first.'); rm.disabled = false; rm.textContent = p.me ? 'Remove me' : 'Remove'; return; }
+        save(data.people.filter(function (x) { return x.email !== p.email; }), p.me ? function () { setTimeout(function () { location.reload(); }, 800); } : null, 'Removed ' + p.email);
+      });
+      row.appendChild(rm);
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+    var add = el('div', 'addp');
+    var w1 = el('div'), em = field(w1, 'Add a person (email address)', input('email', '', 'name@example.com'));
+    var w2 = el('div'), rl = field(w2, 'Role', select(['Editor', 'Location admin'], 'Editor'));
+    var go = el('button', 'btn primary', 'Add');
+    go.onclick = function () {
+      var e = em.value.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { toastErr('Please type a full email address.'); em.focus(); return; }
+      if (data.people.some(function (x) { return x.email === e; })) { toastErr(e + ' is already on the list.'); return; }
+      if (data.people.length >= 25) { toastErr('A location can have up to 25 people.'); return; }
+      var role = rl.value === 'Location admin' ? 'admin' : 'editor';
+      go.disabled = true;
+      save(data.people.concat([{ email: e, role: role }]), null, 'Added ' + e + ' as ' + (role === 'admin' ? 'a location admin' : 'an editor'));
+    };
+    em.onkeydown = function (ev) { if (ev.key === 'Enter') go.click(); };
+    add.appendChild(w1); add.appendChild(w2); add.appendChild(go); box.appendChild(add);
+    var link = location.origin + location.pathname + '?c=' + CLIENT;
+    var tip = el('div', 'ctip');
+    tip.appendChild(document.createTextNode('After you add someone, send them this link. They sign in with Google, or make a password with the same email address: '));
+    tip.appendChild(el('b', null, link));
+    var cp = el('button', 'mini', 'Copy link'); cp.style.marginLeft = '8px';
+    cp.onclick = function () { try { navigator.clipboard.writeText(link).then(function () { toast('Link copied.'); }); } catch (e) { toast(link); } };
+    tip.appendChild(cp); box.appendChild(tip);
+  }
+
+  /* ---------------------------------------------- version 11.4: activity */
+  function renderActivity() {
+    var box = document.getElementById('p-activity'); if (!box || !data) return;
+    box.textContent = '';
+    box.appendChild(el('p', 'note', 'The last 100 changes at this location: who made them and when. Nobody can edit or delete these lines.'));
+    if (!data.log.length) { box.appendChild(el('div', 'empty', 'No changes recorded yet.')); return; }
+    var list = el('div', 'acts-list');
+    data.log.forEach(function (x) {
+      var r = el('div', 'arow'), d = x.at ? new Date(x.at) : null;
+      r.appendChild(el('div', 'when', d ? d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'just now'));
+      var w = el('div', null, x.what); w.appendChild(el('span', 'by', x.by === fb_me() ? 'You (' + x.by + ')' : x.by));
+      r.appendChild(w); list.appendChild(r);
+    });
+    box.appendChild(list);
+  }
+
+  /* --------------------------------------------- version 11.4: locations */
+  // Every location this email can open, by name.
+  function fb_places() {
+    return db.collection('clients').where('members', 'array-contains', fb_me()).get().then(function (qs) {
+      var l = []; qs.forEach(function (d) { l.push({ id: d.id, name: (d.data().name || d.id) }); });
+      return l.sort(function (a, b) { return a.name.localeCompare(b.name); });
     });
   }
 
@@ -2563,7 +2872,7 @@
   }
   /* ------------------------------------------------------------ sign-in (Firebase) */
   function fb_showOnly(id) {
-    ['lsign', 'lverify', 'lnone'].forEach(function (x) { document.getElementById(x).style.display = x === id ? '' : 'none'; });
+    ['lsign', 'lverify', 'lnone', 'lpick'].forEach(function (x) { document.getElementById(x).style.display = x === id ? '' : 'none'; });
   }
   function showLogin() {
     fb_stopData(); data = null;
@@ -2663,7 +2972,38 @@
   function fb_signOutNow() { fb_stopData(); auth.signOut().then(function () { location.reload(); }, function () { location.reload(); }); }
 
   function linkProblem(msg) { document.getElementById('sub').textContent = msg; }
-  if (!LINK_OK) {
+  // The plain dashboard link (no ?c=): sign in, then open your location, or choose one if you have several.
+  function fb_pickPlace(user) {
+    USER = user;
+    var pw = user.providerData.some(function (p) { return p.providerId === 'password'; });
+    if (pw && !user.emailVerified) { fb_showVerify(user); return; }
+    fb_places().then(function (l) {
+      if (l.length === 1) { location.replace(location.pathname + '?c=' + encodeURIComponent(l[0].id)); return; }
+      showLogin();
+      if (!l.length) {
+        document.getElementById('sub').textContent = 'This account isn’t set up for any location.';
+        document.getElementById('nText').textContent = user.email + ' isn’t set up for any location yet. Ask your location admin or Whisper Screens to add this email address.';
+        fb_showOnly('lnone'); return;
+      }
+      document.getElementById('sub').textContent = 'Choose a location.';
+      var box = document.getElementById('pickList'); box.textContent = '';
+      l.forEach(function (p) {
+        var b = el('button', 'pick', p.name); b.appendChild(el('small', null, 'Open this location'));
+        b.onclick = function () { location.href = location.pathname + '?c=' + encodeURIComponent(p.id); };
+        box.appendChild(b);
+      });
+      fb_showOnly('lpick');
+    }, function () { linkProblem('Could not reach the server. Check your internet connection and refresh the page.'); });
+  }
+  if (!CLIENT) {
+    brandColors({ brand: '#1F6FEB', brandText: '#FFFFFF', business: '', logos: {} });
+    document.getElementById('biz').textContent = 'Your screens';
+    fb_signedIn = fb_pickPlace;
+    auth.onAuthStateChanged(function (user) {
+      if (!user || user.isAnonymous) { USER = null; showLogin(); return; }
+      fb_pickPlace(user);
+    });
+  } else if (!LINK_OK) {
     linkProblem('This link is incomplete. Please use the full link from Whisper Screens.');
   } else {
     // The business name, colors and logos for the sign-in page (shown to everyone).

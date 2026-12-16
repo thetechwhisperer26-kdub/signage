@@ -126,7 +126,7 @@
   .pbox { background:var(--panel); border:1px solid var(--line); border-radius:14px; width:min(620px,100%); padding:18px 22px 22px; }
   .phd { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:18px; }
   .form .flabel { display:block; font-weight:700; font-size:14px; margin:14px 0 4px; }
-  .form input[type=text], .form textarea, .form select { width:100%; margin-top:4px; background:var(--panel2); border:1px solid var(--line); color:var(--text); border-radius:8px; padding:9px 10px; font-size:14px; font-family:inherit; }
+  .form input[type=text], .form input[type=number], .form textarea, .form select { width:100%; margin-top:4px; background:var(--panel2); border:1px solid var(--line); color:var(--text); border-radius:8px; padding:9px 10px; font-size:14px; font-family:inherit; }
   .form textarea { min-height:64px; }
   .form input:disabled { opacity:.6; }
   .form .btns { margin-top:18px; }
@@ -161,7 +161,7 @@
     <div id="clients"><div class="empty">Loading your screens&hellip;</div></div>
   </section>
   <section class="page" id="p-clients">
-    <div class="secbar"><h2 class="sec">Clients &amp; their links</h2><div class="btns"><button class="sbtn go" id="newClient">+ New client</button><button class="sbtn" id="importBtn">Move a client from a Google Sheet</button></div></div>
+    <div class="secbar"><h2 class="sec">Clients &amp; their links</h2><div class="btns"><button class="sbtn go" id="newClient">+ New client</button><button class="sbtn" id="importBtn">Move a client from a Google Sheet</button><button class="sbtn" id="clearLog">Clear activity older than 1 year</button></div></div>
     <p class="hint">Everything for each client in one place. <b>Copy</b> puts the link on your clipboard so you can paste it into an email or a screen's browser.</p>
     <div id="clientLinks"></div>
   </section>
@@ -198,7 +198,7 @@
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
 <script>
-  /* Whisper Screens admin, version 3 (Firebase). Only thetechwhisperer26@gmail.com can use it; the locks in Firebase enforce that too. */
+  /* Whisper Screens admin, version 4: location admins and editors, screens allowed per location, screen count kept right, activity log. Version 3 (Firebase). Only thetechwhisperer26@gmail.com can use it; the locks in Firebase enforce that too. */
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var ADMIN_EMAIL = 'thetechwhisperer26@gmail.com';
   var SITE = new URL('./', location.href).href;                       // https://thetechwhisperer26-kdub.github.io/signage/
@@ -367,6 +367,46 @@
   }
   setInterval(function () { if (ready && !typing) render(); }, 60000); // keeps "min ago" current
 
+  /* ---------- version 4 ---------- */
+  // A line in the location's Activity page. Firebase stamps your name and the time.
+  function logTo(cid, what) {
+    if (!auth.currentUser || !cid) return;
+    db.collection('clients').doc(cid).collection('log').add({ by: ADMIN_EMAIL, at: FV.serverTimestamp(), what: String(what).slice(0, 300) }).catch(function () {});
+  }
+  function limitOf(doc) { return typeof doc.screenLimit === 'number' && doc.screenLimit >= 0 ? doc.screenLimit : 5; }
+  function adminsOf(doc) { return Array.isArray(doc.admins) ? doc.admins : (doc.members || []); }
+  // Keeps each location's screen count equal to its real number of screens.
+  // (Only fixes a difference that lasts 15 seconds, so it never fights a pairing that is still arriving.)
+  var countOff = {};
+  setInterval(function () {
+    if (!ready) return;
+    var now = Date.now();
+    data().clients.forEach(function (c) {
+      var real = c.screens.length, kept = c.doc.screensUsed;
+      if (kept === real) { delete countOff[c.id]; return; }
+      if (!countOff[c.id]) { countOff[c.id] = now; return; }
+      if (now - countOff[c.id] < 15000) return;
+      delete countOff[c.id];
+      db.collection('clients').doc(c.id).update({ screensUsed: real }).catch(function () {});
+    });
+  }, 5000);
+  document.getElementById('clearLog').onclick = function () {
+    var btn = this;
+    if (!btn._armed) { btn._armed = true; btn._t = btn.textContent; btn.textContent = 'Tap again to clear'; setTimeout(function () { btn._armed = false; btn.textContent = btn._t; }, 4000); return; }
+    btn._armed = false; btn.disabled = true; btn.textContent = 'Clearing…';
+    var cutoff = new Date(Date.now() - 365 * 24 * 3600 * 1000), total = 0, ids = Object.keys(C.clients);
+    function one(i) {
+      if (i >= ids.length) return Promise.resolve();
+      return db.collection('clients').doc(ids[i]).collection('log').where('at', '<', cutoff).limit(400).get().then(function (qs) {
+        if (qs.empty) return one(i + 1);
+        var b = db.batch(); qs.forEach(function (d) { b.delete(d.ref); }); total += qs.size;
+        return b.commit().then(function () { return qs.size === 400 ? one(i) : one(i + 1); });
+      });
+    }
+    one(0).then(function () { btn.disabled = false; btn.textContent = btn._t; toast(total ? 'Cleared ' + total + ' old activity lines' : 'Nothing older than 1 year'); },
+                function (e) { btn.disabled = false; btn.textContent = btn._t; oops(e); });
+  };
+
   /* ---------- Screens page */
   function renderScreens(data) {
     var online = 0, offline = 0, waiting = data.waiting.length;
@@ -448,8 +488,9 @@
         var b = db.batch();
         b.update(db.collection('screens').doc(s.code), { approved: true, clientId: cid, name: nm.value.trim().slice(0, 60), schedule: sched });
         b.set(db.collection('screenUids').doc(s.uid), { clientId: cid, code: s.code });
+        b.update(db.collection('clients').doc(cid), { screensUsed: FV.increment(1) });
         return b.commit();
-      }).then(function () { typing = false; toast('Approved — it starts in a few seconds'); render(); },
+      }).then(function () { typing = false; logTo(cid, 'Whisper Screens paired a new screen “' + nm.value.trim().slice(0, 60) + '” (code ' + s.code + ')'); toast('Approved — it starts in a few seconds'); render(); },
               function (e) { ok.disabled = rm.disabled = false; ok.textContent = 'Approve'; oops(e); });
     };
     armed(rm, 'Tap again to remove', function () {
@@ -491,7 +532,8 @@
       var b = db.batch();
       b.delete(db.collection('screens').doc(s.code));
       if (s.uid) b.delete(db.collection('screenUids').doc(s.uid));
-      b.commit().then(function () { toast(s.name + ' was removed'); }, function (e) { rm.disabled = false; rm.textContent = 'Remove'; oops(e); });
+      b.update(db.collection('clients').doc(client.id), { screensUsed: FV.increment(-1) });
+      b.commit().then(function () { logTo(client.id, 'Whisper Screens removed the screen “' + s.name + '”'); toast(s.name + ' was removed'); }, function (e) { rm.disabled = false; rm.textContent = 'Remove'; oops(e); });
     });
     btns.appendChild(rm);
     c.appendChild(btns);
@@ -547,16 +589,21 @@
       var add = el('button', 'sbtn go', '+ Add a screen'); add.style.marginTop = '0';
       hb.appendChild(edit); hb.appendChild(add); head.appendChild(hb); k.appendChild(head);
 
-      var who = el('div', 'line', 'Can sign in: ');
-      who.appendChild(el('b', null, (c.doc.members || []).join(', ') || 'nobody yet — click ✎ Edit client'));
+      var adm = adminsOf(c.doc), eds = (c.doc.members || []).filter(function (e) { return adm.indexOf(e) === -1; });
+      var who = el('div', 'line', 'Location admins: ');
+      who.appendChild(el('b', null, adm.join(', ') || 'nobody yet — click ✎ Edit client'));
       k.appendChild(who);
+      var who2 = el('div', 'line', 'Editors: '); who2.appendChild(el('b', null, eds.join(', ') || 'none')); k.appendChild(who2);
+      var sc = el('div', 'line', 'Screens: '); sc.appendChild(el('b', null, c.screens.length + ' of ' + limitOf(c.doc) + ' used'));
+      if (c.screens.length >= limitOf(c.doc)) sc.appendChild(document.createTextNode(' · at the limit (raise it with ✎ Edit client)'));
+      k.appendChild(sc);
 
       var steps = el('div', 'steps'); steps.dataset.id = c.id; if (open[c.id]) steps.classList.add('on');
       steps.appendChild(el('b', null, 'Adding a screen for ' + c.name));
       var ol = el('ol');
       ol.appendChild(el('li', null, 'Testing on this computer? A new tab just opened with a brand-new screen and its 6-character code, even if this browser already runs a screen.'));
       ol.appendChild(el('li', null, 'For a real TV: on the TV, open the Player link below (Copy, then email or text it to yourself). The TV shows its own code and remembers it after restarts.'));
-      ol.appendChild(el('li', null, 'Come back to the Screens page here. The code appears under “New screens waiting for approval.” Pick ' + c.name + ', type a name and click Approve.'));
+      ol.appendChild(el('li', null, 'Come back to the Screens page here. The code appears under “New screens waiting for approval.” Pick ' + c.name + ', type a name and click Approve. (A location admin can also pair it from their own dashboard: Screens → Pair a new screen.)'));
       steps.appendChild(ol); k.appendChild(steps);
       add.onclick = function () {
         var ln = openBtn(c.player + '?new=1'); ln.style.display = 'none'; document.body.appendChild(ln); ln.click(); ln.remove();
@@ -581,7 +628,11 @@
     if (!isNew) id.disabled = true;
     else name.oninput = function () { if (!id._touched) id.value = slug(name.value); };
     id.oninput = function () { id._touched = true; };
-    var mem = fld(box, 'Who can sign in', inp((d.members || []).join(', '), 'office@example.org, pastor@example.org', 'area'), 'Email addresses, separated by commas. Each person signs in with Google, or makes a password the first time.');
+    var dAdm = isNew ? [] : adminsOf(d), dEd = (d.members || []).filter(function (e) { return dAdm.indexOf(e) === -1; });
+    var adm = fld(box, 'Location admins', inp(dAdm.join(', '), 'owner@example.org', 'area'), 'They can add or remove people, pair screens (up to the number below), and rename or remove screens. At least one. Email addresses, separated by commas.');
+    var mem = fld(box, 'Editors', inp(dEd.join(', '), 'office@example.org', 'area'), 'They change slides, playlists, schedules, menus and business info. Each person signs in with Google, or makes a password the first time.');
+    var lim = fld(box, 'Screens allowed', inp(String(isNew ? 5 : limitOf(d)), '5', 'number'), 'How many screens this location may pair. Raise it in steps of 5 (5, 10, 15…), or to any number.');
+    lim.min = 0; lim.max = 500; lim.step = 5;
     var two = el('div', 'two2'), a = el('div'), b2 = el('div');
     var brand = fld(a, 'Brand color', inp(d.brand || '#1F6FEB', '#1F6FEB'));
     var text = fld(b2, 'Text color on brand', inp(d.brandText || '#FFFFFF', '#FFFFFF'));
@@ -591,7 +642,12 @@
     acts.appendChild(save); acts.appendChild(cancel); box.appendChild(acts);
     cancel.onclick = closePanel;
     save.onclick = function () {
-      var n = name.value.trim().slice(0, 60), cid = isNew ? slug(id.value) : c.id, members = emailsIn(mem.value);
+      var n = name.value.trim().slice(0, 60), cid = isNew ? slug(id.value) : c.id, admins = emailsIn(adm.value);
+      var members = admins.concat(emailsIn(mem.value).filter(function (e) { return admins.indexOf(e) === -1; }));
+      var limit = Math.round(Number(lim.value));
+      if (!admins.length) { adm.focus(); toast('Add at least one location admin', true); return; }
+      if (members.length > 25) { mem.focus(); toast('A location can have up to 25 people', true); return; }
+      if (!(limit >= 0 && limit <= 500)) { lim.focus(); toast('Screens allowed must be a number from 0 to 500', true); return; }
       var color = /^#[0-9a-f]{6}$/i.test(brand.value.trim()) ? brand.value.trim() : '', tcolor = /^#[0-9a-f]{6}$/i.test(text.value.trim()) ? text.value.trim() : '';
       var lg = logo.value.trim();
       if (!n) { name.focus(); toast('Type the business name', true); return; }
@@ -604,13 +660,16 @@
       save.disabled = true; save.textContent = 'Saving…';
       var b = db.batch(), cref = db.collection('clients').doc(cid);
       if (isNew) {
-        b.set(cref, Object.assign({ members: members, timezone: 'America/New_York', dissolve: 1.5, created: FV.serverTimestamp() }, pub));
+        b.set(cref, Object.assign({ members: members, admins: admins, screenLimit: limit, screensUsed: 0, timezone: 'America/New_York', dissolve: 1.5, created: FV.serverTimestamp() }, pub));
         b.set(cref.collection('playlists').doc(), { name: 'Main', color: '#2563EB', order: 1 });
         b.set(cref.collection('schedules').doc(), { name: 'Main schedule', override: 'None', all: false, screens: [], start: '', end: '', order: 1,
           rows: [{ playlist: 'Main', on: true, days: 'Every day', from: '', to: '', start: '', end: '', takeover: false }] });
-      } else b.update(cref, Object.assign({ members: members }, pub));
+      } else b.update(cref, Object.assign({ members: members, admins: admins, screenLimit: limit }, pub));
+      var before = isNew ? null : { limit: limitOf(d), people: (d.members || []).join(','), admins: adminsOf(d).join(',') };
       b.set(db.collection('publicInfo').doc(cid), pub);
       b.commit().then(function () {
+        if (before && before.limit !== limit) logTo(cid, 'Whisper Screens changed the screens allowed from ' + before.limit + ' to ' + limit);
+        if (before && (before.people !== members.join(',') || before.admins !== admins.join(','))) logTo(cid, 'Whisper Screens updated who can sign in');
         closePanel();
         toast(isNew ? n + ' is ready. Send them the Client dashboard link.' : 'Saved');
       }, function (e) { save.disabled = false; save.textContent = isNew ? 'Make this client' : 'Save'; oops(e); });

@@ -97,9 +97,9 @@
   <div class="label">Pair this screen</div>
   <div class="code" id="pairCode"></div>
   <ol>
-    <li>Open the <b>Whisper Screens</b> admin screen and go to the <b>Screens</b> tab.</li>
-    <li>Find this code under <b>New screens waiting for approval</b> and type a name for this screen.</li>
-    <li>Click <b>Approve</b>. This screen starts playing within a few seconds.</li>
+    <li>On a phone or computer, open your <b>Whisper Screens</b> dashboard and go to <b>Screens</b>.</li>
+    <li>Click <b>Pair a new screen</b>, type this code and a name for this screen.</li>
+    <li>Click <b>Pair this screen</b>. This screen starts playing within a few seconds.</li>
   </ol>
   <div class="status" id="pairStatus"></div>
 </div>
@@ -113,7 +113,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9.3'; // 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.4'; // 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
