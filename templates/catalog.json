@@ -490,7 +490,7 @@
         {
           "p": "video",
           "label": "Video (optional): web address of an .mp4 on your site",
-          "ph": "https://thetechwhisperer26-kdub.github.io/signage/clients/your-cafe/pour.mp4",
+          "ph": "https://thetechwhisperer26-kdub.github.io/signage/templates/menu/latte-pour.mp4",
           "max": 300
         },
         {
@@ -579,8 +579,8 @@
       "name": "Tea Bar Menu",
       "path": "menu/tea.html",
       "thumb": "thumbs/menus-tea.png",
-      "short": "Loose-leaf teas, a seasonal drink, and iced drinks",
-      "description": "Tea types as elegant cards, a seasonal favorite, and iced drinks in two sizes. Works on wide and tall (sideways) TVs.",
+      "short": "Loose-leaf teas, a seasonal drink, iced drinks, and an optional video",
+      "description": "Tea types as elegant cards, a seasonal favorite, and iced drinks in two sizes. Add a video (like a tea pour) and it plays at the top right; without one, the board keeps its small cup. Works on wide and tall (sideways) TVs.",
       "clock": false,
       "message": false,
       "seconds": 30,
@@ -767,6 +767,90 @@
           "max": 70,
           "menu": true,
           "blank": "hide"
+        },
+        {
+          "p": "video",
+          "label": "Video (optional): web address of an .mp4 on your site",
+          "ph": "https://thetechwhisperer26-kdub.github.io/signage/templates/menu/tea-pour.mp4",
+          "max": 300
+        },
+        {
+          "p": "edge",
+          "label": "Video edges",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Soft fade (square)"
+            ],
+            [
+              "soft",
+              "Soft fade (round)"
+            ],
+            [
+              "rounded",
+              "Rounded corners"
+            ],
+            [
+              "circle",
+              "Circle"
+            ]
+          ]
+        },
+        {
+          "p": "vs",
+          "label": "Video size on wide TVs",
+          "type": "range",
+          "min": 40,
+          "max": 150,
+          "step": 5,
+          "def": 100,
+          "unit": "%"
+        },
+        {
+          "p": "vx",
+          "label": "Move left / right on wide TVs",
+          "type": "range",
+          "min": -30,
+          "max": 30,
+          "def": 0
+        },
+        {
+          "p": "vy",
+          "label": "Move up / down on wide TVs",
+          "type": "range",
+          "min": -30,
+          "max": 30,
+          "def": 0
+        },
+        {
+          "p": "ts",
+          "label": "Video size on tall TVs",
+          "type": "range",
+          "min": 40,
+          "max": 150,
+          "step": 5,
+          "def": 100,
+          "unit": "%",
+          "tallPreview": true
+        },
+        {
+          "p": "tx",
+          "label": "Move left / right on tall TVs",
+          "type": "range",
+          "min": -30,
+          "max": 30,
+          "def": 0,
+          "tallPreview": true
+        },
+        {
+          "p": "ty",
+          "label": "Move up / down on tall TVs",
+          "type": "range",
+          "min": -30,
+          "max": 30,
+          "def": 0,
+          "tallPreview": true
         }
       ]
     },
