@@ -198,7 +198,7 @@
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
 <script>
-  /* Whisper Screens admin, version 4: location admins and editors, screens allowed per location, screen count kept right, activity log. Version 3 (Firebase). Only thetechwhisperer26@gmail.com can use it; the locks in Firebase enforce that too. */
+  /* Whisper Screens admin, version 4.1: Remove leaves a TV's key alone if it now belongs to another screen. Version 4: location admins and editors, screens allowed per location, screen count kept right, activity log. Version 3 (Firebase). Only thetechwhisperer26@gmail.com can use it; the locks in Firebase enforce that too. */
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var ADMIN_EMAIL = 'thetechwhisperer26@gmail.com';
   var SITE = new URL('./', location.href).href;                       // https://thetechwhisperer26-kdub.github.io/signage/
@@ -529,11 +529,14 @@
     var rm = el('button', 'sbtn', 'Remove'); rm.title = 'Take this screen off the list';
     armed(rm, 'Tap again to remove', function () {
       rm.disabled = true; rm.textContent = 'Removing…';
-      var b = db.batch();
-      b.delete(db.collection('screens').doc(s.code));
-      if (s.uid) b.delete(db.collection('screenUids').doc(s.uid));
-      b.update(db.collection('clients').doc(client.id), { screensUsed: FV.increment(-1) });
-      b.commit().then(function () { logTo(client.id, 'Whisper Screens removed the screen “' + s.name + '”'); toast(s.name + ' was removed'); }, function (e) { rm.disabled = false; rm.textContent = 'Remove'; oops(e); });
+      var uref = s.uid ? db.collection('screenUids').doc(s.uid) : null;
+      (uref ? uref.get().then(function (d) { return d.exists && (!d.data().code || d.data().code === s.code); }, function () { return false; }) : Promise.resolve(false)).then(function (dropKey) {
+        var b = db.batch();
+        b.delete(db.collection('screens').doc(s.code));
+        if (dropKey) b.delete(uref);
+        b.update(db.collection('clients').doc(client.id), { screensUsed: FV.increment(-1) });
+        return b.commit();
+      }).then(function () { logTo(client.id, 'Whisper Screens removed the screen “' + s.name + '”'); toast(s.name + ' was removed'); }, function (e) { rm.disabled = false; rm.textContent = 'Remove'; oops(e); });
     });
     btns.appendChild(rm);
     c.appendChild(btns);

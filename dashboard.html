@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
+<!-- Client dashboard, version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -781,11 +781,18 @@
       var s = C.screens[code]; if (!s) throw new Error('Screen not found.');
       var used = fb_usedCount();
       if (used < 1) throw new Error('This location’s screen count needs a quick fix by Whisper Screens. Please contact them.');
-      var b = db.batch();
-      b.delete(db.collection('screens').doc(code));
-      if (s.uid) b.delete(db.collection('screenUids').doc(s.uid));
-      b.update(fb_cref(), { screensUsed: used - 1, lastScreen: code });
-      return b.commit();
+      // The TV's key is removed only if it still belongs to this screen. (An older screen's key may already be gone,
+      // or that TV may have been paired again under a new code.)
+      var uref = s.uid ? db.collection('screenUids').doc(s.uid) : null;
+      return (uref ? uref.get().then(function (d) {
+        return d.exists && d.data().clientId === CLIENT && (!d.data().code || d.data().code === code);
+      }, function () { return false; }) : Promise.resolve(false)).then(function (dropKey) {
+        var b = db.batch();
+        b.delete(db.collection('screens').doc(code));
+        if (dropKey) b.delete(uref);
+        b.update(fb_cref(), { screensUsed: used - 1, lastScreen: code });
+        return b.commit();
+      });
     },
     // Who may sign in, and who is a location admin.
     savePeople: function (list) {
@@ -1007,6 +1014,15 @@
   }
   function fb_startData() {
     fb_stopData();
+    // If the page is still loading after 12 seconds, offer a Reload button instead of leaving it waiting.
+    clearTimeout(fb_startData._slow);
+    fb_startData._slow = setTimeout(function () {
+      if (loaded) return;
+      var sub = document.getElementById('sub'); sub.textContent = 'Taking longer than usual. ';
+      var rb = el('button', null, 'Reload'); rb.onclick = function () { location.reload(); };
+      rb.style.cssText = 'background:transparent;border:1px solid rgba(255,255,255,.7);color:inherit;border-radius:6px;padding:2px 10px;cursor:pointer;font-size:12px';
+      sub.appendChild(rb);
+    }, 12000);
     var got = { client: 0, slides: 0, playlists: 0, schedules: 0, screens: 0 };
     function ready(k) {
       got[k] = 1;
