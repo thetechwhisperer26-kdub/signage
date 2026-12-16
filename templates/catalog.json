@@ -382,7 +382,7 @@
           "p": "coffee",
           "label": "Drinks",
           "type": "rows",
-          "max": 8,
+          "max": 15,
           "item": "drink",
           "menu": true,
           "def": "Drip Coffee||2.75|3.25;Americano||3.25|3.75;Cappuccino||4.25|4.75;Latte||4.50|5.00;Mocha||4.95|5.45;Chai Latte||4.75|5.25;Green Tea Latte||4.75|5.25",
@@ -409,7 +409,8 @@
               "label": "Sold out",
               "kind": "check"
             }
-          ]
+          ],
+          "hint": "Wide and tall TVs show up to 15. With more than 7 (8 on a tall TV) the board switches to a roomier layout."
         },
         {
           "p": "fkick",
@@ -619,11 +620,11 @@
           "p": "teas",
           "label": "Teas",
           "type": "rows",
-          "max": 6,
+          "max": 15,
           "item": "tea",
           "menu": true,
           "def": "Black Teas|English Breakfast · Earl Grey · Chai|3.50;Green Teas|Jasmine · Sencha · Gunpowder|3.50;Herbal & Rooibos|Chamomile · Peppermint · Hibiscus|3.50;Oolong & White|Formosa Oolong · White Peony|3.75",
-          "hint": "Wide TVs show the first 4; tall TVs show up to 6.",
+          "hint": "Up to 15. Wide TVs show 4 as big cards, 5–8 as smaller cards, 9 or more as a two-column list.",
           "cols": [
             {
               "label": "Tea",
@@ -723,7 +724,7 @@
           "p": "cold",
           "label": "Iced drinks",
           "type": "rows",
-          "max": 5,
+          "max": 8,
           "item": "iced drink",
           "menu": true,
           "def": "Cold Brew|Slow-steeped overnight|4.25|4.75;Iced Latte||4.50|5.00;Iced Chai||4.75|5.25;Iced Tea|Fresh-brewed · sweet or unsweet|2.75|3.25",
@@ -750,7 +751,8 @@
               "label": "Sold out",
               "kind": "check"
             }
-          ]
+          ],
+          "hint": "Up to 8."
         },
         {
           "p": "milk",
@@ -900,10 +902,10 @@
           "p": "kitchen",
           "label": "Kitchen",
           "type": "rows",
-          "max": 6,
+          "max": 15,
           "item": "dish",
           "menu": true,
-          "hint": "Wide TVs show the first 5; tall TVs show up to 6. Two prices show as small / large (like cup / bowl).",
+          "hint": "Up to 15. More than 5 (6 on a tall TV) splits into two columns. Two prices show as small / large (like cup / bowl).",
           "def": "Croissant Breakfast Sandwich|Egg, cheddar, bacon or sausage|6.95;Avocado Toast|Sourdough, lemon, chili flake|7.50;Turkey Club|Bacon, lettuce, tomato on toasted bread|9.25;Black Bean Wrap|Black beans, peppers, rice, salsa|8.50;Soup of the Day|Made fresh every morning|4.50|6.50",
           "cols": [
             {
@@ -947,11 +949,11 @@
           "p": "bakery",
           "label": "Bakery",
           "type": "rows",
-          "max": 8,
+          "max": 15,
           "item": "baked good",
           "menu": true,
           "def": "Cinnamon Roll|3.95;Banana Bread|3.25;Gluten-Free Muffin|3.50;Monkey Bar|3.25;Butter Croissant|3.25;Scone of the Day|3.50",
-          "hint": "Wide TVs show the first 7; tall TVs show up to 8.",
+          "hint": "Up to 15. With the evening band on, long lists get smaller text — a second screen may read better.",
           "cols": [
             {
               "label": "Item",
