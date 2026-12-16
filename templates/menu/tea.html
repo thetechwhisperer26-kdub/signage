@@ -121,6 +121,13 @@ html,body{height:100%;overflow:hidden;background:#0b0907}
     if(/^https:\/\/[^\s"<>]+$/i.test(vid)) h+=`<div class="vbox e-${esc(edge)}" id="vbox" style="left:${L}px;top:${T}px;width:${S}px;height:${S}px"><video id="vid" muted loop playsinline autoplay preload="auto" src="${esc(vid)}"></video></div>`;
     return h;
   }
+  function vrect(x,y,w,h,pre){
+    const vid=v('video',''), sc=Math.max(40,Math.min(150,+v(pre+'s',100)||100))/100, mx=(+v(pre+'x',0)||0)*10, my=(+v(pre+'y',0)||0)*10;
+    const W=Math.round(w*sc), H=Math.round(h*sc), L=Math.round(x+w/2-W/2+mx), T=Math.round(y+h/2-H/2+my), edge=v('edge','square'), c=Math.min(w,h)*0.92;
+    return `<div class="rv" id="cupbox" style="position:absolute;left:${Math.round(x+w/2-c/2)}px;top:${Math.round(y+h/2-c/2)}px;width:${c}px;height:${c}px;transition:opacity 1.2s;${nd()}">${cup('tea')}</div>`+
+      `<div class="vbox e-${esc(edge)}" id="vbox" style="left:${L}px;top:${T}px;width:${W}px;height:${H}px"><video id="vid" muted loop playsinline autoplay preload="auto" src="${esc(vid)}"></video></div>`;
+  }
+  const HASVID=/^https:\/\/[^\s"<>]+$/i.test(v('video',''));
   function startVideo(){
     const vb=document.getElementById('vbox'), vd=document.getElementById('vid'); if(!vd) return;
     vd.muted=true; vd.addEventListener('playing',()=>{vb.classList.add('on');const c=document.getElementById('cupbox');if(c){c.style.animation='none';c.style.opacity='1';c.style.transform='none';requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.opacity='0';}));}},{once:true});
@@ -173,7 +180,22 @@ html,body{height:100%;overflow:hidden;background:#0b0907}
           <div class="fd" style="margin-top:12px">${esc(v('seasond','Espresso, steamed milk and Irish crème, finished with a caramel drizzle.'))}</div>
           <div class="fp" style="position:static;margin-top:10px">${sso?SOLD:money(v('seasonp','5.25'))}</div></div>`;
     const title=(w,center)=>`<div class="rv" style="position:absolute;left:${center?90:110}px;${center?'right:90px;text-align:center;':''}top:170px;width:${w};${nd()}"><div class="kick">${esc(v('teakick','Over 30 loose-leaf varieties'))}</div><div class="title"${center?' style="font-size:96px"':''}>${esc(v('teatitle','Loose-Leaf Tea'))}</div><div class="rule"${center?' style="margin:16px auto 0"':''}></div></div>`;
-    if(TALL){
+    const seasonText=(extra)=>`<div class="feat rv${sso?' so':''}" style="margin-top:0;padding:20px 28px 22px;${extra||''}${nd()}"><div class="kick">${esc(v('seasonkick','Seasonal favorite'))}</div><div class="fn">${esc(v('season','Irish Crème Macchiato'))}</div><div class="fd" style="padding-right:120px">${esc(v('seasond','Espresso, steamed milk and Irish crème, finished with a caramel drizzle.'))}</div><div class="fp">${sso?SOLD:money(v('seasonp','5.25'))}</div></div>`;
+    const coldHead=()=>`<div class="rv" style="${nd()}"><div class="kick" style="display:flex;justify-content:space-between"><span>${esc(v('coldtitle','Iced & Cold'))}</span><span style="letter-spacing:.2em;color:#a89580">${esc(v('size1','12 oz').toUpperCase())}&nbsp;&nbsp;&nbsp;&nbsp;${esc(v('size2','16 oz').toUpperCase())}</span></div></div>`;
+    if(HASVID&&TALL){
+      const many=teas.length>4;
+      box.innerHTML=title('auto',true)+vrect(90,400,900,390,'t')+`<div style="position:absolute;left:90px;right:90px;top:820px;bottom:190px;display:flex;flex-direction:column;justify-content:space-between">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">${teas.slice(0,many?6:4).map(tile).join('')}</div>
+        ${seasonText()}
+        <div>${coldHead()}${list(cold.slice(0,many?2:3),true,{nm:34,pr:32,pw:120,ds:22,pad:'4px 0'})}</div></div>`+foot(true);
+      box.querySelectorAll('.tile').forEach(e=>{e.style.padding='18px 24px 20px';});
+      startVideo();
+    } else if(HASVID){
+      box.innerHTML=title('980px')+`<div style="position:absolute;left:110px;top:396px;width:980px;display:grid;grid-template-columns:1fr 1fr;gap:28px">${teas.slice(0,4).map(tile).join('')}</div>`+
+        vrect(1180,150,630,380,'v')+`<div style="position:absolute;left:1180px;top:550px;width:630px">${seasonText()}
+          <div style="margin-top:18px">${coldHead()}${list(cold.slice(0,3),true,{nm:32,pr:30,pw:110,ds:22,pad:'3px 0'})}</div></div>`+foot(false).replace('<span>·</span>','').replace('class="foot rv" style="','class="foot rv" style="right:830px;flex-direction:column;align-items:center;gap:4px;');
+      startVideo();
+    } else if(TALL){
       const many=teas.length>4;
       box.innerHTML=title('auto',true)+`<div style="position:absolute;left:90px;right:90px;top:420px;bottom:190px;display:flex;flex-direction:column;gap:30px">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px">${teas.slice(0,6).map(tile).join('')}</div>
