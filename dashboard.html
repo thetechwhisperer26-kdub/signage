@@ -366,6 +366,26 @@
   .pick { display:block; width:100%; text-align:left; border:1px solid var(--line); background:#fff; border-radius:10px; padding:12px 14px; margin-top:8px; font:inherit; font-weight:700; cursor:pointer; color:var(--text); }
   .pick:hover { border-color:var(--brand); } .pick small { display:block; font-weight:400; color:var(--muted); font-size:13px; }
   @media (max-width:640px) { .prow, .addp { grid-template-columns:1fr; } .roles { grid-template-columns:1fr; } .arow { grid-template-columns:1fr; gap:2px; } }
+  /* Menu Wall editor on the Menu tab (Dec 20, 2026) */
+  #p-menu .wtvs { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 6px; }
+  #p-menu .wtv { background:#EEF4FF; color:#1E3A8A; border-radius:20px; padding:4px 12px; font-size:13px; font-weight:600; }
+  #p-menu .wsec { border:1px solid var(--line); border-left:4px solid var(--brand); border-radius:10px; padding:12px 14px; margin:12px 0; background:#FAFBFC; }
+  #p-menu .wtop, #p-menu .wprices, #p-menu .wrow { display:flex; gap:6px; align-items:center; }
+  #p-menu .wtop .wname { flex:2; font-weight:700; font-size:16px; }
+  #p-menu .wtop input:not(.wname) { flex:2; }
+  #p-menu .wtop select, #p-menu .wprices select { flex:0 0 auto; width:auto; }
+  #p-menu .wprices { margin:10px 0 8px; flex-wrap:wrap; }
+  #p-menu .wsz { width:90px; flex:0 0 90px; }
+  #p-menu .wlbl { font-size:12.5px; font-weight:600; color:var(--muted); white-space:nowrap; }
+  #p-menu .wnl { margin:12px 0 6px; }
+  #p-menu .wrows { display:flex; flex-direction:column; gap:6px; }
+  #p-menu .wrow input { min-width:0; margin:0; }
+  #p-menu .wrow .wnm { flex:2; } #p-menu .wrow .wds { flex:3; } #p-menu .wrow .wpr { flex:0 0 72px; width:72px; text-align:right; }
+  #p-menu .wrow .wso { flex:0 0 60px; } #p-menu .wrow .wnote { flex:1; } #p-menu .wrow .wxs { flex:0 0 34px; }
+  #p-menu .wrow .x { flex:0 0 34px; height:34px; border:1px solid var(--line); background:#fff; border-radius:8px; color:#9CA3AF; cursor:pointer; }
+  #p-menu .whead { font-size:12px; color:var(--muted); font-weight:600; margin-bottom:4px; }
+  #p-menu .whead .wpr { text-align:right; }
+  #p-menu .wboxl { display:flex; align-items:center; gap:4px; margin:0; font-weight:400; font-size:13px; white-space:nowrap; color:var(--text); }
 </style>
 </head>
 <body>
@@ -2363,12 +2383,13 @@
     pv.appendChild(fr); pv.appendChild(el('span', 'lbl', 'Live preview'));
     left.appendChild(pv);
     if (t.description) left.appendChild(el('p', 'note', t.description)).style.marginTop = '12px';
-    var choice = { option: t.options && t.options.choices && t.options.choices.length ? t.options.choices[0].value : '', h24: false, message: '' };
+    var choice = { option: t.options && t.options.choices && t.options.choices.length ? t.options.choices[0].value : '', h24: false, message: '', tv: '1' };
     function link() {
       var u = new URL(tplUrl(t.path));
       if (t.options && choice.option) u.searchParams.set(t.options.param, choice.option);
       if (t.clock && choice.h24) u.searchParams.set('hour', '24');
       if (t.message && choice.message.trim()) u.searchParams.set('message', choice.message.trim().slice(0, 60));
+      if (t.wall && choice.tv !== '1') u.searchParams.set('tv', choice.tv); // Menu Wall: which TV in the row
       return fb_applyInfo(u.href, t); // fill in Church info / Business info
     }
     var pvTimer;
@@ -2399,6 +2420,14 @@
       msg.maxLength = 60;
       msg.oninput = function () { choice.message = msg.value; refresh(false); };
     }
+    if (t.wall) {
+      right.appendChild(el('label', null, 'Which TV in the row'));
+      var tvp = el('select');
+      ['1', '2', '3', '4'].forEach(function (n) { var o = el('option', null, 'TV ' + n); o.value = n; tvp.appendChild(o); });
+      tvp.onchange = function () { choice.tv = tvp.value; refresh(true); };
+      right.appendChild(tvp);
+      right.appendChild(el('p', 'note', 'Add Menu Wall once for each TV. Then type your whole menu on the Menu tab and pick which TV each section goes on.')).style.marginTop = '6px';
+    }
     var f = {};
     right.appendChild(slideOptions({ days: 'Every day', seconds: t.seconds || 15 }, f, { canFinish: !!t.canFinish }));
     var dest = CUR;
@@ -2419,7 +2448,7 @@
       }
     }
     add.onclick = function () {
-      var out = { on: true, name: t.name, link: link(), playlist: dest };
+      var out = { on: true, name: t.wall ? t.name + ' – TV ' + choice.tv : t.name, link: link(), playlist: dest };
       if (!readOptions(f, out)) return;
       add.disabled = true; add.textContent = 'Adding…';
       call('addPresentation', [out], function () {
@@ -2667,6 +2696,7 @@
     page.textContent = '';
     page.appendChild(el('p', 'note', 'Your menu boards’ items and prices. Tick “Sold out” when something runs out; untick it when it’s back. Saving updates every TV showing that board within a few seconds.')).style.marginTop = '14px';
     boards.forEach(function (b) {
+      if (b.t.wall) { page.appendChild(renderWallCard(b)); return; }
       var t = b.t, card = el('div', 'mboard'), head = el('div', 'mhead');
       head.appendChild(el('h2', null, t.name));
       head.appendChild(el('span', 'note', 'On ' + b.slides.length + (b.slides.length === 1 ? ' slide: ' : ' slides: ') +
@@ -2700,6 +2730,209 @@
       };
       page.appendChild(card);
     });
+  }
+
+
+  /* ---------------------------------------------------------- Menu Wall (one menu across several TVs) */
+  // The whole menu is typed in here once. Each section picks which TV it shows on ("TV 1", "TV 2"…); each Menu Wall
+  // slide is set to a TV in ✎ Edit the words. Saving puts each TV's sections in that TV's own slide link (?wall=),
+  // because a whole menu is too long for one link. Format (read by templates/menu/wall.html):
+  // sections split by ~, parts by ^ : TV ^ name ^ small line ^ prices ^ items ^ notes
+  // prices "n" = names only, "p" = one price, or 2–3 size labels split by commas; items split by ; (name|description|p1|p2|p3|sold out);
+  // notes split by ; (# at the start = framed note).
+  var WALL_MAX_TV = 4, WALL_MAX_SEC = 12, WALL_MAX_ITEMS = 20, WALL_MAX_NOTES = 4;
+  function wallClean(v, noComma) {
+    v = String(v || '').replace(/[\r\n\t]+/g, ' ').replace(/[~^]/g, ' ').replace(/\|/g, '/').replace(/;/g, ',');
+    if (noComma) v = v.replace(/,/g, ' ');
+    return v.replace(/\s+/g, ' ').trim();
+  }
+  function wallDecode(w) {
+    return String(w || '').split('~').filter(Boolean).map(function (x) {
+      var f = x.split('^'), sz = f[3] || 'n';
+      return {
+        tv: f[0] || '1', t: f[1] || '', k: f[2] || '',
+        mode: sz === 'n' ? 0 : sz === 'p' ? 1 : Math.min(3, Math.max(2, sz.split(',').length)),
+        sizes: sz === 'n' || sz === 'p' ? ['12 oz', '16 oz', '20 oz'] : sz.split(',').concat(['', '', '']).slice(0, 3),
+        items: (f[4] || '').split(';').filter(Boolean).map(function (r) { var p = r.split('|'); return [p[0] || '', p[1] || '', p[2] || '', p[3] || '', p[4] || '', p[5] || '']; }),
+        notes: (f[5] || '').split(';').filter(Boolean).map(function (n) { return n.charAt(0) === '#' ? { box: true, x: n.slice(1) } : { box: false, x: n }; })
+      };
+    });
+  }
+  function wallEncode(s) {
+    var sz = s.mode === 0 ? 'n' : s.mode === 1 ? 'p' : s.sizes.slice(0, s.mode).map(function (z) { return wallClean(z, true) || ' '; }).join(',');
+    var items = s.items.map(function (r) {
+      var p = [wallClean(r[0]), wallClean(r[1])];
+      for (var i = 0; i < 3; i++) p.push(i < s.mode ? wallClean(r[2 + i]) : '');
+      p.push(r[5] ? '1' : '');
+      while (p.length > 1 && !p[p.length - 1]) p.pop();
+      return p.join('|');
+    }).filter(function (x) { return x.split('|')[0]; });
+    var notes = s.notes.filter(function (n) { return wallClean(n.x); }).map(function (n) { return (n.box ? '#' : '') + wallClean(n.x); });
+    var f = [s.tv, wallClean(s.t), wallClean(s.k), sz, items.join(';'), notes.join(';')];
+    while (f.length && !f[f.length - 1]) f.pop();
+    return f.join('^');
+  }
+  function wallTvOf(link) { try { return new URL(link).searchParams.get('tv') || '1'; } catch (e) { return '1'; } }
+
+  function renderWallCard(b) {
+    var t = b.t, card = el('div', 'mboard wallcard'), head = el('div', 'mhead');
+    head.appendChild(el('h2', null, t.name));
+    card.appendChild(head);
+    // which slides are which TV
+    var byTv = {};
+    b.slides.forEach(function (s) { var n = wallTvOf(s.link); (byTv[n] = byTv[n] || []).push(s); });
+    var tvs = Object.keys(byTv).sort();
+    var who = el('div', 'wtvs');
+    tvs.forEach(function (n) {
+      who.appendChild(el('span', 'wtv', 'TV ' + n + ': ' + byTv[n].map(function (s) { return s.name + ' (' + s.playlist + ')'; }).join(', ')));
+    });
+    card.appendChild(who);
+    card.appendChild(el('p', 'note', 'Type your whole menu here once. Each section has “Show on”: pick the TV it goes on. ' +
+      'To set which TV a slide is, open that slide’s ✎ Edit the words and pick “Which TV in the row”. Add Menu Wall from the Catalog once for each TV.'));
+
+    // starting menu: each TV's saved sections, or the sample sections for that TV
+    var demo = ((t.fields || []).filter(function (f) { return f.p === 'wall'; })[0] || {}).def || '';
+    var secs = [];
+    tvs.forEach(function (n) {
+      var P = new URL(byTv[n][0].link).searchParams;
+      var got = P.has('wall') ? wallDecode(P.get('wall') === 'none' ? '' : P.get('wall')) : wallDecode(demo).filter(function (s) { return s.tv === n; });
+      got.forEach(function (s) { s.tv = n; secs.push(s); });
+    });
+
+    var holder = el('div', 'wsecs'); card.appendChild(holder);
+    var addSec = el('button', 'btn small', '+ Add a section'); addSec.type = 'button'; card.appendChild(addSec);
+    function dirty() { menuDraft[t.id] = true; }
+    card.addEventListener('input', dirty); card.addEventListener('change', dirty);
+
+    function tvSelect(val) {
+      var sel = el('select', 'wtvsel');
+      for (var i = 1; i <= WALL_MAX_TV; i++) {
+        var n = String(i), o = el('option', null, 'TV ' + n + (byTv[n] ? '' : ' (no slide yet)')); o.value = n; sel.appendChild(o);
+      }
+      sel.value = val; return sel;
+    }
+    function priceInputs(row, r) {
+      var out = [];
+      for (var i = 0; i < 3; i++) { var p = el('input', 'wpr'); p.type = 'text'; p.maxLength = 10; p.placeholder = ''; p.value = r[2 + i] || ''; row.appendChild(p); out.push(p); }
+      return out;
+    }
+    function buildSection(s) {
+      var box = el('div', 'wsec');
+      // name, small line, show on, move/remove
+      var top = el('div', 'wtop');
+      var nm = el('input', 'wname'); nm.type = 'text'; nm.maxLength = 40; nm.placeholder = 'Section name (like Coffee)'; nm.value = s.t;
+      var kk = el('input'); kk.type = 'text'; kk.maxLength = 50; kk.placeholder = 'Small line above it (optional)'; kk.value = s.k;
+      var tvl = el('span', 'wlbl', 'Show on'), tv = tvSelect(s.tv);
+      var up = el('button', 'icon', '↑'), dn = el('button', 'icon', '↓'), rm = el('button', 'icon', '✕');
+      up.type = dn.type = rm.type = 'button'; up.title = 'Move up'; dn.title = 'Move down'; rm.title = 'Remove this section';
+      top.appendChild(nm); top.appendChild(kk); top.appendChild(tvl); top.appendChild(tv); top.appendChild(up); top.appendChild(dn); top.appendChild(rm);
+      box.appendChild(top);
+      // prices
+      var pr = el('div', 'wprices');
+      pr.appendChild(el('span', 'wlbl', 'Prices'));
+      var mode = el('select');
+      [['3', '3 sizes'], ['2', '2 sizes'], ['1', 'One price'], ['0', 'No prices (names only)']].forEach(function (c) { var o = el('option', null, c[1]); o.value = c[0]; mode.appendChild(o); });
+      mode.value = String(s.mode); pr.appendChild(mode);
+      var szIn = s.sizes.map(function (z, i) { var x = el('input', 'wsz'); x.type = 'text'; x.maxLength = 10; x.placeholder = ['12 oz', '16 oz', '20 oz'][i]; x.value = z; pr.appendChild(x); return x; });
+      box.appendChild(pr);
+      // items
+      var ih = el('div', 'wrow whead');
+      ['Item', 'Description or choices (optional)'].forEach(function (x, i) { var sp = el('span', i ? 'wds' : 'wnm', x); ih.appendChild(sp); });
+      var phs = [0, 1, 2].map(function () { var sp = el('span', 'wpr'); ih.appendChild(sp); return sp; });
+      ih.appendChild(el('span', 'wso', 'Sold out')); ih.appendChild(el('span', 'wxs'));
+      box.appendChild(ih);
+      var rows = el('div', 'wrows'); box.appendChild(rows);
+      var addI = el('button', 'btn small', '+ Add an item'); addI.type = 'button'; box.appendChild(addI);
+      function addItem(r) {
+        r = r || ['', '', '', '', '', ''];
+        var row = el('div', 'wrow');
+        var a = el('input', 'wnm'); a.type = 'text'; a.maxLength = 50; a.placeholder = 'Latte'; a.value = r[0];
+        var d = el('input', 'wds'); d.type = 'text'; d.maxLength = 70; d.placeholder = 'optional'; d.value = r[1];
+        row.appendChild(a); row.appendChild(d);
+        var ps = priceInputs(row, r);
+        var so = el('input', 'wso'); so.type = 'checkbox'; so.checked = r[5] === '1'; so.title = 'Sold out'; row.appendChild(so);
+        var x = el('button', 'x', '✕'); x.type = 'button'; x.title = 'Remove'; row.appendChild(x);
+        x.onclick = function () { rows.removeChild(row); dirty(); syncItems(); };
+        row._get = function () { return [a.value, d.value, ps[0].value, ps[1].value, ps[2].value, so.checked ? '1' : '']; };
+        rows.appendChild(row); showMode(); syncItems();
+      }
+      function syncItems() { addI.style.display = rows.children.length >= WALL_MAX_ITEMS ? 'none' : ''; }
+      addI.onclick = function () { addItem(); dirty(); var f = rows.lastChild && rows.lastChild.querySelector('input'); if (f) f.focus(); };
+      // notes
+      box.appendChild(el('div', 'wlbl wnl', 'Notes under this section (optional), like “Add extra flavor for 75¢”'));
+      var notes = el('div', 'wrows'); box.appendChild(notes);
+      var addN = el('button', 'btn small', '+ Add a note'); addN.type = 'button'; box.appendChild(addN);
+      function addNote(n) {
+        n = n || { box: false, x: '' };
+        var row = el('div', 'wrow');
+        var x = el('input', 'wnote'); x.type = 'text'; x.maxLength = 80; x.placeholder = 'Alternative milks available'; x.value = n.x;
+        var lb = el('label', 'wboxl'), cb = el('input'); cb.type = 'checkbox'; cb.checked = n.box; lb.appendChild(cb); lb.appendChild(document.createTextNode(' In a box'));
+        var rmn = el('button', 'x', '✕'); rmn.type = 'button'; rmn.title = 'Remove';
+        rmn.onclick = function () { notes.removeChild(row); dirty(); syncNotes(); };
+        row.appendChild(x); row.appendChild(lb); row.appendChild(rmn);
+        row._get = function () { return { box: cb.checked, x: x.value }; };
+        notes.appendChild(row); syncNotes();
+      }
+      function syncNotes() { addN.style.display = notes.children.length >= WALL_MAX_NOTES ? 'none' : ''; }
+      addN.onclick = function () { addNote(); dirty(); var f = notes.lastChild && notes.lastChild.querySelector('input'); if (f) f.focus(); };
+      function showMode() {
+        var m = +mode.value;
+        szIn.forEach(function (x, i) { x.style.display = m >= 2 && i < m ? '' : 'none'; });
+        phs.forEach(function (sp, i) { sp.textContent = m === 1 ? (i ? '' : 'Price') : m >= 2 && i < m ? (szIn[i].value || 'Size ' + (i + 1)) : ''; sp.style.display = i < Math.max(m, 0) ? '' : 'none'; });
+        [].forEach.call(rows.children, function (row) { [].forEach.call(row.querySelectorAll('input.wpr'), function (p, i) { p.style.display = i < m ? '' : 'none'; }); });
+      }
+      mode.addEventListener('change', showMode);
+      szIn.forEach(function (x) { x.addEventListener('input', showMode); });
+      s.items.forEach(addItem); s.notes.forEach(addNote);
+      if (!s.items.length) addItem();
+      showMode(); syncItems(); syncNotes();
+      up.onclick = function () { if (box.previousSibling) { holder.insertBefore(box, box.previousSibling); dirty(); } };
+      dn.onclick = function () { if (box.nextSibling) { holder.insertBefore(box.nextSibling, box); dirty(); } };
+      rm.onclick = function () {
+        if (rm.dataset.sure !== '1') { rm.dataset.sure = '1'; rm.textContent = 'Remove?'; setTimeout(function () { rm.dataset.sure = ''; rm.textContent = '✕'; }, 3000); return; }
+        holder.removeChild(box); dirty(); syncSecs();
+      };
+      box._get = function () {
+        var m = +mode.value;
+        return { tv: tv.value, t: nm.value, k: kk.value, mode: m, sizes: szIn.map(function (x) { return x.value; }),
+          items: [].map.call(rows.children, function (r) { return r._get(); }), notes: [].map.call(notes.children, function (r) { return r._get(); }) };
+      };
+      box._name = function () { return wallClean(nm.value) || 'A section'; };
+      holder.appendChild(box);
+      return box;
+    }
+    function syncSecs() { addSec.style.display = holder.children.length >= WALL_MAX_SEC ? 'none' : ''; }
+    secs.forEach(buildSection); syncSecs();
+    addSec.onclick = function () {
+      var b2 = buildSection({ tv: tvs[tvs.length - 1] || '1', t: '', k: '', mode: 3, sizes: ['12 oz', '16 oz', '20 oz'], items: [], notes: [] });
+      dirty(); syncSecs(); b2.querySelector('input').focus();
+    };
+
+    var acts = el('div', 'actions'), save = el('button', 'btn primary', 'Save ' + t.name), undo = el('button', 'btn', 'Undo changes');
+    acts.appendChild(save); acts.appendChild(undo); card.appendChild(acts);
+    undo.onclick = function () { menuDraft[t.id] = false; renderMenu(); };
+    save.onclick = function () {
+      var all = [].map.call(holder.children, function (bx) { return { s: bx._get(), name: bx._name() }; });
+      var unnamed = all.filter(function (a) { return !wallClean(a.s.t); })[0];
+      if (unnamed) { toastErr('Please give every section a name (like Coffee or Bakery).'); return; }
+      var lost = all.filter(function (a) { return !byTv[a.s.tv]; })[0];
+      if (lost) { toastErr('“' + lost.name + '” is set to TV ' + lost.s.tv + ', but no Menu Wall slide is TV ' + lost.s.tv + ' yet. Pick another TV, or add Menu Wall from the Catalog and set it to TV ' + lost.s.tv + '.'); return; }
+      var steps = [], tooLong = null;
+      b.slides.forEach(function (sl) {
+        var n = wallTvOf(sl.link), u = new URL(sl.link);
+        var w = all.filter(function (a) { return a.s.tv === n; }).map(function (a) { return wallEncode(a.s); }).join('~');
+        u.searchParams.set('wall', w || 'none');
+        if (u.href.length > 1400) tooLong = n;
+        if (u.href !== sl.link) steps.push(['saveSlideLink', [{ row: sl.row, name: sl.name, link: u.href }]]);
+      });
+      if (tooLong) { toastErr('TV ' + tooLong + ' has more than one TV can hold. Move a section to another TV, or shorten a few descriptions.'); return; }
+      if (!steps.length) { menuDraft[t.id] = false; toast('Nothing changed.'); return; }
+      save.disabled = true; save.textContent = 'Saving…';
+      callChain(steps, function () {
+        menuDraft[t.id] = false; toast(t.name + ' saved. Your TVs show it within a few seconds.'); load(); renderMenu();
+      }, function () { save.disabled = false; save.textContent = 'Save ' + t.name; });
+    };
+    return card;
   }
 
   /* ---------------------------------------------------------- edit the words on a catalog screen */
