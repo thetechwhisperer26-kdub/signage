@@ -260,29 +260,29 @@
       "name": "Day Arc",
       "path": "clocks/arc.html",
       "thumb": "thumbs/clock-arc.jpg",
-      "short": "The sun travels from sunrise to sunset",
-      "description": "A calm, minimal screen. The sun follows its real path across the day; at night the moon and stars take over.",
+      "short": "A real sky that follows the sun and moon",
+      "description": "The day races by as the slide opens, then the sun, sky and clouds settle to match the time right now. At night the moon shows its real phase.",
       "clock": true,
       "message": true,
       "seconds": 15,
       "options": {
-        "param": "accent",
-        "label": "Sun color",
+        "param": "scene",
+        "label": "Scenery",
         "choices": [
           {
-            "value": "e8833a",
-            "label": "Orange",
-            "swatch": "#e8833a"
+            "value": "",
+            "label": "Mountains",
+            "swatch": "#7a6a86"
           },
           {
-            "value": "d4a72c",
-            "label": "Gold",
-            "swatch": "#d4a72c"
+            "value": "beach",
+            "label": "Beach",
+            "swatch": "#1fa7b8"
           },
           {
-            "value": "e86a5c",
-            "label": "Coral",
-            "swatch": "#e86a5c"
+            "value": "city",
+            "label": "City",
+            "swatch": "#f0b44c"
           }
         ]
       },
@@ -293,8 +293,28 @@
           "def": "",
           "max": 60,
           "ph": "Like: Welcome to Kim's Tacos"
+        },
+        {
+          "p": "scene",
+          "label": "Scenery",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Mountains"
+            ],
+            [
+              "beach",
+              "Beach"
+            ],
+            [
+              "city",
+              "City"
+            ]
+          ]
         }
-      ]
+      ],
+      "tall": true
     },
     {
       "id": "forecast",
