@@ -1000,6 +1000,98 @@
       ]
     },
     {
+      "id": "wall",
+      "category": "menus",
+      "name": "Menu Wall",
+      "path": "menu/wall.html",
+      "thumb": "thumbs/menus-wall.png",
+      "short": "Your whole menu across 2–4 TVs, with 3 sizes, notes and video",
+      "description": "Type your whole menu once on the Menu tab — your own sections, each with 3 sizes, 2 sizes, one price or names only, plus notes like “Add extra flavor for 75¢”. Each section picks which TV it shows on. Add Menu Wall once for each TV in the row and set its TV number in ✎ Edit the words. Works on wide and tall (sideways) TVs.",
+      "clock": false,
+      "message": false,
+      "seconds": 30,
+      "menu": true,
+      "tall": true,
+      "wall": true,
+      "fields": [
+        {
+          "p": "name",
+          "label": "Business name",
+          "def": "Your Café",
+          "max": 60,
+          "biz": true,
+          "info": "name"
+        },
+        {
+          "p": "tag",
+          "label": "Line at the top right",
+          "def": "Coffee · Espresso · Brunch · Bar",
+          "max": 60,
+          "blank": "hide"
+        },
+        {
+          "p": "tv",
+          "label": "Which TV in the row",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "TV 1"
+            ],
+            [
+              "2",
+              "TV 2"
+            ],
+            [
+              "3",
+              "TV 3"
+            ],
+            [
+              "4",
+              "TV 4"
+            ]
+          ],
+          "hint": "After you change this, open the Menu tab and click Save so this TV gets its sections."
+        },
+        {
+          "p": "video",
+          "label": "Video (optional): web address of an .mp4 on your site",
+          "ph": "https://thetechwhisperer26-kdub.github.io/signage/templates/menu/latte-pour.mp4",
+          "max": 300
+        },
+        {
+          "p": "edge",
+          "label": "Video corners",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Rounded corners"
+            ],
+            [
+              "soft",
+              "Soft fade (round)"
+            ],
+            [
+              "square",
+              "Soft fade (square)"
+            ],
+            [
+              "circle",
+              "Circle"
+            ]
+          ]
+        },
+        {
+          "p": "wall",
+          "label": "Menu",
+          "type": "wall",
+          "menu": true,
+          "def": "1^Coffee^^12 oz,16 oz,20 oz^Drip||3.00|3.50|4.00;Café au Lait||3.25|3.75|4.25;Americano||4.25|5.25|6.00;Cappuccino||5.00;Latte||5.00|5.50|6.00;Copa Cubana||6.50|7.00|7.75~1^Espresso^All drinks made with 2 oz^p^Double Shot||3.25;Cortado||4.50;Flat White||4.95^Add an extra 2 oz to any drink for $2~1^House Specialties^^n^Mocha / White Mocha;Caramel “Macchiato”;Salted Caramel Latte;Honeysuckle Latte;Bourbon Brown Sugar Latte;Strawberry Shortcake Matcha^Add extra flavor for 75¢~2^Cold & Blended^^12 oz,16 oz,20 oz^Cold Brew||5.00|5.50|6.00;Nitro Cold Brew||5.50|6.00|6.50;FrappeJava|Mocha / Caramel / Vanilla|5.25|5.75|6.25;Smoothies|Strawberry / Acai Berry / Tropical / Mango|5.00|6.00|7.00;Protein Shake|Chocolate / Vanilla|||6.95;Lemonade||2.75|3.25|3.50;Iced Tea|Black / Green|||3.00;Italian Soda||||3.75~2^Hot Drinks & Teas^^12 oz,16 oz,20 oz^Hot Tea||4.00|5.00|5.50;Chai Tea Latte||5.25|5.50|6.00;Matcha||5.25|5.50|6.00;Green Tea Latte||4.75|5.25|5.50;London Fog||4.75|5.25|5.75;Hot Chocolate||3.75|3.95|4.25;Steamer||2.50|2.75|3.00~3^Brunch & Lunch^^n^Breakfast Sandwich;Quiche;Chicken or Tuna Salad Sandwich^#Full food menu available at the register~3^From the Bar^^n^Mimosa;Irish Coffee;Mocha Madness;Caramel Chaos;Espresso Martini;Dominican^…and more!;THC beverages & mocktails available;#Alternative milks and cold foam available"
+        }
+      ]
+    },
+    {
       "id": "videomenu",
       "category": "menus",
       "name": "Video Menu Board",
