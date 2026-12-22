@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Whisper Screens - Day Arc Clock</title>
 <!--
-  WHISPER SCREENS - DAY ARC CLOCK (version 2)      File: templates/clocks/arc.html
+  WHISPER SCREENS - DAY ARC CLOCK (version 2.4)      File: templates/clocks/arc.html
   The sun crosses a full-screen sky in step with the real day; at night the moon shows its real phase.
 
   Settings read from the link:
@@ -76,6 +76,7 @@ float bld(vec2 p,float k,float w,float lo,float hi,out vec2 uv,out float id,out 
  else if(abs(f-.35)<.1)top=H+.009;
  uv=vec2(f*w,p.y-HY);return HY+top;}
 vec3 sky(vec2 p);
+vec3 mt(){return SCN==2?mix(vec3(1.,.64,.34),vec3(1.),smoothstep(HY,HY+.24,M.y)):vec3(1.);}
 vec3 city(vec2 p,float mir){
  vec3 col=sky(p);float N=1.-smoothstep(-.08,.22,E);float vis=smoothstep(-.3,.0,E);float low=1.-smoothstep(.1,.5,E);
  vec3 haze=mix(vec3(.02,.028,.06),mix(vec3(.62,.3,.2),vec3(.62,.74,.86),smoothstep(.05,.45,E)),smoothstep(-.42,.05,E));
@@ -109,7 +110,7 @@ vec3 water(vec2 p,out vec2 q,out float gl){float dz=max(HY-p.y,.0005);float per=
  float mp=exp(-pow((p.x-M.x)/(.03+dz*.4),2.))*MV*MI;
  float sp=smoothstep(.06,.24,a);gl=(path*mix(1.3,.55,smoothstep(.1,.6,E))+mp*.4)*sp;return vec3(a);}
 void main(){vec2 p=gl_FragCoord.xy/R.y;float vis=smoothstep(-.3,.0,E),low=1.-smoothstep(.1,.5,E),dayl=smoothstep(-.1,.45,E);vec3 col;
- vec3 sc=mix(vec3(1.,.5,.2),vec3(1.,.97,.88),smoothstep(0.,.5,E));vec3 gc=mix(vec3(.75,.85,1.),sc*1.5,smoothstep(-.2,-.05,E));
+ vec3 sc=mix(vec3(1.,.5,.2),vec3(1.,.97,.88),smoothstep(0.,.5,E));vec3 gc=mix(vec3(.75,.85,1.)*mt(),sc*1.5,smoothstep(-.2,-.05,E));
  vec2 q;float gl;
  if(SCN==1){
   if(p.y>HY)col=city(p,0.);else{vec3 a=water(p,q,gl);float dz=HY-p.y;
@@ -169,11 +170,20 @@ vec3 sky(vec2 p){float asp=R.x/R.y;
  vec3 mcol=vec3(0.);float mo=smoothstep(1.02,.97,mr);
  if(mr<1.03){float z=sqrt(max(0.,1.-mr*mr));vec3 N=vec3(md,z);float a=(P-.5)*6.2832;vec3 L=vec3(sin(-a),.08,cos(a));
   float li=smoothstep(-.06,.35,dot(N,normalize(L)));float ma=smoothstep(.38,.62,fbm(md*1.5+4.));float cr=fbm(md*6.+9.);
-  mcol=vec3(1.,.97,.9)*(.95-.38*ma+.25*(cr-.5))*(li*.965+.035);}
- sky=mix(sky,max(mcol,bare),mo*MV);sky+=vec3(.42,.52,.78)*(.28*exp(-max(mr,1.)*.55)+.07*exp(-max(mr,1.)*.16))*MV*MI;
+  mcol=vec3(1.,.97,.9)*(.95-.38*ma+.25*(cr-.5))*(li*.965+.035)*mt();}
+ sky=mix(sky,max(mcol,bare),mo*MV);sky+=vec3(.42,.52,.78)*mix(vec3(1.),vec3(1.5,.85,.42),(1.-mt().z)/.66)*(.28*exp(-max(mr,1.)*.55)+.07*exp(-max(mr,1.)*.16))*MV*MI;
  // sun disc
- float disc=smoothstep(.09,.0855,r);
- sky+=glow;sky=mix(sky,mix(vec3(2.6,1.75,.8),vec3(2.6,2.45,2.1),smoothstep(.0,.4,E))*(1.-.22*smoothstep(.03,.09,r)),disc*vis);
+ // high sun: a small blinding core that melts into its own glare; low sun: a soft-edged golden ball
+ float hi=smoothstep(.12,.55,E),rad=mix(.070,.036,hi);
+ float disc=smoothstep(rad*mix(1.05,1.55,hi),rad*mix(.93,.35,hi),r);
+ vec2 dn=d/max(r,.0001);float an=atan(d.y,d.x);
+ float ray=pow(fbs(dn*4.5+vec2(T*.022,-T*.017)),2.)*2.2+.35*pow(.5+.5*cos(an*8.+.4),14.)*(.8+.2*sin(T*.5));
+ vec3 white=vec3(1.,.965,.88);
+ sky+=glow*mix(1.,.62,hi);
+ sky+=white*vis*hi*(1.0*exp(-r*r*900.)+.36*exp(-r*17.)+.13*exp(-r*5.)+ray*.34*exp(-r*8.)*smoothstep(.0,.06,r));
+ sky+=sc*vis*(1.-hi)*(.55*exp(-max(r-rad,0.)*26.));
+ vec3 ball=mix(vec3(2.5,1.45,.5),vec3(2.7,2.2,1.45),smoothstep(rad*1.05,rad*.2,r));
+ sky=mix(sky,mix(max(ball,sky*1.05),vec3(2.9,2.8,2.6),hi),disc*vis);
  // clouds on a flat ceiling, so they shrink toward the horizon
  float cy=max(p.y-.36,.02);vec2 cu=vec2((p.x-asp*.5)/(cy+.16),1./(cy+.16))*vec2(.85,1.5);cu.x+=CT;
  vec2 wq=vec2(fbs(cu*1.1),fbs(cu*1.1+5.2));
@@ -183,9 +193,10 @@ vec3 sky(vec2 p){float asp=R.x/R.y;
  float near=exp(-r*2.1);
  vec3 cl=mix(mix(mid,hor,.45)*.8,mix(hor,vec3(1.),smoothstep(.1,.5,E)*.85)*1.08,lit);
  cl+=sc*near*low*vis*.95*lit;
+ cl+=white*hi*vis*(.5*exp(-r*r*420.)+.24*exp(-r*8.)*(.35+.65*lit));   // light pours through thin cloud near the sun
  cl=mix(cl,mid*1.7+vec3(.3,.36,.5)*.35*exp(-length(p-M)*3.)*MV*MI,nt*.9);
  float fade=smoothstep(HY-.01,HY+.14,p.y);
- sky=mix(sky,cl,cv*fade*mix(.9,.3,max(disc*vis,smoothstep(1.7,.9,mr)*MV)));
+ sky=mix(sky,cl,cv*fade*mix(.9,.3,max(disc*vis*mix(1.,.55,hi),smoothstep(1.7,.9,mr)*MV)));
  if(SCN!=0)return sky;
  // misty ridges
  vec3 col=sky;float ex=p.x/asp;vec3 haze=mix(hor,mid,.25)+glow*.55;
@@ -326,22 +337,62 @@ vec3 sky(vec2 p){float asp=R.x/R.y;
     if (d >= 0 && d <= 1) e = Math.sin(Math.PI * d);
     else { e = -Math.min(1, Math.min((D.rise - hh + 24) % 24, (hh - D.set + 24) % 24) * .3); if (hh < D.rise) d = -(D.rise - hh) / (D.set - D.rise); }
     var A = W / H, k = ((hh - D.set + 24) % 24) / (24 - (D.set - D.rise)), on = k <= 1, me = on ? Math.sin(Math.PI * k) : 0;
-    return { e: e, sx: (.14 + .72 * d) * A, sy: SCENE === 2 ? .337 + .53 * e * (e < 0 ? 1.6 : 1) : .385 + .485 * e * (e < 0 ? 2 : 1),
+    if (SCENE === 2) {  // the moon comes up out of the ocean about 40 minutes after sunset, and sinks back into it before sunrise
+      var night = 24 - (D.set - D.rise), up = ((hh - D.set + 24) % 24 - .6) / (night - 1.2), m = up > 0 && up < 1 ? .355 + .485 * Math.pow(Math.sin(Math.PI * up), .7) : 0;
+      return { e: e, sx: (.14 + .72 * d) * A, sy: .337 + .53 * e * (e < 0 ? 1.6 : 1), mx: (.14 + .72 * Math.max(0, Math.min(1, up))) * A, my: m, mv: Math.min(1, Math.max(0, (m - .355) / .02)) };
+    }
+    return { e: e, sx: (.14 + .72 * d) * A, sy: .385 + .485 * e * (e < 0 ? 2 : 1),
       mx: (.14 + .72 * (on ? k : 0)) * A, my: .42 + .42 * Math.pow(me, .7), mv: on ? Math.min(1, Math.max(0, (-e - .12) * 4)) : 0 };
   }
 
   // ---------- drawing ----------
   var cv = $('sky'), g = null, U = {}, level = 0, SIZES = [720, 540, 400, 288], bc = $('boat'), px = null;
   if (SCENE === 2) { bc.width = W; bc.height = H; px = bc.getContext('2d'); } else bc.style.display = 'none';
-function boat(e,T){px.clearRect(0,0,W,H);const k=Math.max(0,Math.min(1,(e+.05)/.5)),v=Math.max(0,Math.min(1,(e+.35)/.4));const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),C=a=>`rgb(${a.map(Math.round)})`;
- const sail=C(mix(mix([26,31,48],[92,44,46],v),[250,250,246],k)),sail2=C(mix(mix([20,24,40],[70,34,42],v),[214,226,234],k)),hull=C(mix(mix([7,9,17],[34,16,24],v),[38,56,82],k));
- px.save();px.translate((1500+T*1.6)%(W+160)-80,H*.577);px.rotate(Math.sin(T*.8)*.022);px.translate(0,Math.sin(T*1.1)*1.2);px.scale(TALL?1.05:.82,TALL?1.05:.82);
- px.fillStyle=sail;px.beginPath();px.moveTo(3,-112);px.quadraticCurveTo(46,-52,50,-15);px.lineTo(3,-13);px.fill();
- px.fillStyle=sail2;px.beginPath();px.moveTo(-2,-104);px.quadraticCurveTo(-12,-48,-44,-13);px.lineTo(-2,-14);px.fill();
- px.fillStyle=hull;px.fillRect(-1,-116,2.6,112);px.beginPath();px.moveTo(-52,-9);px.lineTo(56,-9);px.quadraticCurveTo(48,6,36,7);px.lineTo(-34,7);px.quadraticCurveTo(-46,4,-52,-9);px.fill();
- if(e<-.1){px.fillStyle='#ffe2a8';px.shadowColor='#ffd27a';px.shadowBlur=14;px.beginPath();px.arc(0,-117,3,0,7);px.fill()}
- px.restore()}
-
+  // Beach: a sailboat at rest, sail lowered and tied along the boom, on a line to a mooring buoy. It only bobs and swings a little.
+  function boat(e, T) {
+    px.clearRect(0, 0, W, H);
+    var day = Math.max(0, Math.min(1, (e + .05) / .5)), dusk = Math.max(0, Math.min(1, (e + .35) / .4));
+    function tone(n, s, d, al) { return 'rgba(' + n.map(function (v, i) { v += (s[i] - v) * dusk; return Math.round(v + (d[i] - v) * day); }) + ',' + (al === undefined ? 1 : al) + ')'; }
+    var hull = tone([22, 28, 46], [84, 50, 58], [244, 246, 246]), low = tone([12, 16, 30], [58, 32, 42], [196, 208, 216]), stripe = tone([10, 14, 28], [44, 24, 38], [30, 74, 122]),
+      deck = tone([28, 34, 52], [104, 62, 62], [222, 214, 196]), spar = tone([44, 52, 74], [70, 40, 46], [120, 128, 136]), wire = tone([50, 58, 80], [70, 42, 50], [90, 104, 118], .75),
+      cloth = tone([34, 42, 66], [122, 70, 66], [36, 84, 138]), tie = tone([60, 68, 92], [180, 116, 92], [240, 240, 234]), glass = e < -.1 ? '#ffd894' : tone([20, 24, 40], [50, 30, 42], [44, 62, 82]);
+    var K = TALL ? 1.25 : 1.2, X = W * (TALL ? .60 : .795) + Math.sin(T * .16) * 5, Y = H * (TALL ? .610 : .672) + Math.sin(T * .9) * 1.8, R = Math.sin(T * .7) * .014;
+    var BX = W * (TALL ? .60 : .795) + 172 * K, BY = H * (TALL ? .610 : .672) + 7 + Math.sin(T * 1.15 + 1) * 1.8, i, y;
+    // broken reflection on the water
+    px.lineCap = 'round';
+    for (i = 0; i < 9; i++) { y = Y + 9 * K + i * 6 * K; var half = (88 - i * 6) * K, sh = Math.sin(T * 1.3 + i * 1.7) * 6; px.strokeStyle = tone([4, 6, 14], [50, 26, 40], [14, 50, 78], .42 * (1 - i / 9)); px.lineWidth = 3.4 * K; px.beginPath(); px.moveTo(X - half + sh, y); px.lineTo(X + half * .9 + sh, y); px.stroke(); }
+    px.save(); px.translate(X, Y); px.rotate(R); px.scale(K, K);
+    function line(w, c, pts) { px.strokeStyle = c; px.lineWidth = w; px.beginPath(); px.moveTo(pts[0], pts[1]); for (var j = 2; j < pts.length; j += 2) px.lineTo(pts[j], pts[j + 1]); px.stroke(); }
+    line(1, wire, [104, -25, 14, -196, -92, -19]);                                   // stays, bow to masthead to stern
+    line(.9, wire, [6, -22, 14, -120]); line(.9, wire, [23, -22, 14, -120]);         // side wires
+    line(3.6, spar, [14, -20, 14, -198]); line(1.8, spar, [5, -120, 23, -120]);      // bare mast
+    // cabin
+    px.fillStyle = deck; px.beginPath(); px.moveTo(-34, -20); px.lineTo(-30, -34); px.lineTo(34, -33); px.lineTo(52, -21); px.closePath(); px.fill();
+    px.fillStyle = glass; if (e < -.1) { px.shadowColor = '#ffc86a'; px.shadowBlur = 12; }
+    [-20, -2, 24].forEach(function (x) { px.beginPath(); px.arc(x, -27, 3.1, 0, 7); px.fill(); }); px.shadowBlur = 0;
+    // boom, with the lowered sail bundled on top and tied
+    line(2.8, spar, [14, -46, -76, -43]);
+    px.fillStyle = cloth; px.beginPath(); px.moveTo(13, -47); px.lineTo(12, -64); px.quadraticCurveTo(-4, -60, -20, -57); px.quadraticCurveTo(-50, -54, -74, -48); px.lineTo(-75, -44); px.closePath(); px.fill();
+    [[-4, -60], [-22, -57], [-40, -55], [-58, -52]].forEach(function (t) { line(1.8, tie, [t[0], t[1], t[0] - 1, -43.5]); });
+    line(1, wire, [-60, -44, -58, -20]);
+    // hull
+    px.fillStyle = hull; px.beginPath(); px.moveTo(-94, -19); px.quadraticCurveTo(10, -15, 108, -26); px.quadraticCurveTo(94, -4, 74, 9); px.lineTo(-78, 9); px.quadraticCurveTo(-90, -2, -94, -19); px.fill();
+    px.fillStyle = low; px.beginPath(); px.moveTo(-88, -3); px.quadraticCurveTo(10, 1, 92, -5); px.quadraticCurveTo(84, 3, 74, 9); px.lineTo(-78, 9); px.quadraticCurveTo(-85, 4, -88, -3); px.fill();
+    px.strokeStyle = stripe; px.lineWidth = 3; px.beginPath(); px.moveTo(-92, -13); px.quadraticCurveTo(10, -9, 102, -19); px.stroke();
+    // bow and stern rails
+    line(1.1, wire, [106, -25, 104, -37, 82, -35, 82, -23]); line(1.1, wire, [-92, -19, -92, -32, -72, -31, -72, -18]);
+    if (e < -.1) { px.fillStyle = '#fff0c8'; px.shadowColor = '#ffd27a'; px.shadowBlur = 16; px.beginPath(); px.arc(14, -201, 2.6, 0, 7); px.fill(); }
+    px.restore();
+    // mooring line from the bow, with a gentle sag, to the buoy
+    var bx = X + (104 * Math.cos(R) + 24 * Math.sin(R)) * K, by = Y + (104 * Math.sin(R) - 24 * Math.cos(R)) * K;
+    px.strokeStyle = tone([70, 78, 100], [96, 60, 58], [236, 228, 206]); px.lineWidth = 2.2; px.beginPath(); px.moveTo(bx, by); px.quadraticCurveTo((bx + BX) / 2 - 4, BY - 6, BX, BY - 21 * K); px.stroke();
+    px.strokeStyle = tone([4, 6, 14], [50, 26, 40], [14, 50, 78], .4); px.lineWidth = 3; for (i = 0; i < 3; i++) { px.beginPath(); px.moveTo(BX - (17 - i * 4) * K, BY + (3 + i * 5) * K); px.lineTo(BX + (17 - i * 4) * K, BY + (3 + i * 5) * K); px.stroke(); }
+    px.save(); px.translate(BX, BY); px.rotate(Math.sin(T * .95) * .07); px.scale(K, K);
+    px.fillStyle = tone([58, 30, 38], [150, 58, 46], [226, 84, 44]); px.beginPath(); px.arc(0, -5, 12, Math.PI * .86, Math.PI * 2.14); px.closePath(); px.fill();
+    px.fillStyle = tone([70, 76, 96], [206, 150, 120], [250, 248, 240]); px.fillRect(-11.8, -8, 23.6, 4.6);
+    px.strokeStyle = spar; px.lineWidth = 2; px.beginPath(); px.arc(0, -19.5, 3, 0, 7); px.stroke();
+    px.restore();
+  }
   function size() { var s = SIZES[level]; cv.width = Math.round(TALL ? s : s * 16 / 9); cv.height = Math.round(TALL ? s * 16 / 9 : s); if (g) g.viewport(0, 0, cv.width, cv.height); }
   function startGL() {
     if (q.get('nogl')) return false;
@@ -372,7 +423,8 @@ function boat(e,T){px.clearRect(0,0,W,H);const k=Math.max(0,Math.min(1,(e+.05)/.
     gr.addColorStop(0, C(mix(mix([5, 7, 18], [70, 70, 120], dk), [28, 84, 176], dayv))); gr.addColorStop(1, C(mix(mix([14, 20, 44], [250, 150, 80], dk), [170, 212, 240], dayv)));
     c.fillStyle = gr; c.fillRect(0, 0, w, h);
     function disc(x, y, r, col, a) { c.globalAlpha = a; c.fillStyle = col; c.beginPath(); c.arc(x * h, h - y * h, r * h, 0, 7); c.fill(); c.globalAlpha = 1; }
-    disc(p.sx, p.sy, .16, '#ffd9a0', .25); disc(p.sx, p.sy, .088, '#fff3d6', 1);
+    var su = c.createRadialGradient(p.sx * h, h - p.sy * h, 0, p.sx * h, h - p.sy * h, h * .42), hot = p.e > .35 ? '255,250,236' : '255,214,140';
+    [[0, 1], [.09, 1], [.14, .72], [.28, .34], [.6, .09], [1, 0]].forEach(function (q) { su.addColorStop(q[0], 'rgba(' + hot + ',' + q[1] + ')'); }); c.fillStyle = su; c.fillRect(0, 0, w, h);
     if (p.mv > 0) { disc(p.mx, p.my, .06, '#e9e6dc', p.mv); }
     [[.60, .055, .7], [.68, .06, .45], [.78, .05, .2]].forEach(function (l, i) {
       c.fillStyle = C(mix([4, 6, 14], mix([120, 70, 60], [90, 130, 150], dayv), Math.max(0, dk) * l[2])); c.beginPath(); c.moveTo(0, h);
@@ -390,14 +442,14 @@ function boat(e,T){px.clearRect(0,0,W,H);const k=Math.max(0,Math.min(1,(e+.05)/.
   }
 
   // ---------- one frame: s = seconds since the slide came on ----------
-  var RACE = 4.4, CYCLE = 1800, DRIFT = .03;
+  var CYCLE = 1800, DRIFT = .03;
   function frame(ms, s) {
-    var D = dayInfo(ms), from = D.now >= D.rise + .3 ? D.rise - .45 : D.now - 7, u = Math.min(1, Math.max(0, (s - .5) / RACE)), z = u * u * (3 - 2 * u);
-    var x = from + (D.now - from) * z, live = u >= 1;
-    // clouds race with the day, then settle into a slow drift; every half hour they thin out and re-form
-    var c = s % CYCLE, cf = s < 60 ? 1 : Math.min(1, c / 25, (CYCLE - c) / 25);
-    paint(x, D, c, 3.1 + (D.now % 6) * .55 - (D.now - x) * .3 + c * DRIFT, cf);
-    setClock(x, live); if (live) setLeft(D.now, D); else setLeft(((x % 24) + 24) % 24, D);
+    // the sun or moon is in its real place from the very first picture
+    var D = dayInfo(ms), c = s % CYCLE;
+    // clouds drift slowly; every half hour they thin out and re-form
+    var cf = s < 60 ? 1 : Math.min(1, c / 25, (CYCLE - c) / 25);
+    paint(D.now, D, c, 3.1 + (D.now % 6) * .55 + c * DRIFT, cf);
+    setClock(D.now, true); setLeft(D.now, D);
   }
   if (q.get('film')) { window.filmFrame = function (ms, s) { frame(ms, s); }; window.filmAt = function (ms, x, T, CT) { var D = dayInfo(ms); paint(x, D, T, CT, 1); setClock(x); setLeft(((x % 24) + 24) % 24, D); }; window.phaseOf = moonPhase; window.sunOf = sunTimes; return; }
 
