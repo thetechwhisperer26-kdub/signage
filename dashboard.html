@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
+<!-- Client dashboard, version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -386,13 +386,30 @@
   #p-menu .whead { font-size:12px; color:var(--muted); font-weight:600; margin-bottom:4px; }
   #p-menu .whead .wpr { text-align:right; }
   #p-menu .wboxl { display:flex; align-items:center; gap:4px; margin:0; font-weight:400; font-size:13px; white-space:nowrap; color:var(--text); }
+  /* ---- version 11.6: Google Calendar ---- */
+  .calh { font-size:26px; margin:20px 0 4px; }
+  .calcard { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 22px; margin:0 0 14px; }
+  .calcard h3, .cg h3 { margin:3px 0 6px; font-size:17px; } .calcard p, .cg p { margin:0 0 10px; line-height:1.45; }
+  .calstep, .cg { display:flex; gap:16px; align-items:flex-start; } .calbody { min-width:0; }
+  .caln { flex:none; width:32px; height:32px; border-radius:50%; background:var(--brand); color:var(--brandText); font-weight:800; font-size:16px; display:flex; align-items:center; justify-content:center; }
+  .calcode { display:inline-block; font:700 18px ui-monospace,Menlo,Consolas,monospace; letter-spacing:.05em; background:#F1F5F9; border:1px solid var(--line); border-radius:8px; padding:8px 14px; margin:0 10px 6px 0; overflow-wrap:anywhere; }
+  .calwait { color:var(--muted); font-weight:600; font-size:14px; } .calstep .calwait { margin-left:12px; }
+  .calrow { display:flex; align-items:center; gap:12px; flex-wrap:wrap; } .calrow p { margin:0; } .calrow .sp { flex:1; }
+  .calpill { background:#DCFCE7; color:#166534; border-radius:20px; padding:5px 14px; font-weight:700; font-size:14px; } .calpill.bad { background:#FEF3C7; color:#92400E; }
+  .caldanger { color:var(--bad); } .calcard .calp { margin:12px 0 0; color:var(--muted); font-size:14px; }
+  .caltb { width:100%; border-collapse:collapse; } .caltb td { padding:9px 6px; border-top:1px solid var(--line); vertical-align:top; } .caltb td:first-child { font-weight:700; }
+  .calthumb { width:128px; border-radius:8px; } .infonote.calnote { padding:12px 16px; margin:12px 0 14px; font-size:14px; line-height:1.45; }
+  .cg { padding:14px 0; border-top:1px solid var(--line); } .cgbox { border:1px solid #CBD5E1; border-radius:10px; padding:12px 16px; max-width:460px; background:#F8FAFC; font-size:14px; }
+  .cgbox p { margin:4px 0 8px; color:var(--muted); } .cghit { display:table; margin:8px 0 2px; border:3px solid #F59E0B; border-radius:8px; padding:5px 12px; background:#fff; font-weight:700; }
+  .nav { overflow-x:auto; scrollbar-width:none; } .nav button { white-space:nowrap; flex:none; }
+  @media (max-width:1040px) { .nav button { padding-left:13px; padding-right:13px; } }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap hdr"><div class="logo-l"><img id="wsLogo" alt="Whisper Screens"><span id="wsText">Whisper Screens</span></div><div class="mid"><h1 id="biz">Your screens</h1><div class="sub" id="sub">Loading&hellip;</div><div class="who" id="who"></div></div><div class="logo-r"><img id="clLogo" alt=""></div></div>
   <div class="nav" id="nav" style="display:none">
-    <button data-p="playlists" class="on">Playlists</button><button data-p="schedules">Schedules</button><button data-p="screens">Screens</button><button data-p="catalog">Catalog</button><button data-p="menu" style="display:none">Menu</button><button data-p="info">Business info</button><button data-p="people" style="display:none">People</button><button data-p="activity">Activity</button>
+    <button data-p="playlists" class="on">Playlists</button><button data-p="schedules">Schedules</button><button data-p="screens">Screens</button><button data-p="catalog">Catalog</button><button data-p="menu" style="display:none">Menu</button><button data-p="calendar">Calendar</button><button data-p="info">Business info</button><button data-p="people" style="display:none">People</button><button data-p="activity">Activity</button>
   </div>
 </header>
 <section id="login" class="login" style="display:none">
@@ -441,6 +458,7 @@
     <div class="scrs" id="screens"></div>
   </section>
   <section class="page" id="p-menu"></section>
+  <section class="page" id="p-calendar"></section>
   <section class="page" id="p-info"></section>
   <section class="page" id="p-people"></section>
   <section class="page" id="p-activity"></section>
@@ -519,7 +537,7 @@
   var TRANSITIONS = ['Fade', 'Slide from left', 'Slide from right', 'Wipe', 'Diagonal wipe', 'Circle reveal', 'Zoom in', 'Zoom out', 'None'];
   var OFFLINE_MIN = 12;           // a screen that hasn't reported in this long shows as offline (it reports every 5 minutes)
   var TEMPLATES = window.__EMU && window.__TEMPLATES ? window.__TEMPLATES : new URL('templates/', location.href).href;
-  var C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null, log: [], places: [] }; // live copies of this client's data
+  var C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null, log: [], places: [], feeds: [] }; // live copies of this client's data
   var unsub = [], loaded = false, USER = null;
 
   function fb_cref() { return db.collection('clients').doc(CLIENT); }
@@ -595,6 +613,9 @@
     moveSlide: function (s) { return 'Moved the slide ' + fb_q(s.name); },
     saveSlideLink: function (s) { return 'Edited the words on ' + fb_q(s.name); },
     saveInfo: function () { return 'Changed the business info'; },
+    newCalendarCode: function () { return 'Made a new Google Calendar code'; },
+    disconnectCalendar: function () { return 'Disconnected the Google Calendar'; },
+    setCalendarSource: function (s, g) { return 'Set ' + fb_q(s.name) + ' to show ' + (g ? 'the Google Calendar' : 'the typed events'); },
     setScreenRotate: function (c, r) { return 'Set ' + fb_q(fb_scrName(c)) + ' to ' + (Number(r) ? 'tall (turned sideways)' : 'wide'); },
     clientReload: function (c) { return 'Restarted the screen ' + fb_q(fb_scrName(c)); },
     createPlaylist: function (n) { return 'Made the playlist ' + fb_q(n); },
@@ -752,6 +773,22 @@
         });
         return (n ? batch.commit() : Promise.resolve()).then(function () { return n; });
       });
+    },
+    // Google Calendar: a new private code. Any older code is deleted in the same step, so it stops working right away.
+    newCalendarCode: function () {
+      var b = db.batch(), old = fb_feed(), code = fb_newCode();
+      (C.feeds || []).forEach(function (f) { b.delete(db.collection('calendarFeeds').doc(f.id)); });
+      b.set(db.collection('calendarFeeds').doc(code), { clientId: CLIENT, by: fb_me(), created: FV.serverTimestamp(), updated: null, events: (old && old.events) || '[]' });
+      return b.commit().then(function () { return true; });
+    },
+    disconnectCalendar: function () {
+      var b = db.batch(); (C.feeds || []).forEach(function (f) { b.delete(db.collection('calendarFeeds').doc(f.id)); });
+      return b.commit().then(function () { return true; });
+    },
+    setCalendarSource: function (s, google) {
+      var x = fb_slide(s), t = templateForLink(x.link); if (!t || !t.calendar) throw new Error('This slide can’t show a calendar. Refresh the page and try again.');
+      var u = new URL(x.link); if (google) u.searchParams.set('src', 'calendar'); else u.searchParams.delete('src');
+      return fb_cref().collection('slides').doc(x.id).update({ link: u.href }).then(function () { return true; });
     },
     setScreenRotate: function (code, r) {
       r = Number(r); if ([0, 90, 270].indexOf(r) === -1) throw new Error('Please pick how the screen hangs.');
@@ -1018,7 +1055,7 @@
   }
 
   /* ---------- live data ---------- */
-  function fb_stopData() { unsub.forEach(function (u) { try { u(); } catch (e) {} }); unsub = []; loaded = false; C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null, log: [], places: [] }; }
+  function fb_stopData() { unsub.forEach(function (u) { try { u(); } catch (e) {} }); unsub = []; loaded = false; C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null, log: [], places: [], feeds: [] }; }
   var pendingRender = false;
   function fb_refresh() {
     if (!loaded) return;
@@ -1026,7 +1063,7 @@
     if (busy || document.querySelector('#newBox *')) {
       pendingRender = true;
       // A form is open on the Playlists or Schedules page: leave those alone, but keep the Screens page current.
-      try { renderScreens(); renderMenu(); renderInfo(); } catch (e) {}
+      try { renderScreens(); renderMenu(); renderInfo(); renderCalendar(); } catch (e) {}
       return;
     }
     pendingRender = false;
@@ -1073,6 +1110,12 @@
       if (!loaded && d.metadata.fromCache) return;
       C.info = d.exists ? d.data() : null; fb_refresh();
     }, function () { C.info = null; }));
+    // Google Calendar events. They never block the page.
+    unsub.push(db.collection('calendarFeeds').where('clientId', '==', CLIENT).onSnapshot(function (qs) {
+      if (qs.metadata.fromCache && !qs.metadata.hasPendingWrites) return;
+      var l = []; qs.forEach(function (d) { l.push(Object.assign({ id: d.id }, d.data())); });
+      C.feeds = l; if (loaded) { data = fb_buildData(); renderCalendar(); }
+    }, function () { C.feeds = []; }));
     // Activity log: the last 100 changes. It never blocks the page.
     unsub.push(fb_cref().collection('log').orderBy('at', 'desc').limit(100).onSnapshot(function (qs) {
       var l = []; qs.forEach(function (d) { var x = d.data(); l.push({ by: x.by || '', at: fb_ms(x.at), what: x.what || '' }); });
@@ -1235,7 +1278,7 @@
     pb.style.display = data.role === 'admin' ? '' : 'none';
     if (PAGE === 'people' && data.role !== 'admin') goPage('playlists');
     if (!CUR || !data.playlists.some(function (p) { return p.name === CUR; })) CUR = data.playlists.length ? data.playlists[0].name : null;
-    renderPlaylists(); renderSchedules(); renderScreens(); renderInfo(); renderMenu(); renderPeople(); renderActivity();
+    renderPlaylists(); renderSchedules(); renderScreens(); renderInfo(); renderMenu(); renderCalendar(); renderPeople(); renderActivity();
   }
   function renderWho() {
     var who = document.getElementById('who');
@@ -2325,7 +2368,7 @@
     fetch('templates/catalog.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (j) { CATALOG = j; then(); }, function () { toast('The catalog could not be loaded. Please try again.'); });
   }
-  loadCatalog(function () { if (data) { renderPlaylistBody(); renderMenu(); } });
+  loadCatalog(function () { if (data) { renderPlaylistBody(); renderMenu(); renderCalendar(); } });
   function templateForLink(link) {
     if (!CATALOG || !link) return null;
     var path = String(link).split('?')[0];
@@ -2389,6 +2432,7 @@
       if (t.options && choice.option) u.searchParams.set(t.options.param, choice.option);
       if (t.clock && choice.h24) u.searchParams.set('hour', '24');
       if (t.message && choice.message.trim()) u.searchParams.set('message', choice.message.trim().slice(0, 60));
+      if (t.calendar && fb_feed()) u.searchParams.set('src', 'calendar'); // already connected: show the real events
       if (t.wall && choice.tv !== '1') u.searchParams.set('tv', choice.tv); // Menu Wall: which TV in the row
       return fb_applyInfo(u.href, t); // fill in Church info / Business info
     }
@@ -2668,6 +2712,212 @@
       }
       box.appendChild(row);
     });
+  }
+
+  /* ---------------------------------------------- version 11.6: Google Calendar */
+  // The helper in the client's own Google account sends events to calendarFeeds/<private code>. This page makes the code,
+  // shows what arrived, and tells the client when the helper has gone quiet.
+  var HELPER_LINK = 'https://docs.google.com/spreadsheets/d/15Vsay-MWbwoMjPcpe9vpk40VXIIrUevciHB-Wz_P948/copy';
+  var CAL_QUIET_HOURS = 24;
+  function fb_newCode() {
+    var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = new Uint8Array(20), c = '';
+    crypto.getRandomValues(r); r.forEach(function (n) { c += A.charAt(n % 32); });
+    return c;
+  }
+  function fb_feed() {
+    return (C.feeds || []).slice().sort(function (a, b) { return (fb_ms(b.created) || Infinity) - (fb_ms(a.created) || Infinity); })[0] || null;
+  }
+  function fb_calEvents() {
+    var f = fb_feed(), l = [];
+    try { l = JSON.parse((f && f.events) || '[]'); } catch (e) {}
+    return Array.isArray(l) ? l : [];
+  }
+  // Previews of the Events Calendar slide ask for the events, the same way they do on a TV. Only our own slides get an answer.
+  window.addEventListener('message', function (e) {
+    if (!e.data || e.data.whisper !== 'events?' || e.origin !== location.origin || !loaded) return;
+    [].forEach.call(document.querySelectorAll('iframe'), function (f) {
+      if (f.contentWindow === e.source) e.source.postMessage({ whisper: 'events', events: fb_calEvents() }, location.origin);
+    });
+  });
+  function calDay(ymd) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(ymd || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; }
+  function calUpcoming() {
+    var now = new Date(), T = { hour: 'numeric', minute: '2-digit' };
+    return fb_calEvents().map(function (x) {
+      var a, z, day = x.d;
+      if (day) { a = calDay(x.d); z = calDay(x.z); if (!a) return null; if (!z || z <= a) z = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1); }
+      else { a = new Date(+x.s); z = new Date(+x.e); if (!(+x.s > 0)) return null; if (!(z > a)) z = new Date(+a + 36e5); }
+      if (z <= now) return null;
+      var D = { weekday: 'short', month: 'short', day: 'numeric' }, last = new Date(+z - 1);
+      var when = a.toDateString() === now.toDateString() ? 'Today' : a.toLocaleDateString([], D);
+      if (day && last.toDateString() !== a.toDateString()) when += ' – ' + last.toLocaleDateString([], D);
+      return { t: String(x.t || ''), p: String(x.p || ''), at: +a, when: when,
+               time: day ? 'All day' : a.toLocaleTimeString([], T) + (+x.e > +x.s ? ' – ' + z.toLocaleTimeString([], T) : '') };
+    }).filter(Boolean).sort(function (p, q) { return p.at - q.at; });
+  }
+  function calAgo(f) { return 'Last heard from ' + ago(Math.max(0, Math.floor((Date.now() - fb_ms(f.updated)) / 60000))); }
+  function calQuiet(f) { return Date.now() - fb_ms(f.updated) > CAL_QUIET_HOURS * 36e5; }
+  function calSlides() {
+    return data.slides.filter(function (s) { var t = s.catalog && templateForLink(s.link); return !!(t && t.calendar); });
+  }
+  function calFromGoogle(link) { try { return new URL(link).searchParams.get('src') === 'calendar'; } catch (e) { return false; } }
+
+  function calShared() {
+    var p = el('div', 'infonote calnote');
+    p.appendChild(el('b', null, 'What is shared: '));
+    p.appendChild(document.createTextNode('only each event’s name, date, time and place. Those are stored in the Whisper Screens database, which Whisper Screens runs. Guest lists, notes and attachments are never sent, and events you mark '));
+    p.appendChild(el('b', null, 'Private')); p.appendChild(document.createTextNode(' in Google Calendar are skipped.'));
+    return p;
+  }
+  function calStep(n, title, text) {
+    var c = el('div', 'calcard calstep'), b = el('div', 'calbody');
+    c.appendChild(el('div', 'caln', String(n))); c.appendChild(b);
+    b.appendChild(el('h3', null, title)); b.appendChild(el('p', null, text));
+    c._b = b; return c;
+  }
+  function calMakeCode(btn) {
+    btn.disabled = true;
+    call('newCalendarCode', [], function () { toast('Your new code is ready.'); }, function () { btn.disabled = false; });
+  }
+  function renderCalendar() {
+    var page = document.getElementById('p-calendar'); if (!page || !data) return;
+    // Someone is halfway through a "tap again" button: don't redraw it away under their finger.
+    if ([].some.call(page.querySelectorAll('button'), function (b) { return b._armed && !b.disabled; })) {
+      clearTimeout(renderCalendar._later); renderCalendar._later = setTimeout(renderCalendar, 1000); return;
+    }
+    page.textContent = '';
+    var f = fb_feed(), admin = data.role === 'admin', live = !!(f && f.updated), list = calUpcoming();
+    page.appendChild(el('h1', 'calh', live ? 'Your Google Calendar' : 'Connect your Google Calendar'));
+    if (!live) {
+      page.appendChild(el('p', 'note', 'Add an event to your calendar and it shows on your Events Calendar slide. Nothing to retype.'));
+      page.appendChild(calShared());
+      if (!admin) { page.appendChild(el('div', 'calcard', 'Only a location admin can connect a calendar. Ask one of yours to open this page.')); }
+      else {
+        var s1 = calStep(1, 'Put the calendar helper in your Google account', 'Google asks to make a copy. Click “Make a copy”. The copy belongs to you, and Whisper Screens can’t open it.');
+        var op = el('button', 'btn primary', 'Open the helper ↗');
+        op.onclick = function () { if (HELPER_LINK.indexOf('https://') !== 0) { toastErr('The helper isn’t ready yet. Please contact Whisper Screens.'); return; } window.open(HELPER_LINK, '_blank', 'noopener'); };
+        s1._b.appendChild(op); page.appendChild(s1);
+
+        var s2 = calStep(2, 'Copy your private code', 'This code only lets the helper send events to your screens. It can’t open or read anything. Keep it to yourself.');
+        if (f) {
+          var code = f.id.replace(/(.{4})(?=.)/g, '$1-');
+          s2._b.appendChild(el('span', 'calcode', code));
+          var cp = el('button', 'btn', 'Copy the code');
+          cp.onclick = function () { try { navigator.clipboard.writeText(code).then(function () { toast('Code copied.'); }, function () { toastErr('Your browser didn’t allow copying. Select the code and copy it by hand.'); }); } catch (e) { toastErr('Your browser didn’t allow copying. Select the code and copy it by hand.'); } };
+          s2._b.appendChild(cp);
+          var no = el('button', 'btn', 'Cancel this code'); no.style.marginLeft = '8px';
+          confirmBtn(no, 'Tap again to cancel it', function () { call('disconnectCalendar', [], function () { toast('That code no longer works.'); }, renderCalendar); });
+          s2._b.appendChild(no);
+        } else {
+          var mk = el('button', 'btn primary', 'Get my code'); mk.onclick = function () { calMakeCode(mk); };
+          s2._b.appendChild(mk);
+        }
+        page.appendChild(s2);
+
+        var s3 = calStep(3, 'Paste it into the helper and choose your calendar', 'Google will probably show a warning first, because the helper is new to Google. The guide shows what to click.');
+        var gd = el('button', 'btn', 'Show me what to click'); gd.onclick = calGuide; s3._b.appendChild(gd);
+        if (f) s3._b.appendChild(el('span', 'calwait', 'Waiting for the first events…'));
+        page.appendChild(s3);
+      }
+    } else {
+      var quiet = calQuiet(f), c1 = el('div', 'calcard'), r = el('div', 'calrow');
+      var pill = el('span', 'calpill' + (quiet ? ' bad' : ''), quiet ? '▲ Not hearing from your calendar' : '● Connected'); r.appendChild(pill);
+      var ag = el('span', 'calwait', calAgo(f)); ag.id = 'calAgo'; r.appendChild(ag); r.appendChild(el('span', 'sp'));
+      if (quiet) { var fx = el('button', 'btn primary', 'Show me how to fix it'); fx.onclick = calFix; r.appendChild(fx); }
+      if (admin) {
+        var nw = el('button', 'btn', 'Get a new code');
+        confirmBtn(nw, 'Tap again: the old code stops working', function () { calMakeCode(nw); });
+        var dc = el('button', 'btn caldanger', 'Disconnect');
+        confirmBtn(dc, 'Tap again to disconnect', function () {
+          call('disconnectCalendar', [], function () { toast('Disconnected. The events were removed from Whisper Screens.'); }, renderCalendar);
+        });
+        r.appendChild(nw); r.appendChild(dc);
+      }
+      c1.appendChild(r);
+      if (quiet) c1.appendChild(el('p', 'calp', 'Your TV keeps showing the events it already has, and past events still drop off by themselves. New or changed events won’t show until this is fixed.'));
+      page.appendChild(c1);
+    }
+    if (live || list.length) {
+      var c2 = el('div', 'calcard'); c2.appendChild(el('h3', null, 'Coming up from your calendar'));
+      if (!list.length) c2.appendChild(el('p', 'calp', 'No events in the next 60 days.'));
+      else {
+        var tb = el('table', 'caltb'), all = renderCalendar._all;
+        (all ? list : list.slice(0, 10)).forEach(function (e) {
+          var tr = el('tr'); [e.t, e.when, e.time, e.p].forEach(function (v) { tr.appendChild(el('td', null, v)); }); tb.appendChild(tr);
+        });
+        c2.appendChild(tb);
+        if (list.length > 10) {
+          var mo = el('button', 'btn small', all ? 'Show fewer' : 'Show all ' + list.length);
+          mo.onclick = function () { renderCalendar._all = !all; renderCalendar(); }; c2.appendChild(mo);
+        }
+      }
+      if (live) c2.appendChild(el('p', 'calp', 'To change an event, change it in Google Calendar. It updates here within about 15 minutes.'));
+      page.appendChild(c2);
+    }
+    // The Events Calendar slides, and where each one gets its events.
+    var sl = calSlides();
+    sl.forEach(function (s) {
+      var on = calFromGoogle(s.link); if (!live && !on) return; // nothing to switch to until the first events arrive
+      var c3 = el('div', 'calcard calrow'), im = el('img', 'calthumb'), tx = el('div');
+      im.alt = ''; im.src = tplUrl(templateForLink(s.link).thumb); c3.appendChild(im);
+      tx.appendChild(el('h3', null, s.name + ' slide')); var p = el('p', null, 'On ' + s.playlist + '. Events come from: '); p.appendChild(el('b', null, on ? 'Google Calendar' : 'the list you typed')); tx.appendChild(p);
+      c3.appendChild(tx); c3.appendChild(el('span', 'sp'));
+      var b = el('button', on ? 'btn' : 'btn primary', on ? 'Type them myself instead' : 'Use my Google Calendar');
+      b.onclick = function () {
+        b.disabled = true;
+        call('setCalendarSource', [{ row: s.row, name: s.name }, !on], function () {
+          toast(on ? 'This slide now uses the list you typed. Change it with “Edit the words on this screen”.' : 'Done. This slide now shows your Google Calendar.');
+        }, function () { b.disabled = false; });
+      };
+      c3.appendChild(b); page.appendChild(c3);
+    });
+    if (live && CATALOG && !sl.length) {
+      var c4 = el('div', 'calcard calrow'), t4 = el('div');
+      t4.appendChild(el('h3', null, 'One more step: add the slide')); t4.appendChild(el('p', null, 'Your events are here, but no playlist has the Events Calendar slide yet.'));
+      c4.appendChild(t4); c4.appendChild(el('span', 'sp'));
+      var go = el('button', 'btn primary', 'Add the Events Calendar slide');
+      go.onclick = function () { goPage('catalog'); var t = (CATALOG.templates || []).filter(function (x) { return x.calendar; })[0]; if (t) renderDetail(t); };
+      c4.appendChild(go); page.appendChild(c4);
+    }
+    if (live) page.appendChild(calShared());
+  }
+  // Keeps "4 min ago" honest, and changes to the warning when the helper goes quiet.
+  setInterval(function () {
+    var a = document.getElementById('calAgo'), f = loaded && fb_feed(); if (!a || !f || !f.updated) return;
+    if (calQuiet(f) !== !!document.querySelector('#p-calendar .calpill.bad')) renderCalendar(); else a.textContent = calAgo(f);
+  }, 30000);
+
+  function calGuide() {
+    var w = el('div', 'calguide');
+    function st(n, title, lines, pic) {
+      var d = el('div', 'cg'), l = el('div'); d.appendChild(el('div', 'caln', String(n)));
+      l.appendChild(el('h3', null, title)); lines.forEach(function (x) { l.appendChild(el('p', null, x)); });
+      if (pic) l.appendChild(pic); d.appendChild(l); w.appendChild(d);
+    }
+    function box(head, parts) {
+      var b = el('div', 'cgbox'); if (head) b.appendChild(el('b', null, head));
+      parts.forEach(function (x) { b.appendChild(x[1] === 'btn' ? el('span', 'cgbtn', x[0]) : x[1] === 'hit' ? el('span', 'cghit', x[0]) : el('p', null, x[0])); });
+      return b;
+    }
+    w.appendChild(el('p', 'note', 'These are drawings, so Google’s real windows may look a little different.'));
+    st(1, 'In the helper, click Whisper Screens, then Set up my calendar', ['Whisper Screens is at the top, to the right of Help. It can take about 10 seconds to appear.'],
+      box(null, [['File   Edit   View   Insert   Format   Data   Tools   Extensions   Help'], ['Whisper Screens  ›  Set up my calendar', 'hit']]));
+    st(2, 'Google asks for permission', ['Click OK (or Continue), then choose the Google account that has your calendar.'],
+      box('Authorization required', [['A script attached to this document needs your permission to run.'], ['OK', 'hit']]));
+    st(3, 'If Google says it hasn’t verified this app', ['Google shows this for any helper it hasn’t reviewed. This one is your own copy, so the developer shown should be your own email address. If it shows someone else’s, stop and contact Whisper Screens.', 'Click Advanced, then the “Go to…” link at the bottom.'],
+      box('Google hasn’t verified this app', [['Advanced', 'hit'], ['Go to Whisper Screens calendar helper (unsafe)', 'hit']]));
+    st(4, 'Allow what the helper needs', ['Tick every box (or Select all), then click Continue. It asks to see your calendars but not change them, to send events to Whisper Screens, to run by itself, and to use this one spreadsheet.'],
+      box(null, [['☑ Select all', 'hit'], ['Continue', 'hit']]));
+    st(5, 'Paste your code and tick your calendar', ['If the setup window doesn’t open by itself, click Whisper Screens, then Set up my calendar again.', 'Tick only the calendars that customers may see, then click Start sending events. This page changes to Connected within a few seconds.']);
+    openPanel('Connecting your calendar', w);
+  }
+  function calFix() {
+    var w = el('div', 'calguide');
+    [['Open the helper', 'In the Google account that has your calendar, go to Google Drive and search for “Whisper Screens calendar helper”.'],
+     ['Click Whisper Screens, then Send my events now', 'If Google asks for permission, allow it. A message tells you whether it worked.'],
+     ['If you can’t find the helper', 'Close this window, click Get a new code, and set it up again. It takes a few minutes.']].forEach(function (x, i) {
+      var d = el('div', 'cg'), l = el('div'); d.appendChild(el('div', 'caln', String(i + 1))); l.appendChild(el('h3', null, x[0])); l.appendChild(el('p', null, x[1])); d.appendChild(l); w.appendChild(d);
+    });
+    openPanel('Getting your calendar going again', w);
   }
 
   /* ---------------------------------------------------------- menu page */
@@ -3052,7 +3302,15 @@
     if (t.menu) t = Object.assign({}, t, { fields: t.fields.filter(function (f) { return !f.menu; }) }); // items and prices live on the Menu tab
     var url = new URL(s.link), base = url.origin + url.pathname, P = url.searchParams;
     var wrap = el('div', 'tedit'), form = el('div', 'tform rowform'), prev = el('div', 'tprev');
-    var getters = t.fields.map(function (fd) { return buildField(form, fd, P); });
+    // A field with "when" shows only while another choice has a certain value (typed events hide while Google Calendar is chosen).
+    var conds = [], boxes = {};
+    var getters = t.fields.map(function (fd) {
+      var bx = el('div'); form.appendChild(bx);
+      var g = buildField(bx, fd, P); boxes[fd.p] = g; if (fd.when) conds.push([bx, fd.when]);
+      return g;
+    });
+    function showWhen() { conds.forEach(function (c) { c[0].style.display = (boxes[c[1].p]() || '') === c[1].is ? '' : 'none'; }); }
+    showWhen(); form.addEventListener('change', showWhen);
     function linkNow() {
       var q = new URLSearchParams(P.toString());
       t.fields.forEach(function (f) { q.delete(f.p); });

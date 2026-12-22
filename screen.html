@@ -113,7 +113,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9.6'; // 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.7'; // 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
@@ -192,7 +192,7 @@
   var tries = 0;
   function register() {
     stopAll(watching); stopAll(clientWatch);
-    state.code = null; store.del('code'); store.del('data');
+    state.code = null; store.del('code'); store.del('data'); store.del('cal');
     showPair('', 'Getting a pairing code…');
     var code = newCode();
     db.collection('screens').doc(code).set({
@@ -224,7 +224,7 @@
       applyRotate(s.rotate);
       if (ms(s.reloadAt) > state.started) { location.reload(); return; }
       if (!s.approved || !s.clientId) {
-        stopAll(clientWatch); state.clientId = null; state.data = null; store.del('data');
+        stopAll(clientWatch); state.clientId = null; state.data = null; store.del('data'); store.del('cal');
         stopPlayback(); showPair(state.code, 'Waiting for approval…');
         state.wasApproved = false;
         return;
@@ -251,6 +251,7 @@
       stopAll(clientWatch); state.clientId = null;
       setTimeout(function () { if (state.screen && state.screen.clientId === cid) watchClient(cid); }, 5000);
     }
+    watchCalendar(cid);
     clientWatch.push(c.onSnapshot(function (d) { if (d.metadata.fromCache) return; state.live.client = d.exists ? d.data() : {}; rebuild(); }, failed));
     ['slides', 'playlists', 'schedules'].forEach(function (name) {
       clientWatch.push(c.collection(name).onSnapshot(function (qs) {
@@ -259,6 +260,27 @@
         state.live[name] = list; rebuild();
       }, failed));
     });
+  }
+
+  // Google Calendar events (sent by the helper in the client's own Google account). A problem here never stops the slides.
+  // The last events are saved on the player, so they still show with no internet.
+  function calSaved() { try { return JSON.parse(store.get('cal')) || null; } catch (e) { return null; } }
+  function calList(text) { try { var l = JSON.parse(text || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function watchCalendar(cid) {
+    var old = calSaved();
+    if (old && old.c !== cid) { store.del('cal'); }
+    clientWatch.push(db.collection('calendarFeeds').where('clientId', '==', cid).onSnapshot(function (qs) {
+      if (qs.metadata.fromCache) return;
+      var best = null; qs.forEach(function (d) { var x = d.data(); if (!best || ms(x.created) > ms(best.created)) best = x; });
+      var text = (best && typeof best.events === 'string' && best.events) || '[]', was = calSaved();
+      if (was && was.c === cid && was.e === text) return; // just the helper checking in: nothing changed
+      store.set('cal', JSON.stringify({ c: cid, e: text }));
+      [].forEach.call(stage.querySelectorAll('iframe'), function (f) { if (f._cal) giveEvents(f.contentWindow); });
+    }, function () {}));
+  }
+  function giveEvents(w) {
+    var c = calSaved(); if (!c || !w) return;
+    try { w.postMessage({ whisper: 'events', events: calList(c.e) }, location.origin); } catch (e) {}
   }
 
   // Turns the live data into the list the player plays from (the same shape the Sheet used to send).
@@ -537,6 +559,12 @@
       (d && typeof d === 'object' && (d.type === 'done' || d.whisper === 'done' || d.done === true));
     var cur = state.waitingDone, frame = cur && cur.querySelector('iframe');
     if (done && frame && e.source === frame.contentWindow) { state.waitingDone = null; next(); return; }
+    // The Events Calendar slide asks for the client's events. Only Whisper Screens' own slides get an answer, never another website.
+    if (d && typeof d === 'object' && d.whisper === 'events?') {
+      if (e.origin !== location.origin) return;
+      [].forEach.call(stage.querySelectorAll('iframe'), function (f) { if (f.contentWindow === e.source) { f._cal = true; giveEvents(e.source); } });
+      return;
+    }
     // A multi-part slide says "I will tell you when I'm finished"; answer "play once" if that's what this slide is set to.
     if (d && typeof d === 'object' && (d.whisper === 'willfinish' || d.whisper === 'done')) {
       [].forEach.call(stage.children, function (ly) {
