@@ -166,6 +166,15 @@
   spellYear(document.getElementById('year'),.7);
   document.getElementById('sub').textContent = subText || 'Midnight, December 31';
   let intensity=1;
+  // "Play until it finishes": tell the Whisper Screens player when one full pass is over, then hold still while the next slide comes on.
+  let once=false; const tell=m=>{ if(parent!==window) try{ parent.postMessage({whisper:m},'*'); }catch(e){} };
+  addEventListener('message',e=>{ if(e.source===parent && e.data && e.data.whisper==='once') once=true; });
+  const finished=()=>{ tell('done'); return once; };
+  tell('willfinish');
+  // Normally 20 seconds. If midnight is less than 90 seconds away, stay for the big moment plus 30 seconds of celebration.
+  let endAt=Date.now()+20000; const endCheck=setInterval(()=>{ const now=Date.now();
+    if(!celebrating && target-now<=90000) endAt=Math.max(endAt,+target+30000);
+    if(now>=endAt){ clearInterval(endCheck); finished(); } },250);
   if (celebrating) startCelebration(); else { tick(); setInterval(tick,250); }
 
   /* ---------- canvases: stars + fireworks ---------- */
