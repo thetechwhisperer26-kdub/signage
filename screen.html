@@ -113,7 +113,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9.4'; // 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.5'; // 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
@@ -426,6 +426,7 @@
     }
 
     var layer = buildLayer(item);
+    layer.untilDone = item.seconds === 'done';
     var tr = item.transition || 'Fade';
     var first = !state.current;
     var KIND = { 'Slide from left': 't-left', 'Slide from right': 't-right', 'Wipe': 't-wipe', 'Diagonal wipe': 't-diag',
@@ -454,9 +455,10 @@
                        tr === 'None' ? 50 : fadeSeconds() * 1000 + 300);
           }
           if (item.seconds === 'done') {
-            // Play until the presentation says it is finished, or 5 minutes at most.
+            // Play until the presentation says it is finished. Catalog slides that hold one picture (clocks, weather,
+            // greetings, menus) have no ending of their own, so they stay up for their suggested time from the catalog.
             state.waitingDone = layer;
-            state.slideTimer = setTimeout(next, 300 * 1000);
+            state.slideTimer = setTimeout(next, layer.finishedEarly ? 5000 : finishLimit(item, layer) * 1000);
           } else {
             state.waitingDone = null;
             state.slideTimer = setTimeout(next, Math.max(3, Number(item.seconds) || 15) * 1000);
@@ -468,12 +470,39 @@
     setTimeout(reveal, 8000); // never wait forever for a slow page
   }
 
+  // Suggested seconds for each catalog slide, read once from templates/catalog.json.
+  var suggested = {};
+  try {
+    fetch('templates/catalog.json').then(function (r) { return r.json(); }).then(function (c) {
+      (c.templates || []).forEach(function (t) { if (t.path) suggested[t.path] = Number(t.seconds) || 20; });
+    }).catch(function () {});
+  } catch (e) {}
+  // The longest a "Play until it finishes" slide may stay up, in seconds.
+  function finishLimit(item, layer) {
+    if (layer.willFinish) return 900;                                   // it will tell us; 15 minutes is only a safety net
+    if (item.type !== 'Presentation') return 15;                        // a picture or quick slide has nothing to finish
+    var m = String(item.link).match(/\/signage\/templates\/([^?#]+)/);
+    return m ? (suggested[m[1]] || 20) : 300;                           // someone's own presentation: 5 minutes at most
+  }
+
   // A presentation can say it is finished by sending a 'done' message to the player.
   window.addEventListener('message', function (e) {
     var d = e.data, done = d === 'done' || d === 'whisper:done' ||
       (d && typeof d === 'object' && (d.type === 'done' || d.whisper === 'done' || d.done === true));
     var cur = state.waitingDone, frame = cur && cur.querySelector('iframe');
-    if (done && frame && e.source === frame.contentWindow) { state.waitingDone = null; next(); }
+    if (done && frame && e.source === frame.contentWindow) { state.waitingDone = null; next(); return; }
+    // A multi-part slide says "I will tell you when I'm finished"; answer "play once" if that's what this slide is set to.
+    if (d && typeof d === 'object' && (d.whisper === 'willfinish' || d.whisper === 'done')) {
+      [].forEach.call(stage.children, function (ly) {
+        var f = ly.querySelector('iframe');
+        if (!f || e.source !== f.contentWindow || !ly.untilDone) return;
+        if (d.whisper === 'done') { if (ly !== state.current) ly.finishedEarly = true; return; }
+        ly.willFinish = true;
+        f.contentWindow.postMessage({ whisper: 'once' }, '*');
+        if (ly === state.waitingDone) { clearTimeout(state.slideTimer); state.slideTimer = setTimeout(next, 900 * 1000); }
+      });
+      return;
+    }
     // A presentation can ask to be skipped when it has nothing to show (like Holiday hours with no holiday coming up).
     var skip = d === 'whisper:skip' || (d && typeof d === 'object' && (d.whisper === 'skip' || d.type === 'skip'));
     if (!skip) return;
