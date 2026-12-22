@@ -1126,6 +1126,234 @@
       "soon": true
     },
     {
+      "id": "events-calendar",
+      "category": "daily",
+      "name": "Events Calendar",
+      "path": "calendar/events-calendar.html",
+      "thumb": "thumbs/daily-events-calendar.png",
+      "short": "What’s on now, next and all week",
+      "description": "Shows each event in very large type while a calendar page flips to its day, with the whole week along the bottom. On a busy day it switches to a list of today’s events. Past events drop off by themselves.",
+      "clock": true,
+      "message": false,
+      "seconds": 60,
+      "options": {
+        "param": "theme",
+        "label": "Color",
+        "choices": [
+          {
+            "value": "",
+            "label": "Green and orange",
+            "swatch": "#0c3b36"
+          },
+          {
+            "value": "plum",
+            "label": "Plum and gold",
+            "swatch": "#4a1236"
+          },
+          {
+            "value": "charcoal",
+            "label": "Charcoal and lime",
+            "swatch": "#23262e"
+          },
+          {
+            "value": "blue",
+            "label": "Blue and yellow",
+            "swatch": "#123a8c"
+          }
+        ]
+      },
+      "fields": [
+        {
+          "p": "name",
+          "label": "Business name",
+          "def": "Your Business",
+          "max": 60,
+          "biz": true,
+          "info": "name"
+        },
+        {
+          "p": "events",
+          "label": "Events",
+          "type": "rows",
+          "max": 12,
+          "item": "event",
+          "hint": "Leave the start time empty for something that lasts all day, like “Closed for Christmas.” If this list is empty, sample events show.",
+          "cols": [
+            {
+              "label": "Event",
+              "ph": "Open Mic Night",
+              "w": 2
+            },
+            {
+              "label": "Date",
+              "kind": "date"
+            },
+            {
+              "label": "Starts",
+              "kind": "time"
+            },
+            {
+              "label": "Ends (optional)",
+              "kind": "time"
+            },
+            {
+              "label": "Place (optional)",
+              "ph": "Back Patio"
+            }
+          ]
+        },
+        {
+          "p": "layout",
+          "label": "How busy is your calendar?",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Automatic (a list when today has 5 or more events)"
+            ],
+            [
+              "featured",
+              "Always one large event at a time"
+            ],
+            [
+              "busy",
+              "Always a list of the day’s events"
+            ]
+          ]
+        },
+        {
+          "p": "theme",
+          "label": "Color",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Green and orange"
+            ],
+            [
+              "plum",
+              "Plum and gold"
+            ],
+            [
+              "charcoal",
+              "Charcoal and lime"
+            ],
+            [
+              "blue",
+              "Blue and yellow"
+            ]
+          ]
+        },
+        {
+          "p": "bg",
+          "label": "Background",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Moving bands"
+            ],
+            [
+              "glow",
+              "Soft glow"
+            ],
+            [
+              "waves",
+              "Waves"
+            ],
+            [
+              "photo",
+              "Picture"
+            ]
+          ]
+        },
+        {
+          "p": "photo",
+          "label": "Picture (optional): web address of your picture",
+          "ph": "https://…/picture.jpg",
+          "max": 300,
+          "hint": "Only used when Background is set to Picture. Leave empty for soft evening lights."
+        },
+        {
+          "p": "logo",
+          "label": "Logo (optional): web address of your logo",
+          "ph": "https://…/logo.png",
+          "max": 300
+        },
+        {
+          "p": "show",
+          "label": "At the top left, show",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Logo and name"
+            ],
+            [
+              "logo",
+              "Logo only"
+            ],
+            [
+              "name",
+              "Name only"
+            ]
+          ]
+        },
+        {
+          "p": "back",
+          "label": "Behind the logo",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Nothing"
+            ],
+            [
+              "white",
+              "White"
+            ],
+            [
+              "dark",
+              "Dark"
+            ]
+          ]
+        },
+        {
+          "p": "ls",
+          "label": "Logo size",
+          "type": "range",
+          "min": 50,
+          "max": 112,
+          "step": 2,
+          "def": 80
+        },
+        {
+          "p": "lx",
+          "label": "Logo left or right",
+          "type": "range",
+          "min": -50,
+          "max": 500,
+          "step": 5,
+          "def": 0
+        },
+        {
+          "p": "ly",
+          "label": "Logo up or down",
+          "type": "range",
+          "min": -40,
+          "max": 40,
+          "step": 2,
+          "def": 0
+        },
+        {
+          "p": "empty",
+          "label": "Words when nothing is coming up",
+          "def": "Check back soon for upcoming events",
+          "max": 60
+        }
+      ]
+    },
+    {
       "id": "joke",
       "category": "daily",
       "name": "Joke of the Day",
