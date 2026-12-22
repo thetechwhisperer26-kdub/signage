@@ -162,10 +162,15 @@ function applyTheme(q){ const t=(q.get('theme')||'burgundy').toLowerCase(); if(t
         .filter(e=>e.date&&e.event); localStorage.setItem('ws-events',JSON.stringify(out)); return out;
     }catch(e){ try{return JSON.parse(localStorage.getItem('ws-events')).map(e=>({...e,date:new Date(e.date)}));}catch(_){return [];} } }
   const list=document.getElementById('list'), pager=document.getElementById('pager');
+  // "Play until it finishes": tell the Whisper Screens player when one full pass is over, then hold still while the next slide comes on.
+  let once=false; const tell=m=>{ if(parent!==window) try{ parent.postMessage({whisper:m},'*'); }catch(e){} };
+  addEventListener('message',e=>{ if(e.source===parent && e.data && e.data.whisper==='once') once=true; });
+  const finished=()=>{ tell('done'); return once; };
+  tell('willfinish');
   load().then(all=>{
     const today=new Date();today.setHours(0,0,0,0);
     const ev=all.filter(e=>e.date>=today).sort((a,b)=>a.date-b.date);
-    if(!ev.length){ list.innerHTML='<div class="empty in" style="animation-delay:1s">Check back soon for upcoming events.</div>'; return; }
+    if(!ev.length){ list.innerHTML='<div class="empty in" style="animation-delay:1s">Check back soon for upcoming events.</div>'; setTimeout(finished,12000); return; }
     const np=Math.ceil(ev.length/3), per=Math.ceil(ev.length/np); const pages=[]; for(let i=0;i<ev.length;i+=per) pages.push(ev.slice(i,i+per));
     pager.innerHTML=pages.length>1?pages.map(()=>'<i></i>').join(''):'';
     let p=0;
@@ -182,7 +187,9 @@ function applyTheme(q){ const t=(q.get('theme')||'burgundy').toLowerCase(); if(t
       [...pager.children].forEach((x,i)=>x.classList.toggle('on',i===p));
     }
     show(true);
-    if(pages.length>1) setInterval(()=>{ [...list.children].forEach((d,i)=>setTimeout(()=>d.classList.add('hide'),i*120));
+    if(pages.length<2) setTimeout(finished,20000);
+    let turns=0, held=false;
+    if(pages.length>1) setInterval(()=>{ if(held||(++turns%pages.length===0&&(held=finished()))) return; [...list.children].forEach((d,i)=>setTimeout(()=>d.classList.add('hide'),i*120));
       setTimeout(()=>{p=(p+1)%pages.length;show(false);},1000); },14000);
   });
 })();

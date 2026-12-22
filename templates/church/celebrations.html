@@ -93,7 +93,13 @@ function makeCanvas(frame,before){const c=document.createElement('canvas');c.cla
     blobs.forEach((b,i)=>{const X=(b.x+Math.sin(t*.07+b.p)*.05)*W,Y=(b.y+Math.cos(t*.06+b.p)*.05)*H,R=b.r*W;const cc=col[i%2].map(Math.round);
       const g=x.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(${cc},.30)`);g.addColorStop(.6,`rgba(${cc},.12)`);g.addColorStop(1,`rgba(${cc},0)`);x.fillStyle=g;x.fillRect(0,0,W,H);});
     requestAnimationFrame(f);})(last);
-  next(); if(items.length>1) setInterval(next,every);
+  // "Play until it finishes": tell the Whisper Screens player when one full pass is over, then hold still while the next slide comes on.
+  let once=false; const tell=m=>{ if(parent!==window) try{ parent.postMessage({whisper:m},'*'); }catch(e){} };
+  addEventListener('message',e=>{ if(e.source===parent && e.data && e.data.whisper==='once') once=true; });
+  const finished=()=>{ tell('done'); return once; };
+  tell('willfinish');
+  let turns=0, held=false; if(items.length<2) setTimeout(finished,20000);
+  next(); if(items.length>1) setInterval(()=>{ if(held||(++turns%items.length===0&&(held=finished()))) return; next(); },every);
 
 })();
 </script>

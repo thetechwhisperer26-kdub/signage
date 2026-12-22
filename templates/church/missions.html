@@ -101,7 +101,13 @@ function makeCanvas(frame,before){const c=document.createElement('canvas');c.cla
     live.push(el); if(live.length>3){ const old=live.shift(); old.style.opacity='0'; setTimeout(()=>old.remove(),900); }
     live.slice(0,-1).forEach(o=>o.querySelector('img').style.animation='none');
     count.textContent=photos.length>1?`${(i%photos.length)+1} of ${photos.length}`:''; i++; }
-  setTimeout(()=>{drop(); setInterval(drop,every);},1200);
+  // "Play until it finishes": tell the Whisper Screens player when one full pass is over, then hold still while the next slide comes on.
+  let once=false; const tell=m=>{ if(parent!==window) try{ parent.postMessage({whisper:m},'*'); }catch(e){} };
+  addEventListener('message',e=>{ if(e.source===parent && e.data && e.data.whisper==='once') once=true; });
+  const finished=()=>{ tell('done'); return once; };
+  tell('willfinish');
+  let turns=0, held=false; const pass=Math.max(photos.length,photos.length<2?3:1);
+  setTimeout(()=>{drop(); setInterval(()=>{ if(held||(++turns%pass===0&&(held=finished()))) return; if(photos.length>1) drop(); },every);},1200);
 
 })();
 </script>

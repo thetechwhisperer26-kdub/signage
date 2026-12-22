@@ -89,7 +89,13 @@ function makeCanvas(frame,before){const c=document.createElement('canvas');c.cla
       const pp=Math.ceil(list.length/pages), slice=list.slice(pg*pp,pg*pp+pp); if(!slice.length) el.innerHTML='<div class="none">'+(list.length?'':'None this month')+'</div>';
       slice.forEach((p,i)=>el.appendChild(row(p,i))); }); row.done=true;
     document.getElementById('pg').textContent=pages>1?`${pg+1} of ${pages}`:''; }
-  show(); if(pages>1) setInterval(()=>{ document.querySelectorAll('.row').forEach(r=>r.classList.remove('show')); setTimeout(()=>{pg=(pg+1)%pages;show();},800); },12000);
+  // "Play until it finishes": tell the Whisper Screens player when one full pass is over, then hold still while the next slide comes on.
+  let once=false; const tell=m=>{ if(parent!==window) try{ parent.postMessage({whisper:m},'*'); }catch(e){} };
+  addEventListener('message',e=>{ if(e.source===parent && e.data && e.data.whisper==='once') once=true; });
+  const finished=()=>{ tell('done'); return once; };
+  tell('willfinish');
+  let turns=0, held=false; if(pages<2) setTimeout(finished,20000);
+  show(); if(pages>1) setInterval(()=>{ if(held||(++turns%pages===0&&(held=finished()))) return; document.querySelectorAll('.row').forEach(r=>r.classList.remove('show')); setTimeout(()=>{pg=(pg+1)%pages;show();},800); },12000);
   // gentle falling confetti + soft glow
   const c=document.getElementById('fx'),x=c.getContext('2d'),D=Math.min(devicePixelRatio||1,2);let W,H;
   const rs=()=>{W=frame.clientWidth;H=frame.clientHeight;c.width=W*D;c.height=H*D;x.setTransform(D,0,0,D,0,0);};addEventListener('resize',rs);rs();

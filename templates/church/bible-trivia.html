@@ -102,6 +102,11 @@ function makeCanvas(frame,before){const c=document.createElement('canvas');c.cla
   const LV={easy:'<b>✦</b>Easy',medium:'<b>✦✦</b>Medium',hard:'<b>✦✦✦</b>Hard'};
   const qt=document.getElementById('qt'), grid=document.getElementById('grid'), bar=document.getElementById('bar'), timer=document.getElementById('timer'), ref=document.getElementById('ref');
   const clockEl=document.getElementById('clock'), secs=document.getElementById('secs'), arc=document.getElementById('arc'); let cd=null;
+  // "Play until it finishes": tell the Whisper Screens player when one full pass is over, then hold still while the next slide comes on.
+  let once=false; const tell=m=>{ if(parent!==window) try{ parent.postMessage({whisper:m},'*'); }catch(e){} };
+  addEventListener('message',e=>{ if(e.source===parent && e.data && e.data.whisper==='once') once=true; });
+  const finished=()=>{ tell('done'); return once; };
+  tell('willfinish');
   let i=0;
   function next(){
     const [lv,cat,text,opts,r]=take();
@@ -119,7 +124,7 @@ function makeCanvas(frame,before){const c=document.createElement('canvas');c.cla
     requestAnimationFrame(()=>{bar.style.transition=`transform ${think/1000}s linear`; bar.style.transform='scaleX(0)';});
     setTimeout(()=>{ [...grid.children].forEach(d=>d.classList.add(d.dataset.ok==='1'?'right':'wrong'));
       timer.style.display='none'; clockEl.style.display='none'; ref.textContent='✓  '+r; ref.classList.add('show'); burst(); }, think);
-    setTimeout(next, think+hold);
+    setTimeout(()=>{ if(!finished()) next(); }, think+hold); // one question and its answer is one full pass
   }
   // ---- dawn sky: drifting cloud layers, light rays, rising specks of light
   const frame=document.getElementById('frame'), sky=document.getElementById('sky'), sc=sky.getContext('2d');

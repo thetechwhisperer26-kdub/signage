@@ -112,10 +112,15 @@ function makeCanvas(frame,before){const c=document.createElement('canvas');c.cla
     x.putImageData(img,0,0);for(let i=0;i<18;i++){const X=Math.random()*c.width,Y=Math.random()*c.height,R=20+Math.random()*90;
       const g=x.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,'rgba(150,110,60,.18)');g.addColorStop(1,'rgba(150,110,60,0)');x.fillStyle=g;x.fillRect(X-R,Y-R,R*2,R*2);}})();
   const list=document.getElementById('list');
+  // "Play until it finishes": tell the Whisper Screens player when one full pass is over, then hold still while the next slide comes on.
+  let once=false; const tell=m=>{ if(parent!==window) try{ parent.postMessage({whisper:m},'*'); }catch(e){} };
+  addEventListener('message',e=>{ if(e.source===parent && e.data && e.data.whisper==='once') once=true; });
+  const finished=()=>{ tell('done'); return once; };
+  tell('willfinish');
   load().then(all=>{
     const today=new Date();today.setHours(0,0,0,0);
     const ev=all.filter(e=>e.date>=today).sort((a,b)=>a.date-b.date);
-    if(!ev.length){list.innerHTML='<div class="row2">Check back soon for upcoming events.</div>';return;}
+    if(!ev.length){list.innerHTML='<div class="row2">Check back soon for upcoming events.</div>';setTimeout(finished,12000);return;}
     const np=Math.ceil(ev.length/4),per=Math.ceil(ev.length/np),pages=[];for(let i=0;i<ev.length;i+=per)pages.push(ev.slice(i,i+per));let p=0;
     function show(delay){list.innerHTML='';pages[p].forEach((e,i)=>{const d=document.createElement('div');d.className='line';
       d.innerHTML='<div class="row1"><span class="n"></span><span class="dots"></span><span class="d"></span></div><div class="row2"></div>';
@@ -124,7 +129,9 @@ function makeCanvas(frame,before){const c=document.createElement('canvas');c.cla
       const n=d.querySelector('.n');let fs=parseFloat(getComputedStyle(n).fontSize);while(d.querySelector('.row1').scrollWidth>d.clientWidth+1&&fs>18){fs*=.95;d.querySelector('.row1').style.fontSize=fs+'px';}
       setTimeout(()=>d.classList.add('show'),delay+i*450);});}
     show(1800);
-    if(pages.length>1)setInterval(()=>{list.classList.remove('turn');void list.offsetWidth;list.classList.add('turn');
+    if(pages.length<2)setTimeout(finished,20000);
+    let turns=0,held=false;
+    if(pages.length>1)setInterval(()=>{if(held||(++turns%pages.length===0&&(held=finished())))return;list.classList.remove('turn');void list.offsetWidth;list.classList.add('turn');
       setTimeout(()=>{p=(p+1)%pages.length;show(300);},500);},16000);
   });
 
