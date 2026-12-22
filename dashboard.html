@@ -1469,7 +1469,7 @@
     f.transition = field(b, 'How it comes on screen', select(TRANSITIONS, s.transition || 'Fade'));
     t1.appendChild(a); t1.appendChild(b); g.appendChild(t1);
     if (opts.canFinish) {
-      f.finish = check(g, 'Play until it finishes', 'For videos and multi-slide presentations. Clocks and weather keep playing, so use seconds for those.', s.seconds === 'done');
+      f.finish = check(g, 'Play until it finishes', 'Plays the slide all the way through once, then moves on. Clocks, weather, menus and greetings stay up for their suggested time.', s.seconds === 'done');
       var syncFin = function () { f.seconds.disabled = f.finish.checked; };
       f.finish.onchange = syncFin; syncFin();
     }
