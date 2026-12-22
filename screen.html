@@ -113,7 +113,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9.5'; // 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.6'; // 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
@@ -299,8 +299,51 @@
     store.set('data', JSON.stringify(state.data)); // so the screen can keep playing if the internet drops at startup
     state.lastCheckIn = new Date();
     startPlayback();
+    saveForOutage();
     if (!state.reported) report();
   }
+
+  /* ------------------------------------------------------ internet outage */
+  // offline.js keeps a copy of this page and every slide this screen may play, so it can start with no internet.
+  var canSave = 'serviceWorker' in navigator, savedList = '', savedAt = 0;
+  if (canSave) {
+    navigator.serviceWorker.register('offline.js', { updateViaCache: 'none' }).catch(function () { canSave = false; });
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      if (!e.data || e.data.whisper !== 'saved') return;
+      if (e.data.ok) state.savedCopy = new Date(); else savedAt = 0; // not everything came down: try again later
+    });
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+  }
+  function saveForOutage() {
+    if (!canSave || !state.data || !navigator.serviceWorker.ready) return;
+    var pages = [], pictures = [];
+    (state.data.items || []).forEach(function (it) {
+      if (it.type === 'Presentation') pages.push(it.link);
+      else if (it.type === 'Picture') pictures.push(it.link);
+      else if (it.quick && it.quick.picture) pictures.push(it.quick.picture);
+    });
+    var list = JSON.stringify([pages, pictures]);
+    if (list === savedList && Date.now() - savedAt < 6 * 3600 * 1000) return; // nothing new to save
+    savedList = list; savedAt = Date.now();
+    var scripts = [].map.call(document.querySelectorAll('script[src]'), function (x) { return x.src; });
+    navigator.serviceWorker.ready.then(function (r) {
+      if (r.active) r.active.postMessage({ whisper: 'save', pages: pages, pictures: pictures, scripts: scripts });
+    }).catch(function () {});
+  }
+  setInterval(function () { if (state.playing && state.screen) saveForOutage(); }, 30 * 60000);
+
+  // Presentations kept on other websites can't be saved, so while the internet is down they are passed over.
+  state.netDown = false;
+  function outside(link) { try { return new URL(link, location.href).origin !== location.origin; } catch (e) { return false; } }
+  function checkNet() {
+    var needs = ((state.data && state.data.items) || []).some(function (it) { return it.type === 'Presentation' && outside(it.link); });
+    if (!needs || !window.AbortController) { state.netDown = false; return Promise.resolve(); }
+    var stop = new AbortController(), t = setTimeout(function () { stop.abort(); }, 8000);
+    return fetch('templates/catalog.json?ping=' + Date.now(), { method: 'HEAD', cache: 'no-store', signal: stop.signal })
+      .then(function () { state.netDown = false; }, function () { state.netDown = true; })
+      .then(function () { clearTimeout(t); });
+  }
+  setInterval(checkNet, 60000);
 
   // Tell the admin screen this TV is on and what it's showing (every 5 minutes).
   function report() {
@@ -377,6 +420,7 @@
       if (it.days === 'Weekends' && !weekend) return false;
       return inTimeWindow(clock, it.from, it.to);
     });
+    if (state.netDown) active = active.filter(function (it) { return it.type !== 'Presentation' || !outside(it.link); });
 
     // A "Takes over" item that is scheduled right now pushes everything else aside.
     var takeovers = active.filter(function (it) { return it.takeover; });
@@ -441,6 +485,8 @@
       state.skipRun = 0;
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
+          if (layer.skipped || !state.playing) return; // passed over at the last moment
+          clearTimeout(state.slideTimer);
           layer.classList.add('show');
           var old = state.current;
           state.current = layer;
@@ -508,14 +554,18 @@
     if (!skip) return;
     [].forEach.call(stage.children, function (ly) {
       var f = ly.querySelector('iframe');
-      if (!f || e.source !== f.contentWindow || ly.skipped) return;
-      ly.skipped = true;
-      state.skipRun = (state.skipRun || 0) + 1;
-      var tooMany = state.skipRun > Math.max(1, itemsForNow().length); // everything skipped: show the plain welcome slide
-      if (ly !== state.current) { if (ly.parentNode) ly.parentNode.removeChild(ly); next(tooMany); }
-      else if (state.playing) { clearTimeout(state.slideTimer); next(tooMany); }
+      if (!f || e.source !== f.contentWindow) return;
+      skipLayer(ly);
     });
   });
+  function skipLayer(ly) {
+    if (ly.skipped) return;
+    ly.skipped = true;
+    state.skipRun = (state.skipRun || 0) + 1;
+    var tooMany = state.skipRun > Math.max(1, itemsForNow().length); // everything skipped: show the plain welcome slide
+    if (ly !== state.current) { if (ly.parentNode) ly.parentNode.removeChild(ly); next(tooMany); }
+    else if (state.playing) { clearTimeout(state.slideTimer); next(tooMany); }
+  }
 
   function buildLayer(item) {
     var layer = document.createElement('div');
@@ -533,7 +583,7 @@
       var img = document.createElement('img');
       img.className = 'full';
       img.alt = '';
-      layer.ready = new Promise(function (resolve) { img.onload = resolve; img.onerror = resolve; });
+      layer.ready = new Promise(function (resolve) { img.onload = resolve; img.onerror = function () { skipLayer(layer); }; }); // a picture that won't load is passed over
       img.src = item.link;
       layer.appendChild(img);
 
@@ -609,6 +659,7 @@
       'Schedule: ' + ((state.data && state.data.scheduleName) || '—') + (state.playlistNow ? ' · playing ' + state.playlistNow : ''),
       'Showing: ' + (state.showing || '—'),
       'Last update: ' + (state.lastCheckIn ? state.lastCheckIn.toLocaleTimeString() : '—'),
+      'Saved for internet outages: ' + (state.savedCopy ? 'yes, ' + state.savedCopy.toLocaleTimeString() : canSave ? 'not yet' : 'this browser can’t'),
       'Connection: ' + (state.online ? 'online' : 'offline, playing saved copy')
     ];
     info.textContent = '';
@@ -653,7 +704,7 @@
       // Play the saved copy right away, so a screen with no internet at power-on still shows something.
       var saved = store.get('data');
       if (saved) { try { state.data = JSON.parse(saved); } catch (e) { state.data = null; } }
-      if (state.data && state.data.approved) startPlayback();
+      if (state.data && state.data.approved) checkNet().then(function () { if (state.data && state.data.approved) startPlayback(); });
       else showPair(state.code, 'Connecting…');
     }
     var began = false;
