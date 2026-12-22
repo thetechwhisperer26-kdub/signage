@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Whisper Screens - Day Arc Clock</title>
 <!--
-  WHISPER SCREENS - DAY ARC CLOCK (version 2.4)      File: templates/clocks/arc.html
+  WHISPER SCREENS - DAY ARC CLOCK (version 2.5)      File: templates/clocks/arc.html
   The sun crosses a full-screen sky in step with the real day; at night the moon shows its real phase.
 
   Settings read from the link:
@@ -346,7 +346,7 @@ vec3 sky(vec2 p){float asp=R.x/R.y;
   }
 
   // ---------- drawing ----------
-  var cv = $('sky'), g = null, U = {}, level = 0, SIZES = [720, 540, 400, 288], bc = $('boat'), px = null;
+  var out = $('sky'), oc = null, cv = document.createElement('canvas'), g = null, U = {}, level = 0, SIZES = [720, 540, 400, 288], bc = $('boat'), px = null;
   if (SCENE === 2) { bc.width = W; bc.height = H; px = bc.getContext('2d'); } else bc.style.display = 'none';
   // Beach: a sailboat at rest, sail lowered and tied along the boom, on a line to a mooring buoy. It only bobs and swings a little.
   function boat(e, T) {
@@ -393,6 +393,7 @@ vec3 sky(vec2 p){float asp=R.x/R.y;
     px.strokeStyle = spar; px.lineWidth = 2; px.beginPath(); px.arc(0, -19.5, 3, 0, 7); px.stroke();
     px.restore();
   }
+  // Only ever called right before a new picture is drawn, so the screen never shows an empty one
   function size() { var s = SIZES[level]; cv.width = Math.round(TALL ? s : s * 16 / 9); cv.height = Math.round(TALL ? s * 16 / 9 : s); if (g) g.viewport(0, 0, cv.width, cv.height); }
   function startGL() {
     if (q.get('nogl')) return false;
@@ -410,10 +411,19 @@ vec3 sky(vec2 p){float asp=R.x/R.y;
     } catch (e) { console.warn('Day Arc: simple sky used.', e.message); g = null; return false; }
   }
   var useGL = startGL();
-  if (!useGL && cv.getContext) { var nc = document.createElement('canvas'); nc.id = 'sky'; cv.parentNode.replaceChild(nc, cv); cv = nc; }
-  cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); });
-  cv.addEventListener('webglcontextrestored', function () { location.reload(); });
-  if (q.get('lite') === '1') level = 2;
+  if (!useGL) cv = document.createElement('canvas');
+  out.width = TALL ? 720 : 1280; out.height = TALL ? 1280 : 720; oc = out.getContext('2d', { alpha: false });
+  // If the graphics chip is overloaded and restarts, keep the last picture up and carry on with a lighter sky
+  var lost = false;
+  cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; });
+  cv.addEventListener('webglcontextrestored', function () { useGL = startGL(); if (useGL) { lighter(); lost = false; } });
+  // Remember what this player can handle, so the next time the slide comes round it starts there
+  function keep() { try { localStorage.setItem('ws-dayarc', JSON.stringify({ level: level, step: step, day: new Date().toDateString() })); } catch (e) {} }
+  var step = 31, want = false;                                    // step = shortest time between pictures, in thousandths of a second
+  function lighter() { if (level < SIZES.length - 1) level++; else if (step < 60) step = 64; else return; want = true; keep(); }
+  try { var old = JSON.parse(localStorage.getItem('ws-dayarc') || 'null'); if (old && old.day === new Date().toDateString()) { level = Math.min(SIZES.length - 1, Math.max(0, old.level | 0)); step = old.step > 60 ? 64 : 31; } } catch (e) {}
+  if (q.get('lite') === '1') level = Math.max(level, 2);
+  if (q.get('film')) level = 0;
   size();
 
   // Very old players without 3D graphics: a plain painted sky, same sun, moon and times
@@ -434,11 +444,13 @@ vec3 sky(vec2 p){float asp=R.x/R.y;
   function paint(x, D, T, CT, CF) {
     var p = place(x, D), P = D.phase;
     if (px) boat(p.e, T);
-    if (!useGL) return simple(p, P);
+    if (lost) return;
+    if (want) { want = false; size(); }
+    if (!useGL) { simple(p, P); oc.drawImage(cv, 0, 0, out.width, out.height); return; }
     g.uniform2f(U.R, cv.width, cv.height); g.uniform2f(U.S, p.sx, p.sy); g.uniform2f(U.M, p.mx, p.my);
     g.uniform1f(U.E, p.e); g.uniform1f(U.T, T); g.uniform1f(U.P, P); g.uniform1f(U.MV, p.mv);
     g.uniform1f(U.MI, .08 + .92 * Math.pow(.5 - .5 * Math.cos(P * 2 * Math.PI), 1.2)); g.uniform1f(U.CT, CT); g.uniform1f(U.CF, CF);
-    g.drawArrays(g.TRIANGLES, 0, 3);
+    g.drawArrays(g.TRIANGLES, 0, 3); oc.drawImage(cv, 0, 0, out.width, out.height);
   }
 
   // ---------- one frame: s = seconds since the slide came on ----------
@@ -458,9 +470,9 @@ vec3 sky(vec2 p){float asp=R.x/R.y;
   function loop(now) {
     requestAnimationFrame(loop);
     if (t0 === null || now - last > 4000) { t0 = now; last = now - 33; seen = slow = 0; }  // first time, or back after a break
-    var gap = now - last; if (gap < 31) return;
+    var gap = now - last; if (gap < step) return;
     last = now; frame(frozen || Date.now(), (now - t0) / 1000);
-    if (useGL && ++seen > 8) { slow += gap; if (seen === 28) { if (slow / 20 > 48 && level < SIZES.length - 1) { level++; size(); } seen = slow = 0; } }
+    if (useGL && !lost && ++seen > 8) { slow += gap; if (seen === 28) { if (slow / 20 > step + 17) lighter(); seen = slow = 0; } }
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') t0 = null; });
   requestAnimationFrame(loop);
