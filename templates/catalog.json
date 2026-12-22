@@ -1132,7 +1132,7 @@
       "path": "calendar/events-calendar.html",
       "thumb": "thumbs/daily-events-calendar.png",
       "short": "What’s on now, next and all week",
-      "description": "Shows each event in very large type while a calendar page flips to its day, with the whole week along the bottom. On a busy day it switches to a list of today’s events. Past events drop off by themselves.",
+      "description": "Shows each event in very large type while a calendar page flips to its day, with the whole week along the bottom. On a busy day it switches to a list of today’s events. Past events drop off by themselves. Type the events yourself, or connect your Google Calendar on the Calendar tab.",
       "clock": true,
       "message": false,
       "seconds": 60,
@@ -1172,6 +1172,22 @@
           "info": "name"
         },
         {
+          "p": "src",
+          "label": "Where do the events come from?",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "I type them here"
+            ],
+            [
+              "calendar",
+              "My Google Calendar"
+            ]
+          ],
+          "hint": "Connect your Google Calendar on the Calendar tab first."
+        },
+        {
           "p": "events",
           "label": "Events",
           "type": "rows",
@@ -1200,7 +1216,11 @@
               "label": "Place (optional)",
               "ph": "Back Patio"
             }
-          ]
+          ],
+          "when": {
+            "p": "src",
+            "is": ""
+          }
         },
         {
           "p": "layout",
@@ -1351,7 +1371,8 @@
           "def": "Check back soon for upcoming events",
           "max": 60
         }
-      ]
+      ],
+      "calendar": true
     },
     {
       "id": "joke",
