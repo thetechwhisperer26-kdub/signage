@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
+<!-- Client dashboard, version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -126,6 +126,16 @@
   .tcell small { font-size:11px; color:var(--muted); font-weight:600; margin-bottom:2px; }
   .tcell input, .tcell select { width:100%; margin:0; box-sizing:border-box; }
   .tecard .x { position:absolute; top:8px; right:8px; width:30px; height:30px; border:1px solid var(--line); background:#fff; border-radius:8px; color:#9CA3AF; cursor:pointer; }
+  .tpic { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .tpic .tbox { width:136px; height:78px; flex:none; border:1px dashed #9CA3AF; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--muted); overflow:hidden;
+    background:repeating-conic-gradient(#E5E7EB 0 25%, #fff 0 50%) 0 0/16px 16px; }
+  .tpic .tbox.none { background:#F9FAFB; } .tpic .tbox img { width:100%; height:100%; object-fit:contain; }
+  .tpic .btn { margin:0; }
+  .tpics { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+  .tpics .one { position:relative; width:84px; height:54px; border:2px solid var(--line); border-radius:7px; background:#D1D5DB; padding:0; overflow:hidden; cursor:pointer; }
+  .tpics .one.on { border-color:var(--brand); } .tpics .one img { width:100%; height:100%; object-fit:contain; display:block; }
+  .tpicmore { margin-top:8px; font-size:13px; } .tpicmore summary { cursor:pointer; color:var(--muted); } .tpicmore .tdel { display:flex; align-items:center; gap:10px; margin-top:6px; } .tpicmore .tdel img { width:56px; height:36px; object-fit:contain; background:#D1D5DB; border-radius:5px; } .tpicmore .tdel span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tpicbad { color:var(--bad); font-size:13px; margin:6px 0 0; }
   .trange { display:flex; align-items:center; gap:10px; }
   .trange input[type=range] { flex:1; }
   .trange .trv { min-width:76px; font-size:13px; color:var(--muted); }
@@ -537,7 +547,7 @@
   var TRANSITIONS = ['Fade', 'Slide from left', 'Slide from right', 'Wipe', 'Diagonal wipe', 'Circle reveal', 'Zoom in', 'Zoom out', 'None'];
   var OFFLINE_MIN = 12;           // a screen that hasn't reported in this long shows as offline (it reports every 5 minutes)
   var TEMPLATES = window.__EMU && window.__TEMPLATES ? window.__TEMPLATES : new URL('templates/', location.href).href;
-  var C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null, log: [], places: [], feeds: [] }; // live copies of this client's data
+  var C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null, log: [], places: [], feeds: [], pics: [] }; // live copies of this client's data
   var unsub = [], loaded = false, USER = null;
 
   function fb_cref() { return db.collection('clients').doc(CLIENT); }
@@ -613,6 +623,8 @@
     moveSlide: function (s) { return 'Moved the slide ' + fb_q(s.name); },
     saveSlideLink: function (s) { return 'Edited the words on ' + fb_q(s.name); },
     saveInfo: function () { return 'Changed the business info'; },
+    addUpload: function (x) { return 'Uploaded the picture ' + fb_q(x.name); },
+    deleteUpload: function (id, name) { return 'Deleted the uploaded picture ' + fb_q(name); },
     newCalendarCode: function () { return 'Made a new Google Calendar code'; },
     disconnectCalendar: function () { return 'Disconnected the Google Calendar'; },
     setCalendarSource: function (s, g) { return 'Set ' + fb_q(s.name) + ' to show ' + (g ? 'the Google Calendar' : 'the typed events'); },
@@ -773,6 +785,21 @@
         });
         return (n ? batch.commit() : Promise.resolve()).then(function () { return n; });
       });
+    },
+    // A picture from the client's computer. The picture itself and a tiny copy for the list are saved together.
+    addUpload: function (x) {
+      if ((C.pics || []).length >= PIC_MAX) throw new Error('You have ' + PIC_MAX + ' saved pictures, which is the most one business can keep. Delete one you no longer use (under “Manage saved pictures”), then try again.');
+      var ref = fb_cref().collection('pictures').doc(), b = db.batch();
+      b.set(ref, { data: x.data, by: fb_me(), at: FV.serverTimestamp() });
+      b.set(fb_cref().collection('pictureList').doc(ref.id), { name: fb_safeText(x.name, 80) || 'Picture', thumb: x.thumb, by: fb_me(), at: FV.serverTimestamp() });
+      return b.commit().then(function () { picMem[ref.id] = x.data; return ref.id; });
+    },
+    deleteUpload: function (id) {
+      var used = fb_vals(C.slides).filter(function (s) { return picUses(s.link, id); }).map(function (s) { return '“' + s.name + '” in ' + s.playlist; });
+      if (used.length) throw new Error('This picture is still used by ' + used.join(' and ') + '. Choose another picture there first, then delete this one.');
+      var b = db.batch();
+      b.delete(fb_cref().collection('pictures').doc(id)); b.delete(fb_cref().collection('pictureList').doc(id));
+      return b.commit().then(function () { delete picMem[id]; return true; });
     },
     // Google Calendar: a new private code. Any older code is deleted in the same step, so it stops working right away.
     newCalendarCode: function () {
@@ -1055,7 +1082,7 @@
   }
 
   /* ---------- live data ---------- */
-  function fb_stopData() { unsub.forEach(function (u) { try { u(); } catch (e) {} }); unsub = []; loaded = false; C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null, log: [], places: [], feeds: [] }; }
+  function fb_stopData() { unsub.forEach(function (u) { try { u(); } catch (e) {} }); unsub = []; loaded = false; C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null, log: [], places: [], feeds: [], pics: [] }; }
   var pendingRender = false;
   function fb_refresh() {
     if (!loaded) return;
@@ -1116,6 +1143,11 @@
       var l = []; qs.forEach(function (d) { l.push(Object.assign({ id: d.id }, d.data())); });
       C.feeds = l; if (loaded) { data = fb_buildData(); renderCalendar(); }
     }, function () { C.feeds = []; }));
+    // Saved pictures (tiny copies only; the full picture is read when it is needed). They never block the page.
+    unsub.push(fb_cref().collection('pictureList').orderBy('at', 'desc').limit(60).onSnapshot(function (qs) {
+      var l = []; qs.forEach(function (d) { l.push(Object.assign({ id: d.id }, d.data())); });
+      C.pics = l; [].forEach.call(document.querySelectorAll('.tpicwrap'), function (w) { if (w._pics) w._pics(); });
+    }, function () { C.pics = []; }));
     // Activity log: the last 100 changes. It never blocks the page.
     unsub.push(fb_cref().collection('log').orderBy('at', 'desc').limit(100).onSnapshot(function (qs) {
       var l = []; qs.forEach(function (d) { var x = d.data(); l.push({ by: x.by || '', at: fb_ms(x.at), what: x.what || '' }); });
@@ -2732,6 +2764,106 @@
     try { l = JSON.parse((f && f.events) || '[]'); } catch (e) {}
     return Array.isArray(l) ? l : [];
   }
+  /* ---------------------------------------------------------- private pictures */
+  // A slide's link holds only "ws:" and an ID. Previews ask for the picture, the same way slides do on a TV.
+  var PIC_MAX = 30, PIC_CHARS = 700000, picMem = {}, picBusy = 0;
+  function picIdOf(v) { var m = /^ws:([A-Za-z0-9]{10,40})$/.exec(String(v || '')); return m ? m[1] : ''; }
+  function picUses(link, id) { try { var hit = false; new URL(link).searchParams.forEach(function (v) { if (picIdOf(v) === id) hit = true; }); return hit; } catch (e) { return false; } }
+  function picGet(id) {
+    if (picMem[id]) return Promise.resolve(picMem[id]);
+    return fb_cref().collection('pictures').doc(id).get().then(function (d) { return d.exists ? (picMem[id] = d.data().data) : ''; }, function () { return ''; });
+  }
+  window.addEventListener('message', function (e) {
+    if (!e.data || e.data.whisper !== 'pic?' || e.origin !== location.origin || !loaded || !picIdOf('ws:' + e.data.id)) return;
+    [].forEach.call(document.querySelectorAll('iframe'), function (f) {
+      if (f.contentWindow !== e.source) return;
+      picGet(e.data.id).then(function (x) { try { e.source.postMessage({ whisper: 'pic', id: e.data.id, data: x || '' }, location.origin); } catch (er) {} });
+    });
+  });
+  // Shrinks a picture from the computer so it loads fast and stays small. Logos keep a see-through background.
+  function picShrink(file, logo) {
+    return new Promise(function (ok, no) {
+      if (!file || !/^image\//.test(file.type || '') && !/\.(jpe?g|png|webp|gif|bmp|svg)$/i.test(file.name || '')) { no(new Error('That file isn’t a picture. Please choose a JPG or PNG picture.')); return; }
+      if (file.size > 40 * 1048576) { no(new Error('That picture is very large (over 40 MB). Please choose a smaller one.')); return; }
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onerror = function () { URL.revokeObjectURL(u); no(new Error(/hei[cf]/i.test(file.type + file.name) ? 'This is an iPhone “HEIC” picture, which most browsers can’t open. Save or share it as a JPG, then choose it again.' : 'That picture couldn’t be opened. Please choose a JPG or PNG picture.')); };
+      im.onload = function () {
+        try {
+          var W = im.naturalWidth || 800, H = im.naturalHeight || 800, png = logo && !/jpe?g/i.test(file.type);
+          function draw(most, type, q) {
+            var k = Math.min(1, most / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W * k)); c.height = Math.max(1, Math.round(H * k));
+            var x = c.getContext('2d'); if (type === 'image/jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }
+            x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL(type, q);
+          }
+          var most = logo ? 900 : 1920, q = 0.88, out = draw(most, png ? 'image/png' : 'image/jpeg', q);
+          while (out.length > PIC_CHARS && most > 300) { if (!png && q > 0.7) q -= 0.08; else most = Math.round(most * 0.85); out = draw(most, png ? 'image/png' : 'image/jpeg', q); }
+          var thumb = draw(168, png ? 'image/png' : 'image/jpeg', 0.7); if (thumb.length > 60000) thumb = draw(90, png ? 'image/png' : 'image/jpeg', 0.6);
+          URL.revokeObjectURL(u); ok({ data: out, thumb: thumb, name: String(file.name || 'Picture').replace(/\.[a-z0-9]+$/i, '') });
+        } catch (e) { no(new Error('That picture couldn’t be opened. Please choose a JPG or PNG picture.')); }
+      };
+      im.src = u;
+    });
+  }
+  // The picture box in the Edit window: choose from the computer, pick a saved one, or paste a web address.
+  function buildPicture(form, fd, start) {
+    var wrap = el('div', 'tpicwrap'); form.appendChild(wrap);
+    var val = picIdOf(start) || /^https:/i.test(start || '') ? start : '', logo = fd.kind === 'logo', sure = '';
+    var row = el('div', 'tpic'), box = el('div', 'tbox'), pick = el('button', 'btn primary', 'Choose a picture'), none = el('button', 'btn', 'Remove'), file = el('input');
+    pick.type = none.type = 'button'; file.type = 'file'; file.accept = 'image/*'; file.style.display = 'none';
+    row.appendChild(box); row.appendChild(pick); row.appendChild(none); row.appendChild(file); wrap.appendChild(row);
+    var bad = el('p', 'tpicbad'); bad.style.display = 'none'; wrap.appendChild(bad);
+    var saved = el('div'); wrap.appendChild(saved);
+    var more = el('details', 'tpicmore'), sum = el('summary', null, 'Use a web address instead'), addr = el('input'); more.appendChild(sum); more.appendChild(addr); wrap.appendChild(more);
+    addr.type = 'url'; addr.maxLength = 300; addr.placeholder = 'https://…/picture.jpg'; if (val && !picIdOf(val)) { addr.value = val; more.open = true; }
+    var man = el('details', 'tpicmore'), msum = el('summary', null, 'Manage saved pictures'), mbox = el('div'); man.appendChild(msum); man.appendChild(mbox); wrap.appendChild(man);
+    function say(t) { bad.textContent = t || ''; bad.style.display = t ? '' : 'none'; }
+    function changed() { wrap.dispatchEvent(new Event('change', { bubbles: true })); }
+    function paint() {
+      var id = picIdOf(val), im; box.textContent = ''; box.className = 'tbox' + (val ? '' : ' none'); none.style.display = val ? '' : 'none';
+      pick.textContent = val ? 'Choose a different picture' : 'Choose a picture';
+      if (!val) box.textContent = 'No picture yet';
+      else { im = el('img'); im.alt = 'Chosen picture'; box.appendChild(im);
+        if (id) { var p = (C.pics || []).filter(function (x) { return x.id === id; })[0]; if (p) im.src = p.thumb; else picGet(id).then(function (x) { if (x) im.src = x; else say('This picture was deleted. Please choose another one.'); }); }
+        else { im.onerror = function () { box.textContent = 'Can’t show it'; box.className = 'tbox none'; say('That address opens a web page, or a picture that isn’t shared. Google Photos and Google Drive links do this. Save the picture to your computer and use “Choose a picture” instead.'); }; im.src = val; } }
+      saved.textContent = ''; mbox.textContent = '';
+      var l = C.pics || []; man.style.display = l.length ? '' : 'none';
+      if (l.length) {
+        saved.appendChild(el('p', 'note', 'Or use one you already saved:')).style.margin = '10px 0 0';
+        var strip = el('div', 'tpics'); saved.appendChild(strip);
+        l.forEach(function (x) {
+          var b = el('button', 'one' + (x.id === id ? ' on' : '')), i = el('img'); b.type = 'button'; b.title = x.name; i.alt = x.name; i.src = x.thumb; b.appendChild(i);
+          b.onclick = function () { val = 'ws:' + x.id; addr.value = ''; say(); paint(); changed(); }; strip.appendChild(b);
+          var r = el('div', 'tdel'), i2 = el('img'), dl = el('button', 'mini danger', sure === x.id ? 'Yes, delete it' : 'Delete'); i2.alt = ''; i2.src = x.thumb; dl.type = 'button';
+          r.appendChild(i2); r.appendChild(el('span', null, x.name)); r.appendChild(dl); mbox.appendChild(r);
+          dl.onclick = function () {
+            if (picIdOf(val) === x.id) { toastErr('This picture is chosen right now. Choose another one or click Remove first.'); return; }
+            if (sure !== x.id) { sure = x.id; paint(); return; }
+            sure = ''; dl.disabled = true; call('deleteUpload', [x.id, x.name], function () { toast('The picture was deleted.'); }, paint);
+          };
+        });
+      }
+    }
+    wrap._pics = paint;
+    pick.onclick = function () { file.click(); };
+    none.onclick = function () { val = ''; addr.value = ''; say(); paint(); changed(); };
+    addr.addEventListener('input', function (e) { e.stopPropagation(); });
+    addr.addEventListener('change', function (e) {
+      e.stopPropagation(); var a = addr.value.trim(); say();
+      if (a && !/^https:\/\/[^\s"<>]+$/i.test(a)) { say('A web address must start with https://'); return; }
+      val = a; paint(); changed();
+    });
+    file.addEventListener('change', function (e) {
+      e.stopPropagation(); var f = file.files && file.files[0]; file.value = ''; if (!f) return;
+      say(); picBusy++; pick.disabled = true; pick.textContent = 'Saving the picture…';
+      function end() { picBusy--; pick.disabled = false; paint(); }
+      picShrink(f, logo).then(function (x) {
+        call('addUpload', [x], function (id) { val = 'ws:' + id; addr.value = ''; end(); changed(); }, end);
+      }, function (er) { end(); say(er.message); });
+    });
+    paint();
+    return function () { return val || null; };
+  }
+
   // Previews of the Events Calendar slide ask for the events, the same way they do on a TV. Only our own slides get an answer.
   window.addEventListener('message', function (e) {
     if (!e.data || e.data.whisper !== 'events?' || e.origin !== location.origin || !loaded) return;
@@ -3214,6 +3346,8 @@
         if (!v) return fd.blank === 'hide' && fd.def ? 'none' : null;
         return v === (fd.def || '') ? null : v;
       };
+    } else if (type === 'picture') {
+      get = buildPicture(form, fd, raw);
     } else if (type === 'range') {
       // A slider (video size and position). Shows its value; the middle/usual value leaves it out of the link.
       var def = String(fd.def || 0), rw = el('div', 'trange'), rg = el('input'), rv = el('span', 'trv');
@@ -3365,6 +3499,7 @@
       toast('Back to the original words. Click Save to keep them.');
     };
     save.onclick = function () {
+      if (picBusy) { toastErr('Your picture is still being saved. Try again in a few seconds.'); return; }
       var link = linkNow();
       if (link.length > 1400) { toastErr('That’s more words than this screen can hold. Please shorten or remove a few lines.'); return; }
       save.disabled = true; save.textContent = 'Saving…';

@@ -113,7 +113,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9.8'; // 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.9'; // 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
@@ -193,7 +193,7 @@
   function register() {
     clearTimeout(retryTimer); refusals = 0;
     stopAll(watching); stopAll(clientWatch);
-    state.code = null; store.del('code'); store.del('data'); store.del('cal');
+    state.code = null; store.del('code'); store.del('data'); store.del('cal'); dropPictures();
     showPair('', 'Getting a pairing code…');
     var code = newCode();
     db.collection('screens').doc(code).set({
@@ -226,7 +226,7 @@
       applyRotate(s.rotate);
       if (ms(s.reloadAt) > state.started) { location.reload(); return; }
       if (!s.approved || !s.clientId) {
-        stopAll(clientWatch); state.clientId = null; state.data = null; store.del('data'); store.del('cal');
+        stopAll(clientWatch); state.clientId = null; state.data = null; store.del('data'); store.del('cal'); dropPictures();
         stopPlayback(); showPair(state.code, 'Waiting for approval…');
         state.wasApproved = false;
         return;
@@ -260,7 +260,7 @@
   // Follow the client's playlists, slides and schedules. Changes reach the screen in seconds.
   function watchClient(cid) {
     stopAll(clientWatch);
-    state.clientId = cid; state.live = {};
+    state.clientId = cid; state.live = {}; store.set('cid', cid);
     var c = db.collection('clients').doc(cid), retried = false;
     function failed() {
       // Right after approval the permission can take a moment to arrive: try again shortly.
@@ -300,6 +300,61 @@
     try { w.postMessage({ whisper: 'events', events: calList(c.e) }, location.origin); } catch (e) {}
   }
 
+  /* ------------------------------------------------------ private pictures */
+  // Pictures a client chose in the dashboard. They live in that client's private area of Firebase, never on a public
+  // address. A slide's link only holds "ws:" and an ID; the slide asks for the picture and the player hands it over.
+  // Each one is downloaded once and kept on this device, so it also shows with no internet.
+  var PIC_BOX = 'wspics-1', picWait = {}, picMem = {}, tidyKey = '';
+  function picId(v) { var m = /^ws:([A-Za-z0-9]{10,40})$/.exec(String(v || '')); return m ? m[1] : ''; }
+  function picAt(cid, id) { return new URL('private-picture/' + encodeURIComponent(cid) + '/' + id, location.href).href; }
+  function picBox() { return window.caches ? caches.open(PIC_BOX).catch(function () { return null; }) : Promise.resolve(null); }
+  function getPicture(id) {
+    var cid = state.clientId || store.get('cid');
+    if (!cid || !picId('ws:' + id)) return Promise.resolve('');
+    var at = picAt(cid, id);
+    if (picMem[at]) return Promise.resolve(picMem[at]);
+    if (picWait[at]) return picWait[at];
+    picWait[at] = picBox().then(function (box) {
+      return (box ? box.match(at) : Promise.resolve(null)).then(function (hit) {
+        if (hit) return hit.text();
+        return db.collection('clients').doc(cid).collection('pictures').doc(id).get({ source: 'server' }).then(function (d) {
+          var x = d.exists ? String(d.data().data || '') : '';
+          if (!/^data:image\/(png|jpeg|webp);base64,/.test(x)) return '';
+          if (!box) { picMem[at] = x; return x; }
+          return box.put(at, new Response(x)).then(function () { return x; }, function () { picMem[at] = x; return x; });
+        });
+      });
+    }).catch(function () { return ''; }).then(function (x) { delete picWait[at]; return x; });
+    return picWait[at];
+  }
+  function givePicture(w, id) {
+    getPicture(id).then(function (x) { try { w.postMessage({ whisper: 'pic', id: id, data: x }, location.origin); } catch (e) {} });
+  }
+  // Get every picture this client's slides use ahead of time, and forget the ones no slide uses any more.
+  function tidyPictures(items) {
+    var cid = state.clientId, want = [];
+    (items || []).forEach(function (it) {
+      if (it.type !== 'Presentation') return;
+      try { new URL(it.link, location.href).searchParams.forEach(function (v) { var id = picId(v); if (id && want.indexOf(id) === -1) want.push(id); }); } catch (e) {}
+    });
+    var key = cid + '|' + want.slice().sort().join();
+    if (!cid || key === tidyKey) return;
+    tidyKey = key;
+    Promise.all(want.map(getPicture)).then(function (got) { if (got.some(function (x) { return !x; })) tidyKey = ''; }); // one didn't come: try again later
+    var mine = picAt(cid, ''), keep = want.map(function (id) { return picAt(cid, id); });
+    picBox().then(function (box) {
+      if (box) box.keys().then(function (l) { l.forEach(function (r) { if (r.url.indexOf(mine) === 0 && keep.indexOf(r.url) === -1) box.delete(r); }); });
+    });
+  }
+  function dropPictures() { // this screen no longer belongs to a client
+    var cid = store.get('cid'); store.del('cid'); picMem = {}; tidyKey = '';
+    if (!cid) return;
+    var mine = picAt(cid, '');
+    picBox().then(function (box) {
+      if (box) box.keys().then(function (l) { l.forEach(function (r) { if (r.url.indexOf(mine) === 0) box.delete(r); }); });
+    });
+  }
+
   // Turns the live data into the list the player plays from (the same shape the Sheet used to send).
   function low(s) { return String(s || '').trim().toLowerCase(); }
   function rebuild() {
@@ -337,6 +392,7 @@
     };
     store.set('data', JSON.stringify(state.data)); // so the screen can keep playing if the internet drops at startup
     state.lastCheckIn = new Date();
+    tidyPictures(items);
     startPlayback();
     saveForOutage();
     if (!state.reported) report();
@@ -580,6 +636,12 @@
     if (d && typeof d === 'object' && d.whisper === 'events?') {
       if (e.origin !== location.origin) return;
       [].forEach.call(stage.querySelectorAll('iframe'), function (f) { if (f.contentWindow === e.source) { f._cal = true; giveEvents(e.source); } });
+      return;
+    }
+    // A slide asks for one of the client's private pictures. Again, only our own slides get an answer.
+    if (d && typeof d === 'object' && d.whisper === 'pic?') {
+      if (e.origin !== location.origin) return;
+      [].forEach.call(stage.querySelectorAll('iframe'), function (f) { if (f.contentWindow === e.source) givePicture(e.source, String(d.id || '')); });
       return;
     }
     // A multi-part slide says "I will tell you when I'm finished"; answer "play once" if that's what this slide is set to.
