@@ -322,25 +322,135 @@
       "name": "Weather Forecast",
       "path": "weather/forecast.html",
       "thumb": "thumbs/weather-forecast.jpg",
-      "short": "A live sky that matches the weather outside",
-      "description": "Sunny, rain, storm, snow or night: the sky matches the real weather in Newnan. The temperature counts up and the 5-day cards fly in.",
+      "short": "Real video of the weather outside, plus 5 days",
+      "description": "Behind the temperature plays real video that matches the weather in your town: sun, rain, storm, snow, fog, wind or night. The temperature counts up and the 5-day cards fly in.",
       "clock": false,
       "message": false,
-      "seconds": 20
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "zip",
+          "label": "ZIP code",
+          "def": "",
+          "max": 5,
+          "ph": "30263",
+          "hint": "The weather is for this ZIP code. Left empty, it shows Newnan (30263)."
+        },
+        {
+          "p": "place",
+          "label": "Town name to show (optional)",
+          "def": "",
+          "max": 26,
+          "ph": "Like: Downtown Newnan",
+          "hint": "Left empty, it shows the ZIP code's town."
+        },
+        {
+          "p": "units",
+          "label": "Temperature in",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Fahrenheit"
+            ],
+            [
+              "c",
+              "Celsius"
+            ]
+          ]
+        }
+      ]
     },
     {
       "id": "sky",
       "category": "weather",
       "name": "Animated Sky",
+      "path": "weather/sky.html",
+      "thumb": "thumbs/weather-sky.jpg",
       "short": "Full-screen moving weather scene",
-      "soon": true
+      "description": "Full-screen video of the weather in your town right now, with a big temperature and the next change, like when the rain stops. Works on wide and tall TVs.",
+      "tall": true,
+      "clock": false,
+      "message": false,
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "zip",
+          "label": "ZIP code",
+          "def": "",
+          "max": 5,
+          "ph": "30263",
+          "hint": "The weather is for this ZIP code. Left empty, it shows Newnan (30263)."
+        },
+        {
+          "p": "place",
+          "label": "Town name to show (optional)",
+          "def": "",
+          "max": 26,
+          "ph": "Like: Downtown Newnan",
+          "hint": "Left empty, it shows the ZIP code's town."
+        },
+        {
+          "p": "units",
+          "label": "Temperature in",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Fahrenheit"
+            ],
+            [
+              "c",
+              "Celsius"
+            ]
+          ]
+        }
+      ]
     },
     {
       "id": "week",
       "category": "weather",
       "name": "Week Ahead",
+      "path": "weather/week.html",
+      "thumb": "thumbs/weather-week.jpg",
       "short": "Seven days at a glance",
-      "soon": true
+      "description": "Seven days side by side over one mountain view, each with its own moving weather. A gold line draws itself through the highs. After dark it starts with tomorrow.",
+      "clock": false,
+      "message": false,
+      "seconds": 20,
+      "fields": [
+        {
+          "p": "zip",
+          "label": "ZIP code",
+          "def": "",
+          "max": 5,
+          "ph": "30263",
+          "hint": "The weather is for this ZIP code. Left empty, it shows Newnan (30263)."
+        },
+        {
+          "p": "place",
+          "label": "Town name to show (optional)",
+          "def": "",
+          "max": 26,
+          "ph": "Like: Downtown Newnan",
+          "hint": "Left empty, it shows the ZIP code's town."
+        },
+        {
+          "p": "units",
+          "label": "Temperature in",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Fahrenheit"
+            ],
+            [
+              "c",
+              "Celsius"
+            ]
+          ]
+        }
+      ]
     },
     {
       "id": "coffee-board",
