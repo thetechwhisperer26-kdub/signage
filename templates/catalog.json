@@ -1375,6 +1375,64 @@
       "calendar": true
     },
     {
+      "id": "american-life",
+      "category": "daily",
+      "name": "American Life Art Gallery",
+      "path": "art/american-life.html",
+      "thumb": "thumbs/daily-american-life.png",
+      "short": "12 classic American paintings, full screen",
+      "description": "Paintings by Winslow Homer, Mary Cassatt and others fill the whole screen, one at a time. A small card names each painting and artist, then fades away and leaves only the art.",
+      "clock": false,
+      "message": false,
+      "seconds": 600,
+      "canFinish": true,
+      "fields": [
+        {
+          "p": "mins",
+          "label": "How long each painting stays up",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "10 minutes"
+            ],
+            [
+              "2",
+              "2 minutes"
+            ],
+            [
+              "5",
+              "5 minutes"
+            ],
+            [
+              "30",
+              "30 minutes"
+            ]
+          ],
+          "hint": "Also check “Play until it finishes” in the slide’s settings, so each painting gets its full time."
+        },
+        {
+          "p": "card",
+          "label": "Card with the title and artist",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Show it for 12 seconds"
+            ],
+            [
+              "20",
+              "Show it for 20 seconds"
+            ],
+            [
+              "none",
+              "Don’t show it"
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "id": "joke",
       "category": "daily",
       "name": "Joke of the Day",
