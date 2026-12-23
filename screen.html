@@ -80,6 +80,8 @@
   }
   #pair ol { font-size: 3.4vh; line-height: 1.7; text-align: left; margin: 0 0 5vh; color: #CBD5E1; }
   #pair .status { font-size: 2.8vh; color: #38BDF8; }
+  #pair .why { font-size: 2.6vh; line-height: 1.45; color: #FCD34D; margin-top: 2.4vh; max-width: 74vw; }
+  #pair .why:empty { display: none; }
 
   /* Info overlay (press I) */
   #info {
@@ -102,6 +104,7 @@
     <li>Click <b>Pair this screen</b>. This screen starts playing within a few seconds.</li>
   </ol>
   <div class="status" id="pairStatus"></div>
+  <div class="why" id="pairWhy"></div>
 </div>
 
 <div id="info"></div>
@@ -113,7 +116,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9.9'; // 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.10'; // 9.10: keeps its pairing when the browser clears its storage, and says why when it does ask for a code · 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
@@ -130,11 +133,6 @@
       history.replaceState(null, '', location.pathname + '?' + q0.toString());
     } catch (e) {}
   }
-  var app = firebase.initializeApp(FB_CONFIG, 'ws-' + (SLOT || 'main'));
-  var auth = app.auth(), db = app.firestore();
-  if (window.__EMU) { auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); db.useEmulator('127.0.0.1', 8080); }
-  var FV = firebase.firestore.FieldValue;
-
   var PREFIX = 'ws9:' + (SLOT || 'main') + ':';
   var memory = {};
   var store = {
@@ -142,6 +140,17 @@
     set: function (k, v) { try { localStorage.setItem(PREFIX + k, v); } catch (e) { memory[k] = v; } },
     del: function (k) { try { localStorage.removeItem(PREFIX + k); } catch (e) { delete memory[k]; } }
   };
+
+  // This player's private ID is what its pairing hangs on. Firebase keeps it in one place in the browser, and if the
+  // browser clears that place the player becomes a stranger. So a spare is kept in a second place on this same device,
+  // and put back here, before Firebase looks for it, when Firebase's own copy is gone. (If Firebase still has its copy, it uses that one.)
+  var APP_NAME = 'ws-' + (SLOT || 'main'), SPARE_FOR = 'firebase:authUser:' + FB_CONFIG.apiKey + ':' + APP_NAME;
+  try { if (store.get('code') && store.get('me') && !localStorage.getItem(SPARE_FOR)) localStorage.setItem(SPARE_FOR, store.get('me')); } catch (e) {}
+  var app = firebase.initializeApp(FB_CONFIG, APP_NAME);
+  var auth = app.auth(), db = app.firestore();
+  if (window.__EMU) { auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); db.useEmulator('127.0.0.1', 8080); }
+  var FV = firebase.firestore.FieldValue;
+
 
   // A TV hung sideways (tall): turn the whole picture so presentations see a tall screen and use their tall layout.
   // rotate = how the TV is turned (0 = normal wide, 90 = turned right, 270 = turned left).
@@ -177,6 +186,7 @@
   var pair = document.getElementById('pair');
   var pairCode = document.getElementById('pairCode');
   var pairStatus = document.getElementById('pairStatus');
+  var pairWhy = document.getElementById('pairWhy');
   var info = document.getElementById('info');
 
   /* ---------------------------------------------------------- connection */
@@ -189,11 +199,31 @@
     return c;
   }
 
+  // Why a paired screen went back to asking for a code. Shown under the code until it is paired again.
+  var WHY = {
+    lost: 'This device lost its saved ID, usually because the browser’s data was cleared.',
+    removed: 'This screen was removed from the list in the dashboard.',
+    refused: 'This screen was removed from the list in the dashboard, or the server stopped accepting it.'
+  };
+  function noteWhy(k) {
+    var name = state.data && state.data.screenName;
+    store.set('why', JSON.stringify({ k: k, at: Date.now(), name: name || '' }));
+  }
+  function whyText() {
+    try {
+      var w = JSON.parse(store.get('why')); if (!w || !WHY[w.k]) return '';
+      return 'Why you’re seeing this: ' + (w.name ? '“' + w.name + '” was already paired. ' : '') + WHY[w.k] + ' (' +
+        new Date(w.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ')';
+    } catch (e) { return ''; }
+  }
+
   var tries = 0;
-  function register() {
+  function register(removed) {
     clearTimeout(retryTimer); refusals = 0;
+    if (state.pairedAs) noteWhy(state.pairedAs !== state.uid ? 'lost' : removed ? 'removed' : 'refused');
+    state.pairedAs = null; store.del('pairedAs');
     stopAll(watching); stopAll(clientWatch);
-    state.code = null; store.del('code'); store.del('data'); store.del('cal'); dropPictures();
+    state.code = null; store.del('code'); store.del('data'); store.del('cal'); store.del('me'); state.me = null; dropPictures();
     showPair('', 'Getting a pairing code…');
     var code = newCode();
     db.collection('screens').doc(code).set({
@@ -219,20 +249,23 @@
     watching.push(db.collection('screens').doc(state.code).onSnapshot(function (d) {
       if (d.metadata.fromCache) return; // only act on what the server says
       state.online = true; state.lastCheckIn = new Date(); refusals = 0;
-      if (!d.exists) { stopPlayback(); register(); return; } // removed: get a new code
+      if (!d.exists) { stopPlayback(); register(true); return; } // removed: get a new code
       var s = d.data();
       if (s.uid !== state.uid) { stopPlayback(); register(); return; }
       state.screen = s;
       applyRotate(s.rotate);
       if (ms(s.reloadAt) > state.started) { location.reload(); return; }
       if (!s.approved || !s.clientId) {
-        stopAll(clientWatch); state.clientId = null; state.data = null; store.del('data'); store.del('cal'); dropPictures();
+        stopAll(clientWatch); state.clientId = null; state.data = null; store.del('data'); store.del('cal'); store.del('me'); state.me = null; dropPictures();
         stopPlayback(); showPair(state.code, 'Waiting for approval…');
         state.wasApproved = false;
         return;
       }
       // Just approved: tell the admin screen what's showing right away, not at the next 5-minute report.
       if (!state.wasApproved) { state.wasApproved = true; setTimeout(report, 5000); }
+      // Remember who we were paired as, and put back anything the browser cleared while we were playing.
+      state.pairedAs = state.uid; store.set('pairedAs', state.uid); store.set('code', state.code); store.set('cid', s.clientId); store.del('why');
+      keepSpare();
       if (s.clientId !== state.clientId) watchClient(s.clientId);
       else rebuild();
     }, refused));
@@ -753,6 +786,7 @@
   function showPair(code, status) {
     pairCode.textContent = code || ' ';
     pairStatus.textContent = status || '';
+    pairWhy.textContent = whyText();
     pair.classList.add('on');
   }
   function hidePair() { pair.classList.remove('on'); }
@@ -768,6 +802,7 @@
       'Last update: ' + (state.lastCheckIn ? state.lastCheckIn.toLocaleTimeString() : '—'),
       'Saved for internet outages: ' + (state.savedCopy ? 'yes, ' + state.savedCopy.toLocaleTimeString() : canSave ? 'not yet' : 'this browser can’t'),
       'Keeping the device awake: ' + (awake ? 'yes' : navigator.wakeLock ? 'not right now' : 'this browser can’t'),
+      'Last asked for a code: ' + (whyText() || 'no problem since it was paired'),
       'Connection: ' + (state.online ? 'online' : 'offline, playing saved copy')
     ];
     info.textContent = '';
@@ -814,7 +849,33 @@
   }, 60000);
 
   /* ---------------------------------------------------------------- start */
+  // The spare of this player's ID (see the top). Refreshed now and then, because Firebase renews it.
+  function keepSpare() {
+    var u = auth.currentUser; if (!u || !state.pairedAs) return;
+    state.me = u; try { store.set('me', JSON.stringify(u.toJSON())); } catch (e) {}
+  }
+  setInterval(function () {
+    if (!state.pairedAs || !state.code) return;
+    keepSpare();
+    if (!store.get('code')) { // the browser cleared our storage while we were playing: write it all back
+      store.set('code', state.code); store.set('pairedAs', state.pairedAs);
+      if (state.clientId) store.set('cid', state.clientId);
+      if (state.data) store.set('data', JSON.stringify(state.data));
+    }
+  }, 60000);
+
+  var restoredAt = 0;
   function signIn() {
+    // The ID vanished while we were running, but we still hold it: put it back instead of becoming a new screen.
+    // Tried once every 10 minutes at most, so an ID Firebase itself has cancelled can't loop here.
+    if (state.me && Date.now() - restoredAt > 600000) {
+      restoredAt = Date.now();
+      auth.updateCurrentUser(state.me).then(function () {
+        store.set('code', state.code); store.set('pairedAs', state.pairedAs); keepSpare();
+        if (state.data) store.set('data', JSON.stringify(state.data));
+      }).catch(signIn);
+      return;
+    }
     auth.signInAnonymously().catch(function () {
       state.online = false;
       if (!state.playing) showPair(state.code || '', 'Can’t reach the server. Trying again…');
@@ -823,7 +884,7 @@
   }
   function start() {
     state.rotate = null; applyRotate(store.get('rotate'));
-    state.code = store.get('code');
+    state.code = store.get('code'); state.pairedAs = store.get('pairedAs');
     if (state.code) {
       // Play the saved copy right away, so a screen with no internet at power-on still shows something.
       var saved = store.get('data');
