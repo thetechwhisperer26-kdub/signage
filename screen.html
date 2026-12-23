@@ -113,7 +113,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9.7'; // 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.8'; // 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
@@ -170,7 +170,7 @@
     clientId: null,
     live: {}             // this client's data, kept up to date by Firebase
   };
-  var watching = [], clientWatch = [];
+  var watching = [], clientWatch = [], refusals = 0, retryTimer = null;
   if (window.__EMU) window.__state = state; // practice runs only
 
   var stage = document.getElementById('stage');
@@ -191,6 +191,7 @@
 
   var tries = 0;
   function register() {
+    clearTimeout(retryTimer); refusals = 0;
     stopAll(watching); stopAll(clientWatch);
     state.code = null; store.del('code'); store.del('data'); store.del('cal');
     showPair('', 'Getting a pairing code…');
@@ -213,10 +214,11 @@
 
   // Follow this screen's record: approval, name, schedule, restart requests, removal.
   function watchScreen() {
+    clearTimeout(retryTimer);
     stopAll(watching);
     watching.push(db.collection('screens').doc(state.code).onSnapshot(function (d) {
       if (d.metadata.fromCache) return; // only act on what the server says
-      state.online = true; state.lastCheckIn = new Date();
+      state.online = true; state.lastCheckIn = new Date(); refusals = 0;
       if (!d.exists) { stopPlayback(); register(); return; } // removed: get a new code
       var s = d.data();
       if (s.uid !== state.uid) { stopPlayback(); register(); return; }
@@ -233,11 +235,26 @@
       if (!state.wasApproved) { state.wasApproved = true; setTimeout(report, 5000); }
       if (s.clientId !== state.clientId) watchClient(s.clientId);
       else rebuild();
-    }, function () {
-      // This code belongs to another device, or the server refused: start fresh.
-      stopPlayback(); register();
-    }));
+    }, refused));
     report();
+  }
+
+  // The server turned us away. Right after a sleep or a dropped connection that is usually only for a moment, so keep
+  // the code, keep the slides playing, renew the sign-in and try again. Only a steady "no" to a freshly renewed sign-in
+  // (6 in a row, about 3 minutes) means the screen was removed; then get a new code. Being offline, or a busy server,
+  // never counts.
+  var RETRY_SECONDS = [3, 10, 20, 30, 60, 60];
+  function refused(e) {
+    stopAll(watching); clearTimeout(retryTimer);
+    state.online = false;
+    if (!state.playing) showPair(state.code, 'Connecting…');
+    var steadyNo = !!e && e.code === 'permission-denied';
+    if (steadyNo && refusals >= RETRY_SECONDS.length) { stopPlayback(); register(); return; }
+    retryTimer = setTimeout(function () {
+      var u = auth.currentUser;
+      if (!u) { retryTimer = setTimeout(function () { refused(null); }, 15000); return; } // signing in again: it calls watchScreen itself
+      u.getIdToken(true).then(function () { if (steadyNo) refusals++; watchScreen(); }, function () { refused(null); });
+    }, (steadyNo ? RETRY_SECONDS[refusals] : 30) * 1000);
   }
 
   // Follow the client's playlists, slides and schedules. Changes reach the screen in seconds.
@@ -688,6 +705,7 @@
       'Showing: ' + (state.showing || '—'),
       'Last update: ' + (state.lastCheckIn ? state.lastCheckIn.toLocaleTimeString() : '—'),
       'Saved for internet outages: ' + (state.savedCopy ? 'yes, ' + state.savedCopy.toLocaleTimeString() : canSave ? 'not yet' : 'this browser can’t'),
+      'Keeping the device awake: ' + (awake ? 'yes' : navigator.wakeLock ? 'not right now' : 'this browser can’t'),
       'Connection: ' + (state.online ? 'online' : 'offline, playing saved copy')
     ];
     info.textContent = '';
@@ -708,6 +726,22 @@
     else if (e.key === 'Enter' || e.key === 'f' || e.key === 'F') goFullscreen();
   });
   document.addEventListener('click', goFullscreen);
+
+  // Ask the device not to sleep or dim while the player is on screen. The browser drops the request whenever the page is
+  // hidden, so ask again when it comes back. Devices that can't do this simply carry on as before.
+  var awake = null, asking = false;
+  function stayAwake() {
+    if (awake || asking || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+    asking = true;
+    navigator.wakeLock.request('screen').then(function (w) {
+      asking = false; awake = w;
+      w.addEventListener('release', function () { awake = null; });
+    }, function () { asking = false; });
+  }
+  document.addEventListener('visibilitychange', stayAwake);
+  document.addEventListener('click', stayAwake);
+  setInterval(stayAwake, 60000);
+  stayAwake();
 
   // Fresh start once a day around 3 a.m. keeps long-running screens healthy.
   setInterval(function () {
@@ -738,7 +772,7 @@
     var began = false;
     auth.onAuthStateChanged(function (u) {
       if (!u) { signIn(); return; }
-      if (began) return;
+      if (began && state.uid === u.uid) return;
       began = true; state.uid = u.uid;
       if (state.code) watchScreen(); else register();
     });
