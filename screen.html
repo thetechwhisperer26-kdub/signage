@@ -116,7 +116,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9.10'; // 9.10: keeps its pairing when the browser clears its storage, and says why when it does ask for a code · 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.11'; // 9.11: starts by itself when paired again to the same business, replaces a dead waiting code within seconds, deletes its own old codes · 9.10: keeps its pairing when the browser clears its storage, and says why when it does ask for a code · 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
@@ -217,12 +217,24 @@
     } catch (e) { return ''; }
   }
 
+  // Is the code on screen still waiting to be paired? (Remembered, so a paired screen is never mistaken for a waiting one.)
+  function setWaiting(on) { state.waiting = on; if (on) store.set('waiting', '1'); else store.del('waiting'); }
+  // Take this player's own old, never-approved codes off the waiting list. Firebase only lets it delete its own.
+  function clearOldCodes() {
+    var now = state.code; if (!state.uid || !now) return;
+    db.collection('screens').where('uid', '==', state.uid).where('approved', '==', false).get({ source: 'server' }).then(function (qs) {
+      qs.forEach(function (d) { if (d.id !== now && d.id !== state.code) d.ref.delete().catch(function () {}); });
+    }).catch(function () {});
+  }
+
   var tries = 0;
   function register(removed) {
     clearTimeout(retryTimer); refusals = 0;
     if (state.pairedAs) noteWhy(state.pairedAs !== state.uid ? 'lost' : removed ? 'removed' : 'refused');
     state.pairedAs = null; store.del('pairedAs');
     stopAll(watching); stopAll(clientWatch);
+    // Start clean, so being paired again (even to the same business) loads everything again.
+    state.clientId = null; state.live = {}; state.data = null; state.screen = null; state.wasApproved = false; state.reported = false;
     state.code = null; store.del('code'); store.del('data'); store.del('cal'); store.del('me'); state.me = null; dropPictures();
     showPair('', 'Getting a pairing code…');
     var code = newCode();
@@ -231,9 +243,9 @@
       created: FV.serverTimestamp(), lastSeen: FV.serverTimestamp(), showing: 'Waiting for approval', version: VERSION
     }).then(function () {
       tries = 0;
-      state.code = code; store.set('code', code);
+      state.code = code; store.set('code', code); setWaiting(true);
       showPair(code, 'Waiting for approval…');
-      watchScreen();
+      watchScreen(); clearOldCodes();
     }, function (e) {
       tries++;
       if (e && e.code === 'permission-denied' && tries < 5) { register(); return; } // that code was taken: pick another
@@ -242,11 +254,15 @@
     });
   }
 
+  // Firebase first hands over what it remembers from earlier, and says nothing more if the server then agrees. This player
+  // only acts on what the server says, so it has to ask to hear that too. Without this it could wait forever.
+  var SURE = { includeMetadataChanges: true };
+
   // Follow this screen's record: approval, name, schedule, restart requests, removal.
   function watchScreen() {
     clearTimeout(retryTimer);
     stopAll(watching);
-    watching.push(db.collection('screens').doc(state.code).onSnapshot(function (d) {
+    watching.push(db.collection('screens').doc(state.code).onSnapshot(SURE, function (d) {
       if (d.metadata.fromCache) return; // only act on what the server says
       state.online = true; state.lastCheckIn = new Date(); refusals = 0;
       if (!d.exists) { stopPlayback(); register(true); return; } // removed: get a new code
@@ -258,13 +274,13 @@
       if (!s.approved || !s.clientId) {
         stopAll(clientWatch); state.clientId = null; state.data = null; store.del('data'); store.del('cal'); store.del('me'); state.me = null; dropPictures();
         stopPlayback(); showPair(state.code, 'Waiting for approval…');
-        state.wasApproved = false;
+        state.wasApproved = false; setWaiting(true);
         return;
       }
       // Just approved: tell the admin screen what's showing right away, not at the next 5-minute report.
       if (!state.wasApproved) { state.wasApproved = true; setTimeout(report, 5000); }
       // Remember who we were paired as, and put back anything the browser cleared while we were playing.
-      state.pairedAs = state.uid; store.set('pairedAs', state.uid); store.set('code', state.code); store.set('cid', s.clientId); store.del('why');
+      setWaiting(false); state.pairedAs = state.uid; store.set('pairedAs', state.uid); store.set('code', state.code); store.set('cid', s.clientId); store.del('why');
       keepSpare();
       if (s.clientId !== state.clientId) watchClient(s.clientId);
       else rebuild();
@@ -282,6 +298,8 @@
     state.online = false;
     if (!state.playing) showPair(state.code, 'Connecting…');
     var steadyNo = !!e && e.code === 'permission-denied';
+    // A code that was only waiting has nothing to protect: if it stopped working, get a new one right away.
+    if (steadyNo && state.waiting && refusals >= 1) { register(); return; }
     if (steadyNo && refusals >= RETRY_SECONDS.length) { stopPlayback(); register(); return; }
     retryTimer = setTimeout(function () {
       var u = auth.currentUser;
@@ -302,9 +320,9 @@
       setTimeout(function () { if (state.screen && state.screen.clientId === cid) watchClient(cid); }, 5000);
     }
     watchCalendar(cid);
-    clientWatch.push(c.onSnapshot(function (d) { if (d.metadata.fromCache) return; state.live.client = d.exists ? d.data() : {}; rebuild(); }, failed));
+    clientWatch.push(c.onSnapshot(SURE, function (d) { if (d.metadata.fromCache) return; state.live.client = d.exists ? d.data() : {}; rebuild(); }, failed));
     ['slides', 'playlists', 'schedules'].forEach(function (name) {
-      clientWatch.push(c.collection(name).onSnapshot(function (qs) {
+      clientWatch.push(c.collection(name).onSnapshot(SURE, function (qs) {
         if (qs.metadata.fromCache) return;
         var list = []; qs.forEach(function (d) { list.push(d.data()); });
         state.live[name] = list; rebuild();
@@ -319,7 +337,7 @@
   function watchCalendar(cid) {
     var old = calSaved();
     if (old && old.c !== cid) { store.del('cal'); }
-    clientWatch.push(db.collection('calendarFeeds').where('clientId', '==', cid).onSnapshot(function (qs) {
+    clientWatch.push(db.collection('calendarFeeds').where('clientId', '==', cid).onSnapshot(SURE, function (qs) {
       if (qs.metadata.fromCache) return;
       var best = null; qs.forEach(function (d) { var x = d.data(); if (!best || ms(x.created) > ms(best.created)) best = x; });
       var text = (best && typeof best.events === 'string' && best.events) || '[]', was = calSaved();
@@ -884,7 +902,7 @@
   }
   function start() {
     state.rotate = null; applyRotate(store.get('rotate'));
-    state.code = store.get('code'); state.pairedAs = store.get('pairedAs');
+    state.code = store.get('code'); state.pairedAs = store.get('pairedAs'); state.waiting = store.get('waiting') === '1';
     if (state.code) {
       // Play the saved copy right away, so a screen with no internet at power-on still shows something.
       var saved = store.get('data');
