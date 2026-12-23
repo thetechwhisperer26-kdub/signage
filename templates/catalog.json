@@ -1126,6 +1126,265 @@
       "soon": true
     },
     {
+      "id": "video-window",
+      "category": "daily",
+      "name": "Video Window",
+      "path": "video/video-window.html",
+      "thumb": "thumbs/daily-video-window.png",
+      "short": "A video or picture beside a few big words",
+      "description": "Your own video or picture plays beside a few large words. Good for a drink of the month, a weekly special or an announcement. The month can fill in by itself. Works on wide and tall (sideways) TVs.",
+      "clock": false,
+      "message": false,
+      "seconds": 20,
+      "canFinish": true,
+      "tall": true,
+      "options": {
+        "param": "theme",
+        "label": "Color",
+        "choices": [
+          {
+            "value": "",
+            "label": "Navy and gold",
+            "swatch": "#1b2433"
+          },
+          {
+            "value": "cream",
+            "label": "Cream and red",
+            "swatch": "#fff3df"
+          },
+          {
+            "value": "espresso",
+            "label": "Espresso and caramel",
+            "swatch": "#2a1a13"
+          },
+          {
+            "value": "forest",
+            "label": "Forest green and gold",
+            "swatch": "#12372f"
+          },
+          {
+            "value": "berry",
+            "label": "Berry and pink",
+            "swatch": "#4a1236"
+          },
+          {
+            "value": "white",
+            "label": "White and blue",
+            "swatch": "#ffffff"
+          }
+        ]
+      },
+      "fields": [
+        {
+          "p": "clip",
+          "label": "What plays in the window?",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Coffee pour (ready-made video)"
+            ],
+            [
+              "tea",
+              "Tea pour (ready-made video)"
+            ],
+            [
+              "pic",
+              "My picture"
+            ],
+            [
+              "mine",
+              "My video"
+            ]
+          ]
+        },
+        {
+          "p": "pic",
+          "label": "Picture",
+          "type": "picture",
+          "kind": "photo",
+          "when": {
+            "p": "clip",
+            "is": "pic"
+          }
+        },
+        {
+          "p": "video",
+          "label": "Video: web address of an .mp4",
+          "ph": "https://…/video.mp4",
+          "max": 300,
+          "when": {
+            "p": "clip",
+            "is": "mine"
+          },
+          "hint": "Send your clip to Whisper Screens and we’ll give you the address. It plays without sound. 10 to 30 seconds works best."
+        },
+        {
+          "p": "top",
+          "label": "Small line on top",
+          "def": "{month}’s special",
+          "max": 40,
+          "blank": "hide",
+          "hint": "{month} fills in this month by itself, like “December.”"
+        },
+        {
+          "p": "title",
+          "label": "Name of the drink, special or news",
+          "def": "Cinnamon Maple Latte",
+          "max": 50
+        },
+        {
+          "p": "text",
+          "label": "A short description",
+          "def": "Espresso, steamed milk, real maple syrup and a dusting of cinnamon.",
+          "max": 130,
+          "blank": "hide",
+          "area": true
+        },
+        {
+          "p": "price",
+          "label": "Price",
+          "def": "$5.25",
+          "max": 26,
+          "blank": "hide"
+        },
+        {
+          "p": "foot",
+          "label": "Line at the bottom",
+          "def": "Here until the end of {month}",
+          "max": 50,
+          "blank": "hide"
+        },
+        {
+          "p": "name",
+          "label": "Business name",
+          "def": "Your Business",
+          "max": 60,
+          "biz": true,
+          "info": "name",
+          "hint": "Shows when there is no logo."
+        },
+        {
+          "p": "logo",
+          "label": "Logo (optional)",
+          "type": "picture",
+          "kind": "logo"
+        },
+        {
+          "p": "back",
+          "label": "Behind the logo",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Nothing"
+            ],
+            [
+              "white",
+              "White"
+            ],
+            [
+              "dark",
+              "Dark"
+            ]
+          ]
+        },
+        {
+          "p": "look",
+          "label": "Look",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Half and half"
+            ],
+            [
+              "frame",
+              "Framed window"
+            ],
+            [
+              "fade",
+              "Faded edge"
+            ]
+          ]
+        },
+        {
+          "p": "side",
+          "label": "Window goes on the (wide TVs)",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Right"
+            ],
+            [
+              "left",
+              "Left"
+            ]
+          ]
+        },
+        {
+          "p": "theme",
+          "label": "Color",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Navy and gold"
+            ],
+            [
+              "cream",
+              "Cream and red"
+            ],
+            [
+              "espresso",
+              "Espresso and caramel"
+            ],
+            [
+              "forest",
+              "Forest green and gold"
+            ],
+            [
+              "berry",
+              "Berry and pink"
+            ],
+            [
+              "white",
+              "White and blue"
+            ]
+          ]
+        },
+        {
+          "p": "vs",
+          "label": "Zoom in on the video or picture",
+          "type": "range",
+          "min": 100,
+          "max": 200,
+          "step": 2,
+          "def": 100,
+          "unit": "%"
+        },
+        {
+          "p": "vx",
+          "label": "Show more of the left or right",
+          "type": "range",
+          "min": -50,
+          "max": 50,
+          "step": 2,
+          "def": 0
+        },
+        {
+          "p": "vy",
+          "label": "Show more of the top or bottom",
+          "type": "range",
+          "min": -50,
+          "max": 50,
+          "step": 2,
+          "def": 0
+        }
+      ]
+    },
+    {
       "id": "events-calendar",
       "category": "daily",
       "name": "Events Calendar",
@@ -1289,16 +1548,20 @@
         },
         {
           "p": "photo",
-          "label": "Picture (optional): web address of your picture",
-          "ph": "https://…/picture.jpg",
-          "max": 300,
-          "hint": "Only used when Background is set to Picture. Leave empty for soft evening lights."
+          "label": "Background picture",
+          "type": "picture",
+          "kind": "photo",
+          "when": {
+            "p": "bg",
+            "is": "photo"
+          },
+          "hint": "Leave empty for soft evening lights."
         },
         {
           "p": "logo",
-          "label": "Logo (optional): web address of your logo",
-          "ph": "https://…/logo.png",
-          "max": 300
+          "label": "Logo (optional)",
+          "type": "picture",
+          "kind": "logo"
         },
         {
           "p": "show",
