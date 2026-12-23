@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Whisper Screens · Sports Ticker · v1.2 (Dec 23, 2026)
+<!-- Whisper Screens · Sports Ticker · v1.3 (Dec 23, 2026)
      Teams and speed are chosen in the dashboard: ?teams=nfl|Falcons;cfb|Georgia Tech&speed=slow|fast
      Private for now. Scores come from ESPN's free feed, which ESPN does not officially support. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sports Ticker</title>
@@ -296,7 +296,7 @@ var late=null;function changed(){if(late||!started)return;late=setTimeout(functi
 
 /* ---------- start ---------- */
 var started=false;
-function fit(){$('stage').style.transform='scale('+Math.min(innerWidth/1920,innerHeight/1080)+')'}addEventListener('resize',fit);fit();
+function fit(){var k=Math.min(innerWidth/1920,innerHeight/1080);$('stage').style.transform='translate('+Math.max(0,(innerWidth-1920*k)/2)+'px,'+Math.max(0,(innerHeight-1080*k)/2)+'px) scale('+k+')'}addEventListener('resize',fit);fit();
 function time(){var c=clock(Date.now());if($('clk').textContent!==c)$('clk').textContent=c}time();
 function begin(){if(started||!plan().length)return false;started=true;$('wait').style.opacity=0;ticker();step();return true}
 var fonts=document.fonts&&document.fonts.ready?Promise.race([Promise.all(["400 84px Anton","600 40px 'Barlow Condensed'","700 40px 'Barlow Condensed'","800 40px 'Barlow Condensed'"].map(function(f){return document.fonts.load(f)})),new Promise(function(r){setTimeout(r,2500)})]):Promise.resolve();
