@@ -1820,6 +1820,100 @@
       "soon": true
     },
     {
+      "id": "sports-ticker",
+      "category": "daily",
+      "name": "Sports Ticker",
+      "path": "sport/sports-ticker.html",
+      "thumb": "thumbs/daily-sports-ticker.png",
+      "only": "wilkins",
+      "short": "Live scores for the teams you choose",
+      "description": "A ticker runs along the bottom with live scores, finals and upcoming games. Above it, the screen takes turns showing the next or live game, the latest finals and what is coming up. With a Premier League team, the league table shows too.",
+      "clock": false,
+      "message": false,
+      "seconds": 44,
+      "canFinish": true,
+      "fields": [
+        {
+          "p": "teams",
+          "label": "Teams",
+          "type": "rows",
+          "max": 20,
+          "item": "team",
+          "def": "nfl|Falcons;mlb|Braves;nba|Hawks;mls|Atlanta United;epl|Leeds United;cfb|Georgia Tech;cbb|Georgia Tech;cbase|Georgia Tech;cfb|Auburn;cbb|Auburn;cbase|Auburn;cfb|Miami;cbb|Miami;cbase|Miami",
+          "hint": "Pick the sport, then type the team. For a college, type the school, like Georgia Tech. Add a school once for each sport.",
+          "cols": [
+            {
+              "label": "Sport",
+              "kind": "select",
+              "w": 1,
+              "choices": [
+                [
+                  "nfl",
+                  "NFL"
+                ],
+                [
+                  "nba",
+                  "NBA"
+                ],
+                [
+                  "mlb",
+                  "MLB"
+                ],
+                [
+                  "nhl",
+                  "NHL"
+                ],
+                [
+                  "cfb",
+                  "College football"
+                ],
+                [
+                  "cbb",
+                  "College basketball (men)"
+                ],
+                [
+                  "cbase",
+                  "College baseball"
+                ],
+                [
+                  "epl",
+                  "Premier League"
+                ],
+                [
+                  "mls",
+                  "MLS"
+                ]
+              ]
+            },
+            {
+              "label": "Team",
+              "ph": "Falcons",
+              "w": 1
+            }
+          ]
+        },
+        {
+          "p": "speed",
+          "label": "Ticker speed",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Normal"
+            ],
+            [
+              "slow",
+              "Slower"
+            ],
+            [
+              "fast",
+              "Faster"
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "id": "holidays-woods",
       "category": "seasonal",
       "name": "Christmas in the Woods",
