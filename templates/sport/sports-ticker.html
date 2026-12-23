@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Whisper Screens · Sports Ticker · v1.1 (Dec 23, 2026)
+<!-- Whisper Screens · Sports Ticker · v1.2 (Dec 23, 2026)
      Teams and speed are chosen in the dashboard: ?teams=nfl|Falcons;cfb|Georgia Tech&speed=slow|fast
      Private for now. Scores come from ESPN's free feed, which ESPN does not officially support. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sports Ticker</title>
@@ -115,7 +115,7 @@ function teamList(s){var key='ws-sports-teams-'+s,o=null;try{o=JSON.parse(localS
  return getJSON(API+(SPORTS[s].list||SPORTS[s].p)+'/teams?limit=1000').then(function(j){
   var l=j.sports[0].leagues[0].teams.map(function(x){x=x.team;var n=SPORTS[s].soccer&&String(x.displayName).length<17?x.displayName:x.shortDisplayName||x.displayName;
    return [+x.id,n,x.abbreviation||'',ink(x.color,x.alternateColor),plain(x.displayName),plain(x.location),plain(x.nickname),plain(x.shortDisplayName),plain(x.name)]});
-  try{localStorage.setItem(key,JSON.stringify({at:Date.now(),l:l}))}catch(e){}return l},function(){return o?o.l:null})}
+  try{localStorage.setItem(key,JSON.stringify({at:Date.now(),l:l}))}catch(e){}return l}).catch(function(){return o?o.l:null})}
 function pick(l,name){var q=plain(name),i,m;
  var tests=[function(x){return x[4]===q},function(x){return x[7]===q},function(x){return x[5]===q},function(x){return x[6]===q},function(x){return x[8]===q},function(x){return plain(x[2])===q},function(x){return x[4].indexOf(q+' ')===0},function(x){return q.length>3&&(' '+x[4]+' ').indexOf(' '+q+' ')>-1}];
  for(i=0;i<tests.length;i++){m=l.filter(tests[i]);if(m.length)return m}return []}
@@ -131,8 +131,10 @@ function tellMissing(){var o=$('oops'),dash=false;try{dash=parent!==window&&/das
  o.style.display=missing.length&&(dash||parent===window)?'block':'none';o.textContent=missing.slice(0,3).join('  ')}
 
 /* ---------- reading the feed ---------- */
-function getJSON(u){var c=new AbortController(),t=setTimeout(function(){c.abort()},25000);
+function getOnce(u){var c=new AbortController(),t=setTimeout(function(){c.abort()},25000);
  return fetch(u,{signal:c.signal}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(j){clearTimeout(t);return j},function(e){clearTimeout(t);throw e})}
+/* ESPN's saved copies sometimes come without permission for web pages to read them. A one-time tag on the address gets a fresh copy. */
+function getJSON(u){return getOnce(u).catch(function(e){if(typeof e==='number'||e&&e.name==='AbortError')throw e;return getOnce(u+(u.indexOf('?')<0?'?':'&')+'x='+Date.now())})}
 function score(c){var s=c&&c.score;if(s==null)return '';if(typeof s==='object')return s.displayValue!=null?String(s.displayValue):s.value!=null?String(s.value):'';return String(s)}
 function logoOf(t){return t?(t.logos&&t.logos[0]&&t.logos[0].href)||t.logo||'':''}
 function compact(ev,t){
