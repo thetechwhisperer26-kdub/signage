@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Events Calendar</title>
-<!-- Whisper Screens template: Events Calendar, version 2 (Dec 22, 2026): can show the client's Google Calendar (src=calendar)
+<!-- Whisper Screens template: Events Calendar, version 3 (Dec 23, 2026): the background picture and logo can be private pictures from the dashboard (ws:ID). Version 2: can show the client's Google Calendar (src=calendar)
      Options: name, events (event|date|start|end|place;...), src (calendar = events handed over by the player or dashboard), layout (featured, busy; blank = automatic), theme (plum, charcoal, blue; blank = green),
      bg (glow, waves, photo; blank = bands), photo, logo, show (logo, name; blank = both), ls, lx, ly, back (white, dark), empty -->
 <style>
@@ -56,6 +56,9 @@ const q=new URLSearchParams(location.search),v=(k,d)=>q.has(k)?(q.get(k)==='none
 const mk=(p,c,t)=>{const e=document.createElement('div');if(c)e.className=c;if(t!=null)e.textContent=t;p.append(e);return e};
 function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);S.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`}addEventListener('resize',fit);fit();
 
+/* private pictures: the player (or the dashboard preview) hands them over; they never have a public address */
+const waiting={};addEventListener('message',e=>{const d=e.data;if(e.source!==parent||e.origin!==location.origin||!d||d.whisper!=='pic'||!waiting[d.id])return;waiting[d.id](/^data:image\/(png|jpeg|webp);base64,/.test(d.data||'')?d.data:'')});
+function picture(s,then){const m=/^ws:([A-Za-z0-9]{10,40})$/.exec(s||'');if(!m)return then(s);if(parent===window)return then('');waiting[m[1]]=x=>{delete waiting[m[1]];then(x)};parent.postMessage({whisper:'pic?',id:m[1]},location.origin);setTimeout(()=>{if(waiting[m[1]])waiting[m[1]]('')},9000)}
 /* ---------- look ---------- */
 const TH={green:['#0c3b36','#11483f','#08292b','#ff9147'],plum:['#4a1236','#5a1a43','#320a25','#ffc93d'],charcoal:['#23262e','#2e323c','#15171c','#b9e94f'],blue:['#123a8c','#1a469f','#0b2763','#ffd23f']};
 const T=TH[v('theme','green')]||TH.green,rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),R=document.documentElement.style;
@@ -64,16 +67,16 @@ const lift=(m,a)=>rgb(T[1]).map(c=>Math.round(Math.min(255,c*m+a))).join(',');
 (function(){const g=$('bg'),k=v('bg','bands');
  if(k==='glow')[[lift(1.55,14),.85,'g1',26],[lift(1.55,14),.85,'g2',31],[rgb(T[3]).join(','),.2,'g3',37]].forEach(x=>{const e=mk(g,'gl');e.style.cssText=`background:radial-gradient(closest-side,rgba(${x[0]},${x[1]}),rgba(${x[0]},0));animation-name:${x[2]};animation-duration:${x[3]}s`});
  else if(k==='waves'){R.setProperty('--wv',`rgb(${lift(1.5,16)})`);g.innerHTML=[0,1,2].map(i=>{let d='M0 760V';for(let x=0;x<=3840;x+=40)d+=(x?'L'+x+' ':'')+(170+i*150+Math.sin(x/1920*6.28318*(i+1)+i*2)*(70-i*14)+Math.sin(x/1920*6.28318*2)*20).toFixed(1);return `<svg class="wv" viewBox="0 0 3840 760" preserveAspectRatio="none" style="opacity:${.34+i*.1};animation-duration:${[56,37,25][i]}s"><path d="${d}V760Z"/></svg>`}).join('')}
- else if(k==='photo'){const im=document.createElement('img');im.id='ph';im.alt='';g.append(im);mk(g).id='sh';mk(g).id='sh2';const own=v('photo','');im.onerror=()=>{im.onerror=null;im.src=lights()};im.src=/^(https:\/\/|data:image\/|blob:)/i.test(own)?own:lights()}
+ else if(k==='photo'){const im=document.createElement('img');im.id='ph';im.alt='';g.append(im);mk(g).id='sh';mk(g).id='sh2';const own=v('photo','');im.onerror=()=>{im.onerror=null;im.src=lights()};picture(own,u=>{im.src=/^(https:\/\/|data:image\/|blob:)/i.test(u)?u:lights()})}
  else [1,.35,.7].forEach((w,i)=>{const e=mk(g,'band');e.style.width=700*w+'px';e.style.animationDelay=-(i*1000+900)/3200*115+'s'})})();
 function lights(){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=1360;c.height=773;let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647;
  const g=x.createLinearGradient(0,0,0,773);g.addColorStop(0,'#1c1310');g.addColorStop(.6,'#4a2a18');g.addColorStop(1,'#150d0a');x.fillStyle=g;x.fillRect(0,0,1360,773);x.globalCompositeOperation='lighter';
  for(let i=0;i<120;i++){const far=i<70,d=far?10+r()*26:36+r()*62,X=r()*1360,Y=far?160+r()*260+Math.sin(X/210)*50:r()*773,h=[28,36,20,44,12,195][r()*6|0];x.filter=`blur(${far?2:4}px)`;const a=far?.4:.13;x.fillStyle=`hsla(${h},85%,${55+r()*15}%,${a})`;x.beginPath();x.arc(X,Y,d,0,7);x.fill();x.strokeStyle=`hsla(${h},90%,75%,${a*.6})`;x.lineWidth=2;x.stroke()}return c.toDataURL('image/jpeg',.88)}
-(function(){const show=v('show','both'),src=v('logo',''),n=v('name','Your Business'),sz=num('ls',80,50,112),pad=v('back','')?10:0,L=$('lg'),im=L.firstChild,nm=$('nm');
+(function(){const show=v('show','both'),logo=v('logo',''),n=v('name','Your Business'),sz=num('ls',80,50,112),pad=v('back','')?10:0,L=$('lg'),im=L.firstChild,nm=$('nm');
  nm.textContent=n;const shrink=()=>{let f=46;while(nm.offsetWidth+(L.offsetWidth?L.offsetWidth+24:0)>1330&&f>28)nm.style.fontSize=(f-=2)+'px'};
  $('br').style.transform=`translate(${num('lx',0,-50,500)}px,${Math.max(sz/2-78,Math.min(62-sz/2,num('ly',0,-40,40)))}px)`;
- if(/^(https:\/\/|data:image\/|blob:)/i.test(src)&&show!=='name'){L.style.cssText=`display:flex;padding:${pad}px ${pad*1.4}px;background:${{white:'#fff',dark:'#14161c'}[v('back','')]||'transparent'}`;im.style.height=sz-pad*2+'px';if(show==='logo')nm.style.display='none';
-  im.onload=shrink;im.onerror=()=>{L.style.display='none';nm.style.display=''};im.src=src} // a logo that won't load: the name shows instead
+ if(logo&&show!=='name')picture(logo,src=>{if(!/^(https:\/\/|data:image\/|blob:)/i.test(src))return;L.style.cssText=`display:flex;padding:${pad}px ${pad*1.4}px;background:${{white:'#fff',dark:'#14161c'}[v('back','')]||'transparent'}`;im.style.height=sz-pad*2+'px';if(show==='logo')nm.style.display='none';
+  im.onload=shrink;im.onerror=()=>{L.style.display='none';nm.style.display=''};im.src=src}); // a logo that won't load: the name shows instead
  document.fonts.ready.then(shrink)})();
 
 /* ---------- events ---------- */
