@@ -2424,7 +2424,8 @@
     box.appendChild(el('p', 'note', catMode === 'tab'
       ? 'Ready-made screens for your TVs. Open one to watch it play and choose your colors, then add it to any playlist.'
       : 'Pick a ready-made screen to add to “' + CUR + '”. Tap one to preview it and choose your colors.'));
-    var all = CATALOG.templates || [];
+    // "only" in catalog.json: a private slide, listed just for clients whose id contains that word
+    var all = (CATALOG.templates || []).filter(function (t) { return !t.only || CLIENT.indexOf(t.only) > -1; });
     var tabs = el('div', 'tabs');
     [['all', 'All']].concat(CATALOG.categories || []).forEach(function (c) {
       var n = c[0] === 'all' ? all.length : all.filter(function (t) { return t.category === c[0]; }).length;
