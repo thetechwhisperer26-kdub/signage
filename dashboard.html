@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 11.8: works at the new web address (whisperscreens.pages.dev) as well as on GitHub. Version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
+<!-- Client dashboard, version 11.9: Schedules page has an All schedules choice that shows what one screen really plays, hour by hour. Version 11.8: works at the new web address (whisperscreens.pages.dev) as well as on GitHub. Version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -338,6 +338,12 @@
   .pbox .rowform { background:none; border:0; padding:0; margin:0; }
   .btn.small { margin-top:4px; }
   @media (max-width:640px) { .cnav { margin-left:0; width:100%; justify-content:space-between; } .cnav b { min-width:0; } }
+  /* version 12: All schedules */
+  .wev.rep { box-shadow:inset 0 0 0 2px rgba(0,0,0,.28); }
+  .wnone { position:absolute; left:3px; right:3px; border:1px dashed #C6CCD6; border-radius:7px; color:var(--muted); font-size:11.5px; font-weight:600; padding:5px 7px; background:#fff; overflow:hidden; pointer-events:none; }
+  .wcol.look .wnow { box-shadow:0 0 0 1.5px #fff; }
+  .wcol.look { cursor:default; } .wcol.look:hover { background-color:transparent; }
+  .srow2 .v .uselink { background:none; border:0; padding:0; font:inherit; font-weight:700; color:var(--brand); cursor:pointer; text-decoration:underline; }
   /* version 10: schedule settings */
   .sset { border:1px solid var(--line); border-radius:10px; margin:12px 0 4px; padding:2px 14px; background:#FCFCFD; }
   .srow2 { display:grid; grid-template-columns:120px 1fr auto; gap:12px; align-items:center; padding:9px 0; border-top:1px solid var(--line); }
@@ -1612,6 +1618,7 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('viewer').classList.contains('on')) closeViewer(); });
 
   /* ---------------------------------------------------------- schedules */
+  var ALLON = false, ASCREEN = null; // "All schedules": the combined calendar of one screen
   var SCHED = null;                 // the schedule shown on the Schedules page
   var VIEW = 'week';                // week, month or list
   var ANCHOR = new Date();          // a day inside the week or month being shown
@@ -1665,8 +1672,13 @@
     var pick = select(data.schedules.map(function (x) { return x.name; }), sc ? sc.name : '');
     [].forEach.call(pick.options, function (o) { var x = data.schedules.filter(function (y) { return y.name === o.value; })[0]; if (x && x.override !== 'None') o.textContent = x.name + '  (' + x.override + ')'; });
     pick.className = 'spick';
-    pick.onchange = function () { SCHED = pick.value; renderSchedules(); };
+    var one = document.createElement('optgroup'); one.label = 'One schedule';
+    [].slice.call(pick.options).forEach(function (o) { one.appendChild(o); });
+    var every = el('option', null, 'All schedules'); every.value = '*all*';
+    pick.appendChild(every); pick.appendChild(one); pick.value = ALLON && data.screens.length ? '*all*' : (sc ? sc.name : '');
+    pick.onchange = function () { ALLON = pick.value === '*all*'; if (!ALLON) SCHED = pick.value; renderSchedules(); };
     top.appendChild(pick);
+    if (ALLON && sc && data.screens.length) { allSchedules(card, top); box.appendChild(card); return; }
     var seg = el('div', 'vseg');
     [['week', 'Week'], ['month', 'Month'], ['list', 'List']].forEach(function (v) {
       var b = el('button', VIEW === v[0] ? 'on' : '', v[1]);
@@ -1899,17 +1911,121 @@
       go.disabled = true; go.textContent = 'Making…';
       var ovv = f.override.value;
       call('createSchedule', [f.name.value, f.playlist.value, ovv], function (nn) {
-        SCHED = nn; closePanel(); toast(ovv === 'None' ? 'Schedule made.' : 'Schedule made. Now pick its screens in Edit settings.');
+        ALLON = false; SCHED = nn; closePanel(); toast(ovv === 'None' ? 'Schedule made.' : 'Schedule made. Now pick its screens in Edit settings.');
         load();
       }, function () { go.disabled = false; go.textContent = 'Make schedule'; });
     };
     setTimeout(function () { f.name.focus(); }, 30);
     return box;
   }
+  // ---- All schedules: what one screen really plays, with its own schedule and every Include and Replace combined ----
+  function screenParts(s, d) {   // the playlists on this screen at one moment, and the schedule each one comes from
+    var parts = screenScheds(s).map(function (sc, i) { return { sc: sc, own: i === 0 && sc.name.toLowerCase() === String(s.schedule).toLowerCase(), rows: rowsAt(sc, d) }; })
+      .filter(function (x) { return x.rows.length; });
+    var rep = parts.filter(function (x) { return !x.own && x.sc.override === 'Replace'; }), use = rep.length ? rep : parts, out = [];
+    use.forEach(function (x) { x.rows.forEach(function (r) {
+      if (!out.some(function (o) { return o.playlist === r.playlist; })) out.push({ playlist: r.playlist, sc: x.sc, own: x.own, take: r.takeover });
+    }); });
+    return out;
+  }
+  function screenDay(s, d) {     // that day cut into stretches where the screen plays the same thing
+    var cuts = [0, 1440];
+    screenScheds(s).forEach(function (sc) { sc.rows.forEach(function (r) { if (r.from) cuts.push(toMin(r.from)); if (r.to) cuts.push(toMin(r.to)); }); });
+    cuts = cuts.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
+    var out = [];
+    for (var i = 0; i < cuts.length - 1; i++) {
+      var at = new Date(d); at.setHours(0, 0, 0, 0); at.setHours(Math.floor(cuts[i] / 60), cuts[i] % 60);
+      var p = screenParts(s, at), key = p.map(function (x) { return x.sc.name + '|' + x.playlist; }).join('||'), last = out[out.length - 1];
+      if (last && last.key === key) last.t = cuts[i + 1]; else out.push({ key: key, f: cuts[i], t: cuts[i + 1], parts: p });
+    }
+    return out;
+  }
+  function clockText(m) { return m === 0 || m === 1440 ? 'midnight' : prettyTime(pad(Math.floor(m / 60)) + ':' + pad(m % 60)); }
+  function stretchText(b) { return b.f === 0 && b.t === 1440 ? 'All day' : clockText(b.f).replace(/^m/, 'M') + ' – ' + clockText(b.t); }
+  function partNames(b) { return b.parts.map(function (x) { return x.playlist; }).join(', then '); }
+  function openSchedule(name) { closePanel(); ALLON = false; SCHED = name; renderSchedules(); }
+  function allSchedules(card, top) {
+    var s = data.screens.filter(function (x) { return x.code === ASCREEN; })[0] || data.screens[0]; ASCREEN = s.code;
+    var lab = el('h3', null, 'Screen:'), sp = select(data.screens.map(function (x) { return x.code; }), s.code);
+    [].forEach.call(sp.options, function (o) { o.textContent = data.screens.filter(function (x) { return x.code === o.value; })[0].name; });
+    sp.className = 'spick'; sp.onchange = function () { ASCREEN = sp.value; renderSchedules(); };
+    top.appendChild(lab); top.appendChild(sp);
+    var ws = weekStart(ANCHOR), we = addDays(ws, 6), nav = el('div', 'cnav');
+    var prev = el('button', 'arrow', '‹'), next = el('button', 'arrow', '›'), tb = el('button', 'mini', 'Today');
+    nav.appendChild(prev);
+    nav.appendChild(el('b', null, MONTHS[ws.getMonth()].slice(0, 3) + ' ' + ws.getDate() + ' – ' + (we.getMonth() !== ws.getMonth() ? MONTHS[we.getMonth()].slice(0, 3) + ' ' : '') + we.getDate() + ', ' + we.getFullYear()));
+    nav.appendChild(next); nav.appendChild(tb); top.appendChild(nav);
+    prev.onclick = function () { shift(-1); }; next.onclick = function () { shift(1); }; tb.onclick = function () { ANCHOR = new Date(); renderSchedules(); };
+    card.appendChild(top);
+
+    // The schedules this screen follows
+    var set = el('div', 'sset'), list = screenScheds(s);
+    function line(sc, own) {
+      var row = el('div', 'srow2'), o = own ? 'None' : sc.override;
+      var k = el('div', 'k'); k.appendChild(el('span', 'ovtag ov-' + o.toLowerCase(), own ? 'Own schedule' : o === 'Include' ? '☑ Include' : '⇄ Replace')); row.appendChild(k);
+      var v = el('div', 'v'), b = el('button', 'uselink', sc.name); b.onclick = function () { openSchedule(sc.name); }; v.appendChild(b);
+      if (sc.start || sc.end) v.appendChild(document.createTextNode('  ·  ' + datesText(sc)));
+      row.appendChild(v); row.appendChild(el('div', 'side', own ? 'Plays unless something below changes it.' : o === 'Include' ? 'Plays after its own schedule, back to back.' : 'Plays instead of everything else.')); set.appendChild(row);
+    }
+    list.forEach(function (sc, i) { line(sc, i === 0 && sc.name.toLowerCase() === String(s.schedule).toLowerCase()); });
+    if (!list.length) set.appendChild(el('div', 'srow2', 'This screen has no schedule yet.'));
+    card.appendChild(set);
+
+    var now = new Date(), cur = screenParts(s, now).map(function (x) { return x.playlist; }).join(', then '), nx = null;
+    for (var i = 0; i < 8 && !nx; i++) {
+      var dd = addDays(now, i), m = i ? -1 : now.getHours() * 60 + now.getMinutes();
+      nx = screenDay(s, dd).filter(function (b) { return b.f > m && partNames(b) !== cur; }).map(function (b) { var a = new Date(dd); a.setHours(Math.floor(b.f / 60), b.f % 60, 0, 0); return { at: a, what: partNames(b) }; })[0];
+    }
+    var info = el('div', 'cinfo'), note = el('div', 'note');
+    note.appendChild(el('b', null, s.name + ' now: ')); note.appendChild(document.createTextNode((cur || 'nothing scheduled') + (nx ? ' · Next: ' + (nx.what || 'nothing') + ' at ' + whenText(nx.at) : '')));
+    info.appendChild(note); card.appendChild(info);
+
+    var HH = 36, todayStr = ymd(now), grid = el('div', 'wgrid'), used = [];
+    grid.appendChild(el('div', 'wdh'));
+    for (i = 0; i < 7; i++) {
+      var hd = addDays(ws, i), h = el('div', 'wdh' + (ymd(hd) === todayStr ? ' today' : ''));
+      h.appendChild(document.createTextNode(DAYS[hd.getDay()].slice(0, 3).toUpperCase())); h.appendChild(el('big', null, String(hd.getDate()))); grid.appendChild(h);
+    }
+    var times = el('div', 'wtimes'); for (var hr = 0; hr < 24; hr++) times.appendChild(el('div', null, hourText(hr))); grid.appendChild(times);
+    for (i = 0; i < 7; i++) (function (d) {
+      var col = el('div', 'wcol look'); col.style.height = (24 * HH) + 'px'; col.style.backgroundSize = '100% ' + HH + 'px';
+      screenDay(s, d).forEach(function (b) {
+        var y = b.f / 60 * HH, hgt = Math.max(18, (b.t - b.f) / 60 * HH - 3);
+        if (!b.parts.length) { var n = el('div', 'wnone', 'Nothing scheduled'); n.style.top = y + 'px'; n.style.height = hgt + 'px'; col.appendChild(n); return; }
+        var rep = !b.parts[0].own && b.parts[0].sc.override === 'Replace';
+        var e = el('button', 'wev' + (b.parts[0].take ? ' take' : '') + (rep ? ' rep' : '')), c = b.parts.map(function (x) { if (used.indexOf(x.playlist) < 0) used.push(x.playlist); return color(x.playlist); });
+        e.style.top = y + 'px'; e.style.height = hgt + 'px'; e.style.left = '3px'; e.style.width = 'calc(100% - 6px)';
+        e.style.background = c.length === 1 ? c[0] : 'linear-gradient(to right, ' + c.map(function (q, k) { return q + ' ' + (k * 100 / c.length) + '% ' + ((k + 1) * 100 / c.length) + '%'; }).join(', ') + ')';
+        var nm = el('span', null, (rep ? '⇄ ' : '') + partNames(b)); if (b.parts.length > 1 && hgt > 60) nm.style.whiteSpace = 'normal'; e.appendChild(nm);
+        e.appendChild(el('small', null, stretchText(b)));
+        e.title = partNames(b) + ' — click to see which schedule it comes from';
+        e.onclick = function () { openPanel(DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate() + ' · ' + stretchText(b), whereFrom(s, b)); };
+        col.appendChild(e);
+      });
+      if (ymd(d) === todayStr) { var nl = el('div', 'wnow'); nl.style.top = ((now.getHours() * 60 + now.getMinutes()) / 60 * HH) + 'px'; col.appendChild(nl); }
+      grid.appendChild(col);
+    })(addDays(ws, i));
+    var wrap = el('div', 'wwrap'); wrap.appendChild(grid); card.appendChild(wrap);
+    var lg = el('div', 'clegend');
+    used.forEach(function (p) { var x = el('span'), sw = el('i'); sw.style.background = color(p); x.appendChild(sw); x.appendChild(document.createTextNode(p)); lg.appendChild(x); });
+    lg.appendChild(el('span', null, '⇄ = a Replace schedule is on')); card.appendChild(lg);
+    card.appendChild(el('div', 'ctip', '👆 This view is for looking. Click a colored block to see which schedule it comes from, and open that schedule to change it.'));
+  }
+  function whereFrom(s, b) {
+    var box = el('div');
+    box.appendChild(el('p', 'note', b.parts.length > 1 ? s.name + ' plays these back to back:' : s.name + ' plays this:'));
+    var t = el('table', 'rows');
+    b.parts.forEach(function (x) {
+      var tr = el('tr'), td = el('td'), sw = el('span', 'sw2'); sw.style.background = color(x.playlist); td.appendChild(sw); td.appendChild(el('b', null, x.playlist)); tr.appendChild(td);
+      tr.appendChild(el('td', null, 'from ' + x.sc.name + (x.own ? ' (its own schedule)' : ' (' + x.sc.override + ')')));
+      var te = el('td'); te.style.textAlign = 'right'; var eb = el('button', 'ebtn', '✎ Open this schedule'); eb.onclick = function () { openSchedule(x.sc.name); }; te.appendChild(eb); tr.appendChild(te); t.appendChild(tr);
+    });
+    box.appendChild(t); return box;
+  }
   function weekStart(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; } // Monday
   function shift(n) {
     var a = new Date(ANCHOR);
-    if (VIEW === 'week') a.setDate(a.getDate() + 7 * n); else { a.setDate(1); a.setMonth(a.getMonth() + n); }
+    if (VIEW === 'week' || ALLON) a.setDate(a.getDate() + 7 * n); else { a.setDate(1); a.setMonth(a.getMonth() + n); }
     ANCHOR = a; renderSchedules();
   }
   function legend(sc) {
