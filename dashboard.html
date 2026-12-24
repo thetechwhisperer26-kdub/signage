@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
+<!-- Client dashboard, version 11.8: works at the new web address (whisperscreens.pages.dev) as well as on GitHub. Version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -556,6 +556,18 @@
   function fb_ms(ts) { return ts && ts.toMillis ? ts.toMillis() : 0; }
 
   /* ---------- the shape the page has always used (was clientData in the Sheet) ---------- */
+  // Whisper Screens can live at more than one web address. A slide link saved at one of them is opened from the address
+  // this page itself came from (pictures and clips named inside the link too), so slides keep working after a move.
+  var HERE = new URL('./', location.href).href;
+  var HOMES = ['https://thetechwhisperer26-kdub.github.io/signage/', 'https://whisperscreens.pages.dev/'];
+  function atHome(link) {
+    link = String(link || '');
+    HOMES.forEach(function (h) {
+      if (h === HERE || HOMES.indexOf(HERE) === -1) return;
+      link = link.split(h).join(HERE).split(encodeURIComponent(h)).join(encodeURIComponent(HERE));
+    });
+    return link;
+  }
   function fb_isCatalog(link) { return String(link || '').indexOf(TEMPLATES) === 0; }
   function fb_sortedPlaylists() { return fb_vals(C.playlists).sort(function (a, b) { return (a.order || 0) - (b.order || 0); }); }
   function fb_sortedSchedules() { return fb_vals(C.schedules).sort(function (a, b) { return (a.order || 0) - (b.order || 0); }); }
@@ -1128,7 +1140,7 @@
     ['slides', 'playlists', 'schedules'].forEach(function (name) {
       unsub.push(fb_cref().collection(name).onSnapshot(function (qs) {
         if (!loaded && qs.metadata.fromCache) return;
-        var m = {}; qs.forEach(function (d) { m[d.id] = Object.assign({ id: d.id }, d.data()); });
+        var m = {}; qs.forEach(function (d) { m[d.id] = Object.assign({ id: d.id }, d.data()); if (m[d.id].link) m[d.id].link = atHome(m[d.id].link); });
         C[name] = m; ready(name);
       }, denied));
     });

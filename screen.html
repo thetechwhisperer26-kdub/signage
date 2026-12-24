@@ -116,10 +116,23 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9.11'; // 9.11: starts by itself when paired again to the same business, replaces a dead waiting code within seconds, deletes its own old codes · 9.10: keeps its pairing when the browser clears its storage, and says why when it does ask for a code · 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.12'; // 9.12: works at the new web address (whisperscreens.pages.dev) as well as on GitHub · 9.11: starts by itself when paired again to the same business, replaces a dead waiting code within seconds, deletes its own old codes · 9.10: keeps its pairing when the browser clears its storage, and says why when it does ask for a code · 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
+
+  // Whisper Screens can live at more than one web address. A slide link saved at one of them is opened from the address
+  // this page itself came from (pictures and clips named inside the link too), so slides keep working after a move.
+  var HERE = new URL('./', location.href).href;
+  var HOMES = ['https://thetechwhisperer26-kdub.github.io/signage/', 'https://whisperscreens.pages.dev/'];
+  function atHome(link) {
+    link = String(link || '');
+    HOMES.forEach(function (h) {
+      if (h === HERE || HOMES.indexOf(HERE) === -1) return;
+      link = link.split(h).join(HERE).split(encodeURIComponent(h)).join(encodeURIComponent(HERE));
+    });
+    return link;
+  }
 
   var params = new URLSearchParams(location.search);
   // A "new screen" link (&new=1) gets its own private identity, kept in the link as &s=..., so it never
@@ -416,7 +429,7 @@
       if (x.type === 'Quick slide') return !!x.quick;
       return !!x.link;
     }).map(function (x) {
-      return { order: Number(x.order) || 999, type: x.type, name: x.name, link: x.link || '',
+      return { order: Number(x.order) || 999, type: x.type, name: x.name, link: atHome(x.link),
                seconds: x.seconds === 'done' ? 'done' : (Number(x.seconds) || 15), start: x.start || '', end: x.end || '',
                days: x.days || 'Every day', from: x.from || '', to: x.to || '', takeover: !!x.takeover, screens: [],
                transition: x.transition || 'Fade', playlist: x.playlist || 'Main', quick: x.quick || null };
@@ -673,8 +686,8 @@
   function finishLimit(item, layer) {
     if (layer.willFinish) return 900;                                   // it will tell us; 15 minutes is only a safety net
     if (item.type !== 'Presentation') return 15;                        // a picture or quick slide has nothing to finish
-    var m = String(item.link).match(/\/signage\/templates\/([^?#]+)/);
-    return m ? (suggested[m[1]] || 20) : 300;                           // someone's own presentation: 5 minutes at most
+    var own = HERE + 'templates/', at = String(item.link);
+    return at.indexOf(own) === 0 ? (suggested[at.slice(own.length).split(/[?#]/)[0]] || 20) : 300;                           // someone's own presentation: 5 minutes at most
   }
 
   // A presentation can say it is finished by sending a 'done' message to the player.
