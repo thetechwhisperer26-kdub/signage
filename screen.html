@@ -2,14 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
 <title>Whisper Screens</title>
 <style>
   html, body {
     margin: 0; height: 100%; overflow: hidden; background: #000; cursor: none;
     font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
-  #stage { position: absolute; inset: 0; }
+  /* Anything outside the screen is cut off here. Without this, a slide waiting off to the side made a Chromebook in
+     tablet mode zoom the whole page out to fit it, which showed everything at quarter size in the corner. */
+  #stage { position: absolute; inset: 0; overflow: hidden; }
 
   .layer {
     position: absolute; inset: 0; opacity: 0;
@@ -116,7 +118,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9.12'; // 9.12: works at the new web address (whisperscreens.pages.dev) as well as on GitHub · 9.11: starts by itself when paired again to the same business, replaces a dead waiting code within seconds, deletes its own old codes · 9.10: keeps its pairing when the browser clears its storage, and says why when it does ask for a code · 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.14'; // 9.14: slides stay full size during transitions on a Chromebook in tablet mode · 9.12: works at the new web address (whisperscreens.pages.dev) as well as on GitHub · 9.11: starts by itself when paired again to the same business, replaces a dead waiting code within seconds, deletes its own old codes · 9.10: keeps its pairing when the browser clears its storage, and says why when it does ask for a code · 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
