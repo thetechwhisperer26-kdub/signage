@@ -1826,11 +1826,11 @@
       "path": "sport/sports-ticker.html",
       "thumb": "thumbs/daily-sports-ticker.png",
       "only": "wilkins",
-      "short": "Live scores for the teams you choose",
-      "description": "A ticker runs along the bottom with live scores, finals and upcoming games. Above it, the screen takes turns showing the next or live game, the latest finals and what is coming up. With a Premier League team, the league table shows too.",
+      "short": "Scores, standings and headlines for your teams",
+      "description": "Goes team by team: the last or live game, the next game and its TV channel, the standings, and that team's headlines along the bottom. A live game opens the show and its score stays in the corner. Teams that are out of season are hidden unless you keep them on.",
       "clock": false,
       "message": false,
-      "seconds": 44,
+      "seconds": 93,
       "canFinish": true,
       "fields": [
         {
@@ -1839,8 +1839,8 @@
           "type": "rows",
           "max": 20,
           "item": "team",
-          "def": "nfl|Falcons;mlb|Braves;nba|Hawks;mls|Atlanta United;epl|Leeds United;cfb|Georgia Tech;cbb|Georgia Tech;cbase|Georgia Tech;cfb|Auburn;cbb|Auburn;cbase|Auburn;cfb|Miami;cbb|Miami;cbase|Miami",
-          "hint": "Pick the sport, then type the team. For a college, type the school, like Georgia Tech. Add a school once for each sport.",
+          "def": "nfl|Falcons|season;mlb|Braves|all;nba|Hawks|season;mls|Atlanta United|all;epl|Leeds United|season;cfb|Georgia Tech|season;cbb|Georgia Tech|season;cbase|Georgia Tech|season;cfb|Auburn|season;cbb|Auburn|season;cbase|Auburn|season;cfb|Miami|season;cbb|Miami|season;cbase|Miami|season",
+          "hint": "Pick the sport, then type the team. For a college, type the school, like Georgia Tech. Add a school once for each sport. Off-season: hide the team until its games are near, or keep it up with a countdown to opening day.",
           "cols": [
             {
               "label": "Sport",
@@ -1889,25 +1889,40 @@
               "label": "Team",
               "ph": "Falcons",
               "w": 1
+            },
+            {
+              "label": "Off-season",
+              "kind": "select",
+              "w": 1,
+              "choices": [
+                [
+                  "season",
+                  "Hide"
+                ],
+                [
+                  "all",
+                  "Keep showing"
+                ]
+              ]
             }
           ]
         },
         {
           "p": "speed",
-          "label": "Ticker speed",
+          "label": "Time on each screen",
           "type": "select",
           "choices": [
             [
               "",
-              "Normal"
+              "Normal (9 seconds)"
             ],
             [
               "slow",
-              "Slower"
+              "Longer (12 seconds)"
             ],
             [
               "fast",
-              "Faster"
+              "Shorter (7 seconds)"
             ]
           ]
         }
