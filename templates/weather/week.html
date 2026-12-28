@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Whisper Screens – Week Ahead</title>
 <!--
-  WHISPER SCREENS TEMPLATE: Weather: Week Ahead   (version 1, Dec 23, 2026)
+  WHISPER SCREENS TEMPLATE: Weather: Week Ahead   (version 2, Dec 28, 2026: the lines between the days no longer flicker)
   Lives at: signage/templates/weather/week.html
   Seven days side by side over one mountain view, each day with its own weather. After dark it starts with tomorrow.
 
@@ -41,7 +41,11 @@
   @keyframes fl{0%,60%{opacity:0}60.8%{opacity:.85}63.5%{opacity:0}100%{opacity:0}}
   .c .bolt{position:absolute;left:50%;top:150px;margin-left:-90px;opacity:0;animation:bo 11s linear infinite}
   @keyframes bo{0%,60%{opacity:0}60.6%{opacity:1}62%{opacity:.9}64.5%{opacity:0}100%{opacity:0}}
-  .c.edge:after{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:rgba(255,255,255,.3)}
+  /* The lines between days sit on their own still layer, above the drifting sky, so the drift can't make them flicker. */
+  #L{position:absolute;inset:0;pointer-events:none;will-change:transform}
+  /* Each one is solid: a still sliver of the same sky and hills under the white, so nothing moving shows through it. */
+  .c.dv{width:2px;will-change:auto}.c.dv .pan{animation:none;will-change:auto;width:100%}
+  .c.dv:after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.3)}
   #fx,#line{position:absolute;inset:0;pointer-events:none}
   .t{position:absolute;top:0;height:1080px;text-align:center;opacity:0;text-shadow:0 2px 6px rgba(0,0,0,.55),0 2px 24px rgba(6,14,34,.7)}
   .t div{position:absolute;left:0;width:100%;line-height:1;white-space:nowrap}
@@ -67,7 +71,7 @@
 </style>
 </head>
 <body>
-<div id="stage"><div id="B"></div><canvas id="fx" width="1920" height="1080"></canvas><svg id="line" width="1920" height="1080" viewBox="0 0 1920 1080"></svg><div id="T"></div><div id="town"></div><div id="msg"></div></div>
+<div id="stage"><div id="B"></div><div id="L"></div><canvas id="fx" width="1920" height="1080"></canvas><svg id="line" width="1920" height="1080" viewBox="0 0 1920 1080"></svg><div id="T"></div><div id="town"></div><div id="msg"></div></div>
 <script>
 /* ---- Whisper Screens shared helpers ---- */
 var WS = (function(){
@@ -315,20 +319,36 @@ function wxTell(m){ if (parent !== window) try { parent.postMessage({whisper:m},
   function el(cls, html){ var e = document.createElement('div'); e.className = cls; if (html) e.innerHTML = html; return e; }
   var BOLT = '<svg class="bolt" width="180" height="430" viewBox="0 0 180 430" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M96 0l-22 62 30 46-40 74 34 40-26 76 24 44-18 78" stroke="#b9c8ff" stroke-opacity=".35" stroke-width="16"/><path d="M96 0l-22 62 30 46-40 74 34 40-26 76 24 44-18 78M104 108l34 48-10 40M98 222l-46 44 6 40" stroke="#fff" stroke-width="5"/></svg>';
   var WORD = {'Thunderstorms':'Storms'};
+  // Put every column edge on a whole screen pixel. An edge that lands between two pixels flickers as the sky drifts behind it.
+  function snap(){
+    var b = stage.getBoundingClientRect(), k = b.width / 1920, dpr = window.devicePixelRatio || 1; if (!k) return;
+    function at(x){ return (Math.round((b.left + x * k) * dpr) / dpr - b.left) / k; }
+    var px = 1 / (k * dpr), cs = $('B').children, ls = $('L').children, i, x;
+    for (i = 0; i < cs.length; i++){
+      x = i ? at(i * CW) : -px;                               // the first and last run a little past the screen
+      cs[i].style.left = x + 'px'; cs[i].style.width = (i < cs.length - 1 ? at((i + 1) * CW) + 2 * px : 1920 + px) - x + 'px';
+      cs[i].querySelector('.pan').style.backgroundPosition = cs[i].querySelector('.hill').style.backgroundPosition = -x + 'px 0';
+      if (i){ // the line covers the seam: half of it on each side
+        var n = Math.max(1, Math.round(1 / px)) * px, lx = x - n; ls[i - 1].style.left = lx + 'px'; ls[i - 1].style.width = 2 * n + 'px';
+        ls[i - 1].querySelector('.pan').style.backgroundPosition = ls[i - 1].querySelector('.hill').style.backgroundPosition = -lx + 'px 0';
+      }
+    }
+  }
+  addEventListener('resize', function(){ snap(); });
   function draw(w){
     $('msg').style.display = 'none';
     var late = !w.isDay && WS.now().H >= 12, d = w.days.filter(function(x){ return x.hi !== null && !(x.today && late); }).slice(0, 7);
     if (!d.length) return; last = w;
     var k = JSON.stringify([d.map(function(x){ return [x.key, x.hi, x.lo, x.rain, x.text]; }), w.town]); if (k === key) return; key = k;
     CW = 1920 / d.length; wet = [];
-    var B = $('B'), T = $('T'); B.innerHTML = T.innerHTML = '';
+    var B = $('B'), T = $('T'), L = $('L'); B.innerHTML = T.innerHTML = L.innerHTML = '';
     var his = d.map(function(x){ return x.hi; }), mx = Math.max.apply(0, his), mn = Math.min.apply(0, his), sp = Math.max(mx - mn, 8);
     var Y = his.map(function(h){ return 480 + (mx - h) / sp * 180; });
     d.forEach(function(x, i){
-      var X = i * CW, c = el('c ' + x.kind + (i ? ' edge' : ''), '<div class="pan"></div>' + 
+      var X = i * CW, c = el('c ' + x.kind, '<div class="pan"></div>' + 
         '' + (x.kind === 'storm' ? '<div class="fl"></div>' + BOLT : '') + '<div class="hill"></div><div class="ti"></div>' + (/^(clear|partly)$/.test(x.kind) ? '<div class="sun"><i class="g"></i><i class="o"></i></div>' : ''));
-      c.style.left = X + 'px'; c.style.width = CW + 1 + 'px'; c.style.animationDelay = .1 + i * .12 + 's';
-      c.querySelector('.pan').style.backgroundPosition = c.querySelector('.hill').style.backgroundPosition = -X + 'px 0'; B.appendChild(c);
+      c.style.animationDelay = .1 + i * .12 + 's';
+      B.appendChild(c); if (i){ var v = el('c dv ' + x.kind, '<div class="pan"></div><div class="hill"></div><div class="ti"></div>'); v.style.animationDelay = .1 + i * .12 + 's'; L.appendChild(v); }
       if (/^(rain|storm|snow)$/.test(x.kind)) wet.push({x:X, k:x.kind, i:i});
       var t = el('t', '<div class="d"></div><div class="n"></div><div class="h"></div><div class="l"></div><div class="w"></div><div class="r"></div>'), q = function(s){ return t.querySelector(s); };
       t.style.left = X + 'px'; t.style.width = CW + 'px'; t.style.animationDelay = .6 + i * .12 + 's';
@@ -338,6 +358,7 @@ function wxTell(m){ if (parent !== window) try { parent.postMessage({whisper:m},
       q('.w').textContent = WORD[x.text] || x.text; q('.r').textContent = x.rain + '% ' + (x.kind === 'snow' ? 'snow' : 'rain');
       T.appendChild(t);
     });
+    snap();
     // one smooth line through the highs
     var P = Y.map(function(y, i){ return [(i + .5) * CW, y + 22]; }), s = 'M' + P[0], i, m = P.map(function(p, i){ return i && i < P.length - 1 && (P[i][1] - P[i-1][1]) * (P[i+1][1] - P[i][1]) > 0 ? (P[i+1][1] - P[i-1][1]) / 2 : 0; });
     for (i = 1; i < P.length; i++) s += 'C' + [P[i-1][0] + CW / 3, P[i-1][1] + m[i-1] / 3, P[i][0] - CW / 3, P[i][1] - m[i] / 3, P[i][0], P[i][1]].map(function(v){ return v.toFixed(1); }).join(' ');
