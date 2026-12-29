@@ -1515,6 +1515,11 @@
             "swatch": "#0c3b36"
           },
           {
+            "value": "navy",
+            "label": "Navy and lime",
+            "swatch": "#13295c"
+          },
+          {
             "value": "plum",
             "label": "Plum and gold",
             "swatch": "#4a1236"
@@ -1620,6 +1625,10 @@
               "Green and orange"
             ],
             [
+              "navy",
+              "Navy and lime"
+            ],
+            [
               "plum",
               "Plum and gold"
             ],
@@ -1641,6 +1650,10 @@
             [
               "",
               "Moving bands"
+            ],
+            [
+              "lights",
+              "Color lights"
             ],
             [
               "glow",
@@ -1716,9 +1729,9 @@
           "label": "Logo size",
           "type": "range",
           "min": 50,
-          "max": 112,
+          "max": 150,
           "step": 2,
-          "def": 80
+          "def": 112
         },
         {
           "p": "lx",
