@@ -2943,6 +2943,69 @@
       ]
     },
     {
+      "id": "bible-verses",
+      "category": "church",
+      "name": "Bible Verses",
+      "path": "quotes/bible-verses.html",
+      "thumb": "thumbs/church-bible-verses.png",
+      "short": "One verse each time, following the church year",
+      "description": "129 verses from the King James Bible, one each time it plays. Five looks take turns: a real sky that changes with the words, a highlighted Bible page, a text message, finish the verse with a countdown, and bold color. Christmas, Easter and other seasonal verses come and go by themselves.",
+      "clock": false,
+      "message": false,
+      "seconds": 20,
+      "tall": true,
+      "canFinish": true,
+      "fields": [
+        {
+          "p": "looks",
+          "label": "Looks",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Mix all five"
+            ],
+            [
+              "sky",
+              "Real sky only"
+            ],
+            [
+              "page",
+              "Highlighted Bible page only"
+            ],
+            [
+              "text",
+              "Text message only"
+            ],
+            [
+              "finish",
+              "Finish the verse only"
+            ],
+            [
+              "color",
+              "Bold color only"
+            ]
+          ],
+          "hint": "Also check “Play until it finishes” in the slide’s settings, so every verse gets the time it needs."
+        },
+        {
+          "p": "season",
+          "label": "Follow the church year",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Yes, favor verses that fit the season"
+            ],
+            [
+              "off",
+              "No, the same all year"
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "id": "bible-trivia",
       "category": "church",
       "name": "Bible Trivia",
