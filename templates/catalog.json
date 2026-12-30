@@ -1931,6 +1931,93 @@
       ]
     },
     {
+      "id": "funny-quotes",
+      "category": "daily",
+      "name": "Funny Quotes",
+      "path": "quotes/funny-quotes.html",
+      "thumb": "thumbs/daily-funny-quotes.png",
+      "only": "wilkins",
+      "short": "One funny line each time it plays",
+      "description": "75 funny lines from movies, TV shows, comedians, Southern storytellers and classic wits. Five looks take turns: a lit theater sign, a guessing game, a setup and punchline in bold color, a text message, and real sky video. Pick where the screen is, and only lines that fit that place will play.",
+      "clock": false,
+      "message": false,
+      "seconds": 20,
+      "tall": true,
+      "canFinish": true,
+      "fields": [
+        {
+          "p": "where",
+          "label": "Where is this screen?",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "School or office (the cleanest)"
+            ],
+            [
+              "business",
+              "Business (clean for any customer)"
+            ],
+            [
+              "home",
+              "Home (everything)"
+            ]
+          ],
+          "hint": "School or office plays 46 quotes, Business plays 69, and Home plays all 75. Also check “Play until it finishes” in the slide’s settings, so every quote gets the time it needs."
+        },
+        {
+          "p": "who",
+          "label": "Who is it from?",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Everyone"
+            ],
+            [
+              "screen",
+              "Movies and TV shows"
+            ],
+            [
+              "people",
+              "Comedians, storytellers and wits"
+            ]
+          ]
+        },
+        {
+          "p": "looks",
+          "label": "Looks",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Mix all five"
+            ],
+            [
+              "sign",
+              "Theater sign only"
+            ],
+            [
+              "guess",
+              "Guessing game only"
+            ],
+            [
+              "color",
+              "Bold color only"
+            ],
+            [
+              "text",
+              "Text message only"
+            ],
+            [
+              "sky",
+              "Real sky only"
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "id": "sports-ticker",
       "category": "daily",
       "name": "Sports Ticker",
