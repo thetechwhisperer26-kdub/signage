@@ -1833,6 +1833,104 @@
       "soon": true
     },
     {
+      "id": "quote-mix",
+      "category": "daily",
+      "name": "Quote Mix",
+      "path": "quotes/quote-mix.html",
+      "thumb": "thumbs/daily-quote-mix.png",
+      "only": "wilkins",
+      "short": "Great quotes in a different look every time",
+      "description": "75 quotes from business builders, coaches, athletes and entertainers. Three looks take turns: real sky video, bold color, and a text message. Each month brings its own stickers and favors quotes that fit, and every quote stays in the mix all year.",
+      "clock": false,
+      "message": false,
+      "seconds": 40,
+      "tall": true,
+      "canFinish": true,
+      "fields": [
+        {
+          "p": "who",
+          "label": "Whose quotes to show",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Everyone"
+            ],
+            [
+              "builders",
+              "Business builders"
+            ],
+            [
+              "sports",
+              "Coaches and athletes"
+            ],
+            [
+              "stars",
+              "Entertainers and storytellers"
+            ]
+          ]
+        },
+        {
+          "p": "count",
+          "label": "Quotes each time it plays",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "3 quotes (about 35 seconds)"
+            ],
+            [
+              "1",
+              "1 quote (about 11 seconds)"
+            ],
+            [
+              "5",
+              "5 quotes (about 1 minute)"
+            ]
+          ],
+          "hint": "Also check “Play until it finishes” in the slide’s settings, so the last quote isn’t cut off."
+        },
+        {
+          "p": "looks",
+          "label": "Looks",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Mix all three"
+            ],
+            [
+              "sky",
+              "Real sky only"
+            ],
+            [
+              "color",
+              "Bold color only"
+            ],
+            [
+              "text",
+              "Text message only"
+            ]
+          ]
+        },
+        {
+          "p": "season",
+          "label": "Change with the month",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Yes, favor quotes that fit the month"
+            ],
+            [
+              "off",
+              "No, the same all year"
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "id": "sports-ticker",
       "category": "daily",
       "name": "Sports Ticker",
