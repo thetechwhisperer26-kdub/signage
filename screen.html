@@ -118,7 +118,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9.14'; // 9.14: slides stay full size during transitions on a Chromebook in tablet mode · 9.12: works at the new web address (whisperscreens.pages.dev) as well as on GitHub · 9.11: starts by itself when paired again to the same business, replaces a dead waiting code within seconds, deletes its own old codes · 9.10: keeps its pairing when the browser clears its storage, and says why when it does ask for a code · 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.15'; // 9.15: slides and playlists can be set for any days of the week · 9.14: slides stay full size during transitions on a Chromebook in tablet mode · 9.12: works at the new web address (whisperscreens.pages.dev) as well as on GitHub · 9.11: starts by itself when paired again to the same business, replaces a dead waiting code within seconds, deletes its own old codes · 9.10: keeps its pairing when the browser clears its storage, and says why when it does ask for a code · 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
@@ -533,7 +533,6 @@
     var now = new Date();
     var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
     var day = now.getDay();
-    var weekend = day === 0 || day === 6;
     var clock = pad(now.getHours()) + ':' + pad(now.getMinutes());
 
     var me = String((state.data && state.data.screenName) || '').trim().toLowerCase();
@@ -543,8 +542,7 @@
       var on = rows.filter(function (r) {
         if (r.start && today < r.start) return false;
         if (r.end && today > r.end) return false;
-        if (r.days === 'Weekdays' && weekend) return false;
-        if (r.days === 'Weekends' && !weekend) return false;
+        if (!dayOn(r.days, day)) return false;
         return inTimeWindow(clock, r.from, r.to);
       });
       var take = on.filter(function (r) { return r.takeover; });
@@ -577,8 +575,7 @@
       if (!rows && it.screens && it.screens.length && it.screens.indexOf(me) === -1) return false;
       if (it.start && today < it.start) return false;
       if (it.end && today > it.end) return false;
-      if (it.days === 'Weekdays' && weekend) return false;
-      if (it.days === 'Weekends' && !weekend) return false;
+      if (!dayOn(it.days, day)) return false;
       return inTimeWindow(clock, it.from, it.to);
     });
     if (state.netDown) active = active.filter(function (it) { return it.type !== 'Presentation' || !outside(it.link); });
@@ -586,6 +583,15 @@
     // A "Takes over" item that is scheduled right now pushes everything else aside.
     var takeovers = active.filter(function (it) { return it.takeover; });
     return takeovers.length ? takeovers : active;
+  }
+
+  // Days: "Every day", "Weekdays", "Weekends", or short names like "Sun, Wed". Anything else counts as every day.
+  function dayOn(v, day) {
+    v = String(v || '');
+    if (v === 'Weekdays') return day > 0 && day < 6;
+    if (v === 'Weekends') return day === 0 || day === 6;
+    var names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], l = v.split(', ').filter(function (n) { return names.indexOf(n) !== -1; });
+    return !l.length || l.indexOf(names[day]) !== -1;
   }
 
   function inTimeWindow(clock, from, to) {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 11.9: Schedules page has an All schedules choice that shows what one screen really plays, hour by hour. Version 11.8: works at the new web address (whisperscreens.pages.dev) as well as on GitHub. Version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
+<!-- Client dashboard, version 12.0: day buttons, so a slide or a playlist can be set for one day or any mix of days (needs screen.html 9.15). Version 11.9: Schedules page has an All schedules choice that shows what one screen really plays, hour by hour. Version 11.8: works at the new web address (whisperscreens.pages.dev) as well as on GitHub. Version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -252,6 +252,15 @@
   .addrow { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 0; }
   .qthumb { width:96px; height:54px; border-radius:6px; flex:none; display:flex; align-items:center; justify-content:center; text-align:center; font-weight:800; font-size:11px; padding:4px; overflow:hidden; line-height:1.15; }
   details.more { margin-top:14px; } details.more summary { cursor:pointer; font-weight:700; font-size:13.5px; color:var(--brand); }
+  /* version 12.0: day buttons */
+  .dayq { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .dayq button, .dayb button { border:2px solid var(--line); background:#fff; color:var(--text); font:inherit; font-size:13px; font-weight:700; border-radius:8px; cursor:pointer; min-height:38px; }
+  .dayq button { padding:4px 12px; }
+  .dayb { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; max-width:460px; }
+  .dayb button { padding:4px 0; }
+  .dayq button.on, .dayb button.on { background:var(--brand); border-color:var(--brand); color:var(--brandText); }
+  .dayq button:focus-visible, .dayb button:focus-visible { outline:3px solid var(--text); outline-offset:1px; }
+  .daysay { margin:7px 0 0; font-size:13px; color:var(--muted); }
   .sched { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:16px; }
   .shead { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
   .shead h3 { margin:0; font-size:18px; } .shead .uses { color:var(--muted); font-size:13px; flex:1; text-align:right; min-width:150px; }
@@ -676,7 +685,7 @@
   function fb_scExists(name) { return fb_vals(C.schedules).some(function (x) { return fb_low(x.name) === fb_low(name); }); }
   function fb_regularNames() { return fb_sortedSchedules().filter(function (s) { return (s.override || 'None') === 'None'; }).map(function (s) { return s.name; }); }
   function fb_slide(s) { var x = C.slides[s.row]; if (!x || String(x.name).trim() !== String(s.name || '').trim()) throw new Error('This slide was changed somewhere else. Refresh the page and try again.'); return x; }
-  function fb_days(v) { return ['Every day', 'Weekdays', 'Weekends'].indexOf(v) > -1 ? v : 'Every day'; }
+  function fb_days(v) { return daysName(daysList(v)); }
   function fb_hhmm(v) { return /^\d{2}:\d{2}$/.test(String(v || '')) ? String(v) : ''; }
   function fb_ymdIn(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : ''; }
   function fb_secondsIn(v) { if (fb_low(v) === 'done') return 'done'; var n = Number(v); return n >= 3 && n <= 600 ? Math.round(n) : 15; }
@@ -1222,6 +1231,54 @@
     x.value = value || options[0];
     return x;
   }
+  // ---- Days of the week (version 12.0) ----
+  // Saved as "Every day", "Weekdays", "Weekends", or the short names of the days, like "Sun, Wed".
+  var DAY3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function daysList(v) {   // the day numbers (0 = Sunday). Anything not understood counts as every day.
+    v = String(v || '');
+    if (v === 'Weekdays') return [1, 2, 3, 4, 5];
+    if (v === 'Weekends') return [0, 6];
+    var l = DAY3.map(function (n, i) { return i; }).filter(function (i) { return v.split(', ').indexOf(DAY3[i]) !== -1; });
+    return l.length ? l : [0, 1, 2, 3, 4, 5, 6];
+  }
+  function daysName(l) {
+    var k = l.slice().sort().join('');
+    if (k === '' || k === '0123456') return 'Every day';
+    if (k === '12345') return 'Weekdays';
+    if (k === '06') return 'Weekends';
+    return k.split('').map(function (i) { return DAY3[i]; }).join(', ');
+  }
+  function dayOn(v, d) { return daysList(v).indexOf(d.getDay()) !== -1; }
+  // The buttons. Reads and sets like a normal box: x.value is "Every day", "Weekends", "Sun, Wed"...
+  function dayPicker(value, verb) {
+    var box = el('div', 'days'), q = el('div', 'dayq'), g = el('div', 'dayb'), say = el('p', 'daysay'), now = daysName(daysList(value));
+    say.setAttribute('aria-live', 'polite');
+    g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Days of the week');
+    function draw() {
+      var l = now === 'Every day' ? [] : daysList(now);
+      Array.prototype.forEach.call(q.children, function (b) { var on = b.textContent === now; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on); });
+      Array.prototype.forEach.call(g.children, function (b, i) { var on = l.indexOf(i) !== -1; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on); });
+      var n = l.map(function (i) { return DAYS[i]; });
+      say.textContent = !l.length ? verb + ' every day. Click a day to pick just that one.'
+        : verb + ' every ' + (n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0]) + '.';
+    }
+    ['Every day', 'Weekdays', 'Weekends'].forEach(function (t) {
+      var b = el('button', '', t); b.type = 'button'; b.onclick = function () { now = t; draw(); }; q.appendChild(b);
+    });
+    DAY3.forEach(function (t, i) {
+      var b = el('button', '', t); b.type = 'button'; b.title = DAYS[i]; b.setAttribute('aria-label', DAYS[i]);
+      b.onclick = function () {
+        var l = now === 'Every day' ? [] : daysList(now), at = l.indexOf(i);
+        if (at === -1) l.push(i); else l.splice(at, 1);
+        now = daysName(l); draw();
+      };
+      g.appendChild(b);
+    });
+    box.appendChild(q); box.appendChild(g); box.appendChild(say);
+    Object.defineProperty(box, 'value', { get: function () { return now; }, set: function (v) { now = daysName(daysList(v)); draw(); } });
+    draw();
+    return box;
+  }
   function check(parent, text, small, checked) {
     var l = el('label', 'check'); var c = el('input'); c.type = 'checkbox'; c.checked = !!checked;
     var t = el('span', null, text); if (small) t.appendChild(el('small', null, small));
@@ -1266,13 +1323,12 @@
   function rowsAt(sc, d) {
     var today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
     if ((sc.start && today < sc.start) || (sc.end && today > sc.end)) return [];
-    var weekend = d.getDay() === 0 || d.getDay() === 6, clock = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    var clock = pad(d.getHours()) + ':' + pad(d.getMinutes());
     var rows = sc.rows.filter(function (r) {
       if (!r.on || !r.playlist) return false;
       if (r.start && today < r.start) return false;
       if (r.end && today > r.end) return false;
-      if (r.days === 'Weekdays' && weekend) return false;
-      if (r.days === 'Weekends' && !weekend) return false;
+      if (!dayOn(r.days, d)) return false;
       return inWindow(clock, r.from, r.to);
     });
     var take = rows.filter(function (r) { return r.takeover; });
@@ -1570,7 +1626,7 @@
     if (s.from || s.to || s.start || s.end || (s.days && s.days !== 'Every day')) more.open = true;
     more.appendChild(el('summary', null, 'Only show this slide on certain days or times (optional)'));
     more.appendChild(el('p', 'note', 'Usually the schedule decides this for the whole playlist. Use these only for a single slide, like a Tuesday special.'));
-    f.days = field(more, 'Days', select(['Every day', 'Weekdays', 'Weekends'], s.days));
+    f.days = field(more, 'Days', dayPicker(s.days, 'Shows'));
     f.allDay = check(more, 'All day', 'Uncheck to show it only during certain hours.', !s.from && !s.to);
     var t2 = el('div', 'two'), c = el('div'), d = el('div');
     f.from = field(c, 'From time', input('time', s.from)); f.to = field(d, 'To time', input('time', s.to));
@@ -1636,13 +1692,12 @@
   // Is this schedule row on for this date (ignoring the time of day)?
   function rowOnDate(r, d, sc) {
     if (!r.on || !r.playlist) return false;
-    var day = ymd(d), wk = d.getDay() === 0 || d.getDay() === 6;
+    var day = ymd(d);
     sc = sc || curSched();
     if (sc && ((sc.start && day < sc.start) || (sc.end && day > sc.end))) return false;
     if (r.start && day < r.start) return false;
     if (r.end && day > r.end) return false;
-    if (r.days === 'Weekdays' && wk) return false;
-    if (r.days === 'Weekends' && !wk) return false;
+    if (!dayOn(r.days, d)) return false;
     return true;
   }
   function curSched() {
@@ -1780,7 +1835,7 @@
   function timesMeet(x, y) {
     return spanOf(x).some(function (p) { return spanOf(y).some(function (q) { return p[0] < q[1] && q[0] < p[1]; }); });
   }
-  function daysMeet(x, y) { return !((x.days === 'Weekdays' && y.days === 'Weekends') || (x.days === 'Weekends' && y.days === 'Weekdays')); }
+  function daysMeet(x, y) { var l = daysList(y.days); return daysList(x.days).some(function (i) { return l.indexOf(i) !== -1; }); }
   function datesMeet(x, y) {
     var a1 = x.start || '0000', a2 = x.end || '9999', b1 = y.start || '0000', b2 = y.end || '9999';
     return a1 <= b2 && b1 <= a2;
@@ -1788,7 +1843,7 @@
   function rowsMeet(x, y) { return daysMeet(x, y) && timesMeet(x, y) && datesMeet(x, y); }
   // Does row x cover all of row y (days, hours and dates)?
   function covers(x, y) {
-    var days = x.days === 'Every day' || x.days === y.days;
+    var l = daysList(x.days), days = daysList(y.days).every(function (i) { return l.indexOf(i) !== -1; });
     var tx = spanOf(x), ty = spanOf(y);
     var times = ty.every(function (q) { return tx.some(function (p) { return p[0] <= q[0] && q[1] <= p[1]; }); });
     var dates = (!x.start || (y.start && x.start <= y.start)) && (!x.end || (y.end && y.end <= x.end));
@@ -2218,10 +2273,8 @@
     var isNew = !r; pre = pre || {};
     r = r || { on: true, days: pre.days || 'Every day', playlist: CUR || (data.playlists[0] || {}).name, from: pre.from || '', to: pre.to || '', start: pre.start || '', end: pre.end || '' };
     var box = el('div', 'rowform'), f = {};
-    var t1 = el('div', 'two'), a = el('div'), b = el('div');
-    f.playlist = field(a, 'Playlist', select(data.playlists.map(function (p) { return p.name; }), r.playlist));
-    f.days = field(b, 'Days', select(['Every day', 'Weekdays', 'Weekends'], r.days));
-    t1.appendChild(a); t1.appendChild(b); box.appendChild(t1);
+    f.playlist = field(box, 'Playlist', select(data.playlists.map(function (p) { return p.name; }), r.playlist));
+    f.days = field(box, 'Days', dayPicker(r.days, 'Plays'));
     f.allDay = check(box, 'All day', 'Uncheck to play it only during certain hours, like 11 AM to 3 PM for lunch.', !r.from && !r.to);
     var t2 = el('div', 'two'), c = el('div'), d = el('div');
     f.from = field(c, 'From time', input('time', r.from)); f.to = field(d, 'To time (blank = end of day)', input('time', r.to));
