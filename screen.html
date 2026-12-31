@@ -85,6 +85,9 @@
   #pair .why { font-size: 2.6vh; line-height: 1.45; color: #FCD34D; margin-top: 2.4vh; max-width: 74vw; }
   #pair .why:empty { display: none; }
 
+  /* TV hours: black over the slides while this TV is off */
+  #tvoff { position: fixed; inset: 0; z-index: 15; background: #000; display: none; }
+
   /* Info overlay (press I) */
   #info {
     position: absolute; left: 3vw; bottom: 3vh; z-index: 20; display: none;
@@ -109,6 +112,7 @@
   <div class="why" id="pairWhy"></div>
 </div>
 
+<div id="tvoff"></div>
 <div id="info"></div>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
@@ -118,7 +122,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9.15'; // 9.15: slides and playlists can be set for any days of the week · 9.14: slides stay full size during transitions on a Chromebook in tablet mode · 9.12: works at the new web address (whisperscreens.pages.dev) as well as on GitHub · 9.11: starts by itself when paired again to the same business, replaces a dead waiting code within seconds, deletes its own old codes · 9.10: keeps its pairing when the browser clears its storage, and says why when it does ask for a code · 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.16'; // 9.16: TV hours, and working with the helper on a Raspberry Pi · 9.15: slides and playlists can be set for any days of the week · 9.14: slides stay full size during transitions on a Chromebook in tablet mode · 9.12: works at the new web address (whisperscreens.pages.dev) as well as on GitHub · 9.11: starts by itself when paired again to the same business, replaces a dead waiting code within seconds, deletes its own old codes · 9.10: keeps its pairing when the browser clears its storage, and says why when it does ask for a code · 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
@@ -250,6 +254,7 @@
     stopAll(watching); stopAll(clientWatch);
     // Start clean, so being paired again (even to the same business) loads everything again.
     state.clientId = null; state.live = {}; state.data = null; state.screen = null; state.wasApproved = false; state.reported = false;
+    tvForget();
     state.code = null; store.del('code'); store.del('data'); store.del('cal'); store.del('me'); state.me = null; dropPictures();
     showPair('', 'Getting a pairing code…');
     var code = newCode();
@@ -288,7 +293,7 @@
       if (ms(s.reloadAt) > state.started) { location.reload(); return; }
       if (!s.approved || !s.clientId) {
         stopAll(clientWatch); state.clientId = null; state.data = null; store.del('data'); store.del('cal'); store.del('me'); state.me = null; dropPictures();
-        stopPlayback(); showPair(state.code, 'Waiting for approval…');
+        tvForget(); stopPlayback(); showPair(state.code, 'Waiting for approval…');
         state.wasApproved = false; setWaiting(true);
         return;
       }
@@ -297,6 +302,7 @@
       // Remember who we were paired as, and put back anything the browser cleared while we were playing.
       setWaiting(false); state.pairedAs = state.uid; store.set('pairedAs', state.uid); store.set('code', state.code); store.set('cid', s.clientId); store.del('why');
       keepSpare();
+      tvKeep(s);
       if (s.clientId !== state.clientId) watchClient(s.clientId);
       else rebuild();
     }, refused));
@@ -515,6 +521,84 @@
   }
   setInterval(report, REPORT_MINUTES * 60000);
   window.addEventListener('online', function () { report(); });
+
+  /* ------------------------------------------------------- TV hours (9.16) */
+  // The dashboard says when this TV is off. The player covers the slides with black at those times, on any device.
+  // On a Raspberry Pi, a small helper program on the Pi asks this page every few seconds (window.whisperPi) and also
+  // turns off the TV itself or its picture. The last hours are saved here, so they work with no internet.
+  var tv = { off: false, test: 0, pi: null, piAt: 0, sentOff: null, sentPi: '', sentAt: 0 };
+  function tvPlan() { try { return JSON.parse(store.get('tv')) || {}; } catch (e) { return {}; } }
+  function tvKeep(s) {
+    var now = s.tvNow || {}, ask = s.piDo || {};
+    store.set('tv', JSON.stringify({ use: !!(s.tv && s.tv.use), way: (s.tv && s.tv.way) || 'black', days: (s.tv && s.tv.days) || [], now: now.set || '', nowAt: ms(now.at), ask: ask.what || '', askAt: ms(ask.at) }));
+    tvCheck();
+  }
+  function tvForget() { store.del('tv'); tv.sentOff = null; tv.sentPi = ''; tvCheck(); }
+  // Is the TV on by its hours at this moment? Each day's hours may run past midnight.
+  function tvByHours(p, t) {
+    if (!p.use || p.days.length !== 7) return true;
+    for (var back = 1; back >= 0; back--) {
+      var d = new Date(t); d.setDate(d.getDate() - back);
+      var h = p.days[d.getDay()]; if (!h || h.closed) continue;
+      var a = tvTime(d, h.on, 0), b = tvTime(d, h.off, h.off <= h.on ? 1 : 0);
+      if (t >= a && t < b) return true;
+    }
+    return false;
+  }
+  function tvTime(d, hhmm, plus) { var p = String(hhmm).split(':'); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + plus, Number(p[0]), Number(p[1])).getTime(); }
+  // When the hours last changed the TV. "Turn off now" and "Turn on now" hold until the next change.
+  function tvLastTurn(p, t) {
+    if (!p.use || p.days.length !== 7) return 0;
+    var times = [];
+    for (var back = 8; back >= 0; back--) {
+      var d = new Date(t); d.setDate(d.getDate() - back);
+      var h = p.days[d.getDay()]; if (!h || h.closed) continue;
+      times.push(tvTime(d, h.on, 0), tvTime(d, h.off, h.off <= h.on ? 1 : 0));
+    }
+    times = times.filter(function (x) { return x <= t; }).sort(function (a, b) { return b - a; });
+    for (var i = 0; i < times.length; i++) if (tvByHours(p, times[i]) !== tvByHours(p, times[i] - 1)) return times[i];
+    return 0;
+  }
+  function tvCheck() {
+    var p = tvPlan(), t = Date.now(), off = false;
+    if (store.get('tv')) {
+      off = !tvByHours(p, t);
+      if (p.now && p.nowAt > tvLastTurn(p, t)) off = p.now === 'off';
+      // "Test it on this TV": off for 30 seconds, once.
+      if (p.ask === 'test' && p.askAt && String(p.askAt) !== store.get('tvAsked')) {
+        store.set('tvAsked', String(p.askAt));
+        if (Math.abs(t - p.askAt) < 120000) tv.test = t + 30000;
+      }
+      if (tv.test > t) off = true;
+    }
+    tv.off = off;
+    document.getElementById('tvoff').style.display = off ? 'block' : 'none';
+    tvSend();
+    return p;
+  }
+  // Tells the dashboard whether the TV is on, and how the Pi is doing: right after a change, and every 30 minutes on a Pi.
+  function tvSend() {
+    if (!state.screen || !state.screen.approved || !state.code || !state.online) return;
+    var pi = tv.pi && Date.now() - tv.piAt < 60000 ? tv.pi : null, t = Date.now();
+    var key = pi ? [pi.ver, pi.boot, pi.says, pi.weak, pi.hot].join('|') : '';
+    if (tv.off === tv.sentOff && key === tv.sentPi && !(pi && t - tv.sentAt > 30 * 60000)) return;
+    if (t - tv.sentAt < 2000) return; // the next check, a few seconds from now, sends it
+    var was = [tv.sentOff, tv.sentPi]; tv.sentOff = tv.off; tv.sentPi = key; tv.sentAt = t;
+    var d = { lastSeen: FV.serverTimestamp(), tvOff: tv.off };
+    if (pi) d.pi = pi;
+    db.collection('screens').doc(state.code).update(d).catch(function () { tv.sentOff = was[0]; tv.sentPi = was[1]; tv.sentAt = Date.now() + 5 * 60000; });
+  }
+  setInterval(tvCheck, 5000);
+  // The Pi's helper calls this. It hands over how the Pi is doing, and gets back what the TV should do.
+  window.whisperPi = function (h) {
+    h = h || {};
+    function s(v, n) { return String(v === undefined || v === null ? '' : v).slice(0, n); }
+    function n(v) { v = Math.round(Number(v)); return isFinite(v) ? v : -1; }
+    tv.pi = { ver: s(h.ver, 12), model: s(h.model, 40), temp: n(h.temp), wifi: n(h.wifi), disk: n(h.disk), boot: n(h.boot), says: s(h.says, 12), weak: !!h.weak, hot: !!h.hot };
+    tv.piAt = Date.now();
+    var p = tvCheck(), restart = p.ask === 'restart' && Math.abs(Date.now() - p.askAt) < 300000 ? p.askAt : 0;
+    return JSON.stringify({ off: tv.off, way: p.way || 'black', use: !!p.use, restart: restart });
+  };
 
   function setting(name, fallback) {
     var s = state.data && state.data.settings;
@@ -842,6 +926,7 @@
       'Saved for internet outages: ' + (state.savedCopy ? 'yes, ' + state.savedCopy.toLocaleTimeString() : canSave ? 'not yet' : 'this browser can’t'),
       'Keeping the device awake: ' + (awake ? 'yes' : navigator.wakeLock ? 'not right now' : 'this browser can’t'),
       'Last asked for a code: ' + (whyText() || 'no problem since it was paired'),
+      'TV hours: ' + (tv.off ? 'off now' : 'on now') + (tv.pi ? ' · Raspberry Pi helper ' + tv.pi.ver : ''),
       'Connection: ' + (state.online ? 'online' : 'offline, playing saved copy')
     ];
     info.textContent = '';

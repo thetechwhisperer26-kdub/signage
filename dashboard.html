@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 12.0: day buttons, so a slide or a playlist can be set for one day or any mix of days (needs screen.html 9.15). Version 11.9: Schedules page has an All schedules choice that shows what one screen really plays, hour by hour. Version 11.8: works at the new web address (whisperscreens.pages.dev) as well as on GitHub. Version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
+<!-- Client dashboard, version 12.1: TV hours and controls for each screen (needs screen.html 9.16 and rules version 7). Version 12.0: day buttons, so a slide or a playlist can be set for one day or any mix of days (needs screen.html 9.15). Version 11.9: Schedules page has an All schedules choice that shows what one screen really plays, hour by hour. Version 11.8: works at the new web address (whisperscreens.pages.dev) as well as on GitHub. Version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -374,6 +374,16 @@
   .limitbar .count { font-weight:700; } .limitbar .count small { display:block; font-weight:400; color:var(--muted); font-size:13px; margin-top:2px; }
   .limitbar .btn { margin-left:auto; }
   .meter { height:8px; border-radius:99px; background:#E5E7EB; overflow:hidden; width:160px; } .meter i { display:block; height:100%; background:var(--brand); }
+  .tvbox { background:#EFF6FF; border:1px solid #BFDBFE; border-radius:9px; padding:8px 11px; margin-top:10px; font-size:13px; } .tvbox b { display:block; font-size:14px; }
+  .tvnow { display:grid; grid-template-columns:200px 1fr; gap:18px; align-items:center; }
+  .tvpic { aspect-ratio:16/9; border:7px solid #14171B; border-radius:7px; background:linear-gradient(#2F80D8,#8CC8F2 70%,#F3C46B); color:#fff; display:grid; place-content:center; text-align:center; font-weight:700; transition:background .4s; }
+  .tvpic.off { background:#050607; color:#7C8794; }
+  .tvst { font-size:19px; font-weight:700; } .tvp .note { margin:4px 0 10px; }
+  .tvtick { display:flex; align-items:center; gap:8px; margin:0; min-height:40px; font-size:14px; color:var(--text); } .tvtick input { width:20px; height:20px; flex:none; }
+  .tvday { display:grid; grid-template-columns:48px 112px 1fr 1fr; gap:10px; align-items:center; padding:3px 0; } .tvtime { display:flex; align-items:center; gap:8px; margin:0; } .tvshut { grid-column:3 / 5; color:var(--muted); font-size:14px; }
+  .tvway { display:flex; gap:11px; border:1px solid var(--line); border-radius:10px; padding:10px 13px; margin:8px 0 0; color:var(--text); font-size:14px; font-weight:400; cursor:pointer; } .tvway input { width:18px; height:18px; margin-top:2px; flex:none; } .tvway small { display:block; color:var(--muted); font-size:12.5px; margin-top:2px; }
+  .tvpi { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:4px 18px; margin:6px 0 0; } .tvpi dt { font-size:12.5px; color:var(--muted); } .tvpi dd { margin:0 0 6px; font-weight:700; } .tvpi .warn { color:var(--bad); }
+  @media (max-width:560px) { .tvnow { grid-template-columns:1fr; } .tvpic { max-width:220px; } .tvday { grid-template-columns:1fr 1fr; border-bottom:1px solid var(--line); } .tvshut { grid-column:1 / 3; } }
   .scr .acts { display:flex; gap:8px; flex-wrap:wrap; } .scr .acts .btn.danger { margin-left:auto; color:var(--bad); }
   .people { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:6px; }
   .prow { display:grid; grid-template-columns:1fr 150px auto; gap:10px; align-items:center; padding:10px 14px; border-top:1px solid var(--line); }
@@ -591,7 +601,8 @@
     var screens = fb_vals(C.screens).filter(function (s) { return s.approved; }).map(function (s) {
       var seen = fb_ms(s.lastSeen), minutes = seen ? Math.max(0, Math.round((now - seen) / 60000)) : null;
       return { code: s.code, name: s.name || s.code, online: seen > 0 && minutes < OFFLINE_MIN, minutes: minutes,
-               showing: s.showing || '', schedule: s.schedule || '', rotate: [0, 90, 270].indexOf(s.rotate) > -1 ? s.rotate : 0 };
+               showing: s.showing || '', schedule: s.schedule || '', rotate: [0, 90, 270].indexOf(s.rotate) > -1 ? s.rotate : 0,
+               version: s.version || '', tv: s.tv || null, tvOff: !!s.tvOff, pi: s.pi || null };
     }).sort(function (a, b) { return a.name.localeCompare(b.name); });
     var slides = fb_vals(C.slides).map(function (s) {
       var cat = s.type === 'Presentation' && fb_isCatalog(s.link);
@@ -656,6 +667,9 @@
     disconnectCalendar: function () { return 'Disconnected the Google Calendar'; },
     setCalendarSource: function (s, g) { return 'Set ' + fb_q(s.name) + ' to show ' + (g ? 'the Google Calendar' : 'the typed events'); },
     setScreenRotate: function (c, r) { return 'Set ' + fb_q(fb_scrName(c)) + ' to ' + (Number(r) ? 'tall (turned sideways)' : 'wide'); },
+    tvHours: function (c, t) { return 'Changed the TV hours of ' + fb_q(fb_scrName(c)); },
+    tvNow: function (c, to) { return 'Turned the TV ' + to + ': ' + fb_q(fb_scrName(c)); },
+    tvAsk: function (c, w) { return w === 'restart' ? 'Restarted the Raspberry Pi of ' + fb_q(fb_scrName(c)) : 'Tested turning off the TV ' + fb_q(fb_scrName(c)); },
     clientReload: function (c) { return 'Restarted the screen ' + fb_q(fb_scrName(c)); },
     createPlaylist: function (n) { return 'Made the playlist ' + fb_q(n); },
     renamePlaylist: function (a, b) { return 'Renamed the playlist ' + fb_q(a) + ' to ' + fb_q(b); },
@@ -848,6 +862,18 @@
       r = Number(r); if ([0, 90, 270].indexOf(r) === -1) throw new Error('Please pick how the screen hangs.');
       if (!C.screens[code]) throw new Error('Screen not found.');
       return db.collection('screens').doc(code).update({ rotate: r });
+    },
+    tvHours: function (code, t, fresh) {   // fresh = new hours count right away, even after “Turn off now” or “Turn on now”
+      if (!C.screens[code]) throw new Error('Screen not found.');
+      return db.collection('screens').doc(code).update({ tvNow: fresh || !C.screens[code].tvNow ? FV.delete() : C.screens[code].tvNow, tv: { use: !!t.use, way: t.way, days: t.days.map(function (d) { return { on: fb_hhmm(d.on) || '07:00', off: fb_hhmm(d.off) || '21:00', closed: !!d.closed }; }) } });
+    },
+    tvNow: function (code, to) {
+      if (!C.screens[code]) throw new Error('Screen not found.');
+      return db.collection('screens').doc(code).update({ tvNow: { set: to, at: FV.serverTimestamp() } });
+    },
+    tvAsk: function (code, what) {
+      if (!C.screens[code]) throw new Error('Screen not found.');
+      return db.collection('screens').doc(code).update({ piDo: { what: what, at: FV.serverTimestamp() } });
     },
     clientReload: function (code) {
       if (!C.screens[code]) throw new Error('Screen not found.');
@@ -1709,11 +1735,12 @@
 
   // A pop-up panel that holds the add/edit forms (matches the dashboard).
   function openPanel(title, node) {
+    TVP = null;
     document.getElementById('panelTitle').textContent = title;
     var b = document.getElementById('panelBody'); b.textContent = ''; b.appendChild(node);
     document.getElementById('panel').classList.add('on'); busy = true;
   }
-  function closePanel() { document.getElementById('panel').classList.remove('on'); document.querySelector('#panel .pbox').classList.remove('wide'); document.getElementById('panelBody').textContent = ''; busy = !!openKey; if (pendingRender && !busy) fb_refresh(); }
+  function closePanel() { TVP = null; document.getElementById('panel').classList.remove('on'); document.querySelector('#panel .pbox').classList.remove('wide'); document.getElementById('panelBody').textContent = ''; busy = !!openKey; if (pendingRender && !busy) fb_refresh(); }
   document.getElementById('panelClose').onclick = closePanel;
   document.getElementById('panel').onclick = function (e) { if (e.target === this) closePanel(); };
 
@@ -2382,7 +2409,137 @@
   document.getElementById('newSched').onclick = function () { openPanel('New schedule', newScheduleForm()); };
 
   /* ------------------------------------------------------------ screens */
+  /* ------------------------------ version 12.1: TV hours and controls (location admins) */
+  var TVP = null;   // the open "TV hours and controls" box, kept current while it is open
+  var TV_WAYS = [
+    ['power', 'Turn the TV itself off and on', 'The Pi tells the TV through the HDMI cable. Best for most TVs. The TV’s own menu may need this turned on: LG calls it SIMPLINK, Samsung calls it Anynet+, others call it HDMI-CEC.'],
+    ['signal', 'Stop sending the picture', 'Best for computer monitors, which go to sleep by themselves. Some TVs show “No signal” instead.'],
+    ['black', 'Show a black screen', 'Works on every TV, but the TV itself stays on.']
+  ];
+  function tvDays(t) {   // seven days, Sunday first
+    var d = t && t.days && t.days.length === 7 ? t.days : null, l = [];
+    for (var i = 0; i < 7; i++) l.push(d ? { on: d[i].on, off: d[i].off, closed: !!d[i].closed } : { on: '07:00', off: '21:00', closed: false });
+    return l;
+  }
+  function tvSum(s) {
+    if (!s.tv || !s.tv.use) return 'No TV hours set. The TV stays on.';
+    var l = tvDays(s.tv), open = l.filter(function (d) { return !d.closed; }), shut = [1, 2, 3, 4, 5, 6, 0].filter(function (i) { return l[i].closed; }).map(function (i) { return DAY3[i]; });
+    if (!open.length) return 'Off every day';
+    var same = open.every(function (d) { return d.on === open[0].on && d.off === open[0].off; });
+    return (same ? 'On ' + prettyTime(open[0].on) + ', off ' + prettyTime(open[0].off) : 'Different hours by day') + (shut.length ? '. Off all day ' + shut.join(', ') : same ? ', every day' : '');
+  }
+  function tvOld(s) { var v = String(s.version || '').split('.').map(Number); return (v[0] || 0) < 9 || (v[0] === 9 && (v[1] || 0) < 16); }
+  function tvState(s) { return !s.online ? 'The screen is offline' : s.tvOff ? 'The TV is off' : 'The TV is on'; }
+  function tvCard(c, s, isAdm) {
+    var b = el('div', 'tvbox'); b.appendChild(el('b', null, tvState(s))); b.appendChild(el('span', null, tvSum(s))); c.appendChild(b);
+    if (!isAdm) return;
+    var o = el('button', 'btn primary', '✎ TV hours and controls'); o.onclick = function () { tvPanel(s.code); }; c.appendChild(o);
+  }
+  function tvPanel(code) {
+    function now() { return data.screens.filter(function (x) { return x.code === code; })[0]; }
+    var s = now(); if (!s) return;
+    var box = el('div', 'tvp'), days = tvDays(s.tv), use = !!(s.tv && s.tv.use), way = (s.tv && s.tv.way) || 'black', isPi = !!s.pi;
+    var same = days.every(function (d) { return JSON.stringify(d) === JSON.stringify(days[0]); }), waitFor = null, testEnd = 0;
+
+    // Right now
+    var top = el('div', 'tvnow'), pic = el('div', 'tvpic'), side = el('div'), st = el('div', 'tvst'), hint = el('p', 'note'), pw = el('button', 'btn');
+    st.setAttribute('aria-live', 'polite');
+    side.appendChild(st); side.appendChild(hint); side.appendChild(pw); top.appendChild(pic); top.appendChild(side); box.appendChild(top);
+    pw.onclick = function () {
+      var x = now(); if (!x) return; var to = x.tvOff ? 'on' : 'off';
+      waitFor = to; draw();
+      call('tvNow', [code, to], function () { setTimeout(function () { if (waitFor === to) { waitFor = null; draw(); if (!TVP) return; toastErr('The TV hasn’t answered yet. Check that the screen is online, then try again.'); } }, 25000); },
+           function () { waitFor = null; draw(); });
+    };
+
+    // Hours
+    var hs = el('div', 'group'); hs.appendChild(el('div', 'group-title', 'TV hours')); box.appendChild(hs);
+    function tick(parent, text, on, id, go) { var l = el('label', 'tvtick'), i = input('checkbox'); i.checked = on; i.id = id; i.onchange = function () { go(i.checked); }; l.appendChild(i); l.appendChild(el('span', null, text)); parent.appendChild(l); return i; }
+    tick(hs, 'Turn this TV off and on by the clock', use, 'tvUse', function (v) { use = v; hours(); });
+    var hb = el('div'); hs.appendChild(hb);
+    function hours() {
+      hb.textContent = ''; if (!use) return;
+      tick(hb, 'Same hours every day', same, 'tvSame', function (v) { same = v; if (v) days = days.map(function () { return { on: days[1].on, off: days[1].off, closed: days[1].closed }; }); hours(); });
+      (same ? [1] : [1, 2, 3, 4, 5, 6, 0]).forEach(function (i) {
+        var d = days[i], r = el('div', 'tvday'); r.appendChild(el('b', null, same ? 'Daily' : DAY3[i]));
+        function put(k, v) { if (same) days.forEach(function (x) { x[k] = v; }); else d[k] = v; }
+        tick(r, 'Off all day', d.closed, 'tvShut' + i, function (v) { put('closed', v); hours(); });
+        if (d.closed) r.appendChild(el('span', 'tvshut', 'The TV stays off'));
+        else [['on', 'On'], ['off', 'Off']].forEach(function (k) {
+          var l = el('label', 'tvtime', k[1] + ' '), t = input('time', d[k[0]]); t.id = 'tv' + k[0] + i; t.onchange = t.oninput = function () { put(k[0], t.value); }; l.appendChild(t); r.appendChild(l);
+        });
+        hb.appendChild(r);
+      });
+      hb.appendChild(el('p', 'note', 'If the off time is earlier than the on time, the TV stays on past midnight.'));
+    }
+    hours();
+    var ha = el('div', 'actions'), sv = el('button', 'btn primary', 'Save hours'); ha.appendChild(sv); hs.appendChild(ha);
+    function save(done, fresh) {
+      if (use && days.some(function (d) { return !d.closed && (!d.on || !d.off || d.on === d.off); })) { toastErr('Each day needs an “on” time and a different “off” time.'); return; }
+      call('tvHours', [code, { use: use, way: way, days: days }, !!fresh], done, function () { sv.disabled = false; });
+    }
+    sv.onclick = function () { save(function () { toast('Saved. The screen gets it within a few seconds.'); }, true); };
+
+    // How it turns off
+    var ws = el('div', 'group'); ws.appendChild(el('div', 'group-title', 'How this TV turns off'));
+    ws.appendChild(el('p', 'note', 'Set this once, when the TV is installed. Pick one, press Test and watch the TV: it should go off, then come back by itself after 30 seconds.'));
+    TV_WAYS.forEach(function (w) {
+      if (!isPi && w[0] !== 'black') return;
+      var l = el('label', 'tvway'), i = input('radio'); i.name = 'tvway'; i.value = w[0]; i.checked = way === w[0]; i.onchange = function () { way = w[0]; };
+      var t = el('span'); t.appendChild(el('b', null, w[1])); t.appendChild(el('small', null, w[2])); l.appendChild(i); l.appendChild(t); ws.appendChild(l);
+    });
+    if (!isPi) ws.appendChild(el('p', 'note', 'Turning off the TV itself needs a Raspberry Pi player.'));
+    var wa = el('div', 'actions'), ts = el('button', 'btn', 'Save and test it on this TV'); wa.appendChild(ts); ws.appendChild(wa);
+    var says = el('p', 'note'); ws.appendChild(says); box.appendChild(ws);
+    ts.onclick = function () {
+      save(function () { call('tvAsk', [code, 'test'], function () {
+        testEnd = Date.now() + 36000; draw(); var t = setInterval(function () { draw(); if (Date.now() > testEnd) { clearInterval(t); testEnd = 0; draw(); } }, 1000);
+      }); });
+    };
+
+    // The Pi
+    var dl = null;
+    if (isPi) {
+      var ps = el('div', 'group'); ps.appendChild(el('div', 'group-title', 'Raspberry Pi')); dl = el('dl', 'tvpi'); ps.appendChild(dl);
+      var pa = el('div', 'actions'), rb = el('button', 'btn danger', 'Restart the Pi'); rb.style.marginLeft = '0';
+      confirmBtn(rb, 'Tap again to restart', function () {
+        call('tvAsk', [code, 'restart'], function () { rb.textContent = 'Restarting…'; toast('The Pi is restarting. The slides come back in a minute or two.'); setTimeout(function () { rb.disabled = false; rb.textContent = 'Restart the Pi'; }, 90000); },
+             function () { rb.disabled = false; rb.textContent = 'Restart the Pi'; });
+      });
+      pa.appendChild(rb); ps.appendChild(pa); box.appendChild(ps);
+    }
+
+    function draw() {
+      var x = now(); if (!x) { closePanel(); return; }
+      if (waitFor && (waitFor === 'off') === !!x.tvOff) waitFor = null;
+      var left = Math.ceil((testEnd - Date.now()) / 1000), testing = testEnd && left > 0;
+      pic.className = 'tvpic' + (x.tvOff || !x.online ? ' off' : ''); pic.textContent = !x.online ? 'Offline' : x.tvOff ? 'TV off' : 'Slides are playing';
+      st.textContent = waitFor ? 'Turning the TV ' + waitFor + '…' : testing ? 'Testing. Watch the TV.' : tvState(x);
+      hint.textContent = tvOld(x) ? 'This screen is still running the older player. Close this box and click Restart screen first.' :
+        !x.online ? 'Changes wait until the screen is back online.' :
+        x.tvOff ? 'It comes back on at its next “on” time, or when you turn it on here.' : x.tv && x.tv.use ? 'Turning it off now lasts until its next “on” time.' : 'Turning it off now lasts until you turn it on again.';
+      pw.textContent = x.tvOff ? 'Turn TV on now' : 'Turn TV off now'; pw.className = 'btn' + (x.tvOff ? ' primary' : '');
+      pw.disabled = !!waitFor || !!testing || !x.online || tvOld(x);
+      ts.disabled = !!testing || !x.online || tvOld(x) || (!testing && x.tvOff);
+      ts.textContent = testing ? 'Testing… ' + left : 'Save and test it on this TV';
+      says.textContent = x.pi && x.tv && x.tv.way === 'power' && x.pi.says ? (x.pi.says === 'no answer' ? 'The TV did not answer the Pi. Check that HDMI control is turned on in the TV’s own menu, or pick another choice.' : 'The TV answers the Pi: it says it is ' + x.pi.says + '.') : '';
+      if (dl && x.pi) {
+        dl.textContent = '';
+        var p = x.pi, up = p.boot > 0 ? new Date(p.boot * 60000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not known';
+        [['Temperature', p.temp < 0 ? 'not known' : Math.round(p.temp * 9 / 5 + 32) + '°F, ' + (p.hot ? 'too hot' : 'normal'), p.hot],
+         ['Wi-Fi', p.wifi < 0 ? 'Not used (cable)' : p.wifi >= 60 ? 'Strong' : p.wifi >= 35 ? 'Fair' : 'Weak', p.wifi >= 0 && p.wifi < 35],
+         ['Memory card', p.disk < 0 ? 'not known' : p.disk + '% full', p.disk >= 90],
+         ['Power', p.weak ? 'Too weak: use the official power supply' : 'Good', p.weak],
+         ['Last restarted', up, false], ['Pi software', 'Version ' + p.ver, false]].forEach(function (r) {
+          var d = el('div'); d.appendChild(el('dt', null, r[0])); d.appendChild(el('dd', r[2] ? 'warn' : null, r[1])); dl.appendChild(d);
+        });
+      }
+    }
+    draw(); openPanel(s.name, box); TVP = draw;
+  }
+
   function renderScreens() {
+    if (TVP) TVP();
     var box = document.getElementById('screens'); box.textContent = '';
     var isAdm = data.role === 'admin';
     // How many screens this location has, out of how many it may have.
@@ -2431,6 +2588,7 @@
       c.appendChild(al);
       var l1 = el('div', 'ln', 'Playing now: '); l1.appendChild(el('b', null, screenPlaying(s, new Date()) || (s.schedule ? 'nothing scheduled' : 'nothing — no schedule set'))); c.appendChild(l1);
       c.appendChild(el('div', 'ln', 'Checked in ' + ago(s.minutes)));
+      tvCard(c, s, isAdm);
       var b2 = el('button', 'btn', 'Restart screen');
       b2.onclick = function () {
         b2.disabled = true; b2.textContent = 'Restarting…';
