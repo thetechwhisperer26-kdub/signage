@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 12.2: made to fit a phone (page buttons at the bottom, one day at a time, one-tap Sold out); the computer layout is unchanged. Version 12.1: TV hours and controls for each screen (needs screen.html 9.16 and rules version 7). Version 12.0: day buttons, so a slide or a playlist can be set for one day or any mix of days (needs screen.html 9.15). Version 11.9: Schedules page has an All schedules choice that shows what one screen really plays, hour by hour. Version 11.8: works at the new web address (whisperscreens.pages.dev) as well as on GitHub. Version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
+<!-- Client dashboard, version 12.3: Calendar page explains the birthdays choice in calendar helper version 2. Version 12.2: made to fit a phone (page buttons at the bottom, one day at a time, one-tap Sold out); the computer layout is unchanged. Version 12.1: TV hours and controls for each screen (needs screen.html 9.16 and rules version 7). Version 12.0: day buttons, so a slide or a playlist can be set for one day or any mix of days (needs screen.html 9.15). Version 11.9: Schedules page has an All schedules choice that shows what one screen really plays, hour by hour. Version 11.8: works at the new web address (whisperscreens.pages.dev) as well as on GitHub. Version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -3382,7 +3382,7 @@
     var p = el('div', 'infonote calnote');
     p.appendChild(el('b', null, 'What is shared: '));
     p.appendChild(document.createTextNode('only each event’s name, date, time and place. Those are stored in the Whisper Screens database, which Whisper Screens runs. Guest lists, notes and attachments are never sent, and events you mark '));
-    p.appendChild(el('b', null, 'Private')); p.appendChild(document.createTextNode(' in Google Calendar are skipped.'));
+    p.appendChild(el('b', null, 'Private')); p.appendChild(document.createTextNode(' in Google Calendar are skipped. Birthdays are sent only if you tick “Also show birthdays” in the helper.'));
     return p;
   }
   function calStep(n, title, text) {
@@ -3524,7 +3524,7 @@
       box('Google hasn’t verified this app', [['Advanced', 'hit'], ['Go to Whisper Screens calendar helper (unsafe)', 'hit']]));
     st(4, 'Allow what the helper needs', ['Tick every box (or Select all), then click Continue. It asks to see your calendars but not change them, to send events to Whisper Screens, to run by itself, and to use this one spreadsheet.'],
       box(null, [['☑ Select all', 'hit'], ['Continue', 'hit']]));
-    st(5, 'Paste your code and tick your calendar', ['If the setup window doesn’t open by itself, click Whisper Screens, then Set up my calendar again.', 'Tick only the calendars that customers may see, then click Start sending events. This page changes to Connected within a few seconds.']);
+    st(5, 'Paste your code and tick your calendar', ['If the setup window doesn’t open by itself, click Whisper Screens, then Set up my calendar again.', 'Tick only the calendars that customers may see. To show birthdays too, tick “Also show birthdays”. Then click Start sending events. This page changes to Connected within a few seconds.']);
     openPanel('Connecting your calendar', w);
   }
   function calFix() {
