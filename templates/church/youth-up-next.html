@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper Screens – Youth Up Next</title>
+<!--
+  Whisper Screens template: Youth / Up Next. Shows the next youth events from the church's imported events list
+  (rows whose Group is Youth), 3 at a time, in the bold Youth Night style. Past events drop off by themselves.
+  Options:
+    ?title=Youth            big word at the top
+    &group=Youth            which group's events to show
+    &events=1/8/2027|6:00 PM|Youth Night|Youth Room|Pizza and games|Youth;...   (Date | Time | Event | Place | Note | Group)
+    Plays until it finishes: one pass through all its pages.
+    &line=Grades 6–12 · Everybody's welcome
+  With no youth events coming up, it shows the regular Youth Night promo words instead.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000}
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .frame{position:relative;width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;overflow:hidden;font-size:calc(min(100vw,177.78vh)/100)}
+  canvas.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  @keyframes rise{from{opacity:0;transform:translateY(.9em)}to{opacity:1;transform:none}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .in{opacity:0;animation:rise 1.1s cubic-bezier(.2,.8,.2,1) forwards}
+  .frame{background:#12081f;font-family:'Montserrat',sans-serif;color:#fff}
+  .grain{position:absolute;inset:0;opacity:.13;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+  
+  .big{position:absolute;left:5%;top:8%;font-family:'Anton',Impact,sans-serif;text-transform:uppercase;line-height:.86}
+  .big div{font-size:10.5em;opacity:0;transform:translateX(-30%) skewX(-12deg);animation:slam .8s cubic-bezier(.2,1.3,.3,1) forwards}
+  .big .o{color:transparent;-webkit-text-stroke:.025em #fff}
+  .big .f{background:linear-gradient(90deg,#ffe14d,#ff4fa3 55%,#8a5cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  @keyframes slam{to{opacity:1;transform:none}}
+  .line{position:absolute;left:5.6%;top:58%;width:32%;font-weight:800;font-size:2.5em;letter-spacing:.04em;line-height:1.3;opacity:0;animation:fade .8s ease 1.6s forwards}
+  .dots{position:absolute;left:5.6%;top:74%;display:flex;gap:.8em}
+  .dots i{width:1.1em;height:1.1em;border-radius:50%;border:.18em solid #fff;opacity:.7}
+  .dots i.on{background:#ffe14d;border-color:#ffe14d;opacity:1}
+  .cards{position:absolute;right:3.5%;top:5.5%;width:59%;height:77%}
+  .card{position:absolute;left:0;right:0;height:29.5%;display:flex;align-items:center;gap:1.6em;padding:0 2em;border-radius:1.1em;
+        border:.16em solid #12081f;box-shadow:.32em .32em 0 #12081f;opacity:0;animation:pop .7s cubic-bezier(.2,1.6,.4,1) forwards, bob 3.4s ease-in-out infinite}
+  .card.out{animation:leave .6s ease-in forwards}
+  @keyframes pop{from{opacity:0;transform:scale(.3) rotate(var(--r))}to{opacity:1;transform:scale(1) rotate(var(--r))}}
+  @keyframes leave{from{opacity:1;transform:rotate(var(--r))}to{opacity:0;transform:translateX(40%) rotate(calc(var(--r) + 8deg))}}
+  @keyframes bob{0%,100%{translate:0 0}50%{translate:0 -.3em}}
+  .date{flex:0 0 6.6em;height:6.6em;border-radius:.8em;background:#12081f;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+  .date b{font-family:'Anton',sans-serif;font-size:3.8em;font-weight:400}
+  .date small{font-family:'Archivo Black',sans-serif;font-size:1.35em;letter-spacing:.08em;margin-top:.2em}
+  .what{min-width:0;flex:1}
+  .what h3{font-family:'Archivo Black',sans-serif;font-weight:400;text-transform:uppercase;font-size:3.1em;line-height:1.02;white-space:normal}
+  .what p{font-weight:800;font-size:2.1em;margin-top:.3em;white-space:nowrap}
+  .what p.n{font-weight:600;font-size:1.9em;opacity:.9;margin-top:.15em}
+  .tag{position:absolute;right:-1.2em;top:-1.1em;font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:1.6em;padding:.45em .9em;border-radius:2em;background:#12081f;color:#ffe14d;border:.12em solid #ffe14d;transform:rotate(7deg)}
+  .soon{position:absolute;left:5.6%;top:56%;font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:2.2em;background:#ff4fa3;padding:.3em .8em;border-radius:.3em;transform:rotate(-3deg);opacity:0;animation:fade .6s ease 1.2s forwards}
+  .ticker{position:absolute;left:-2%;right:-2%;bottom:5%;background:#ffe14d;color:#12081f;transform:rotate(-2deg);overflow:hidden;white-space:nowrap;border-top:.25em solid #12081f;border-bottom:.25em solid #12081f}
+  .ticker div{display:inline-block;font-family:'Anton',sans-serif;font-size:3.2em;padding:.12em 0;animation:tick 26s linear infinite}
+  @keyframes tick{to{transform:translateX(-50%)}}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame" id="frame">
+  <canvas id="blobs" class="fx"></canvas>
+  <div class="grain"></div>
+  <div class="big" id="big"></div>
+  <div class="line" id="line"></div>
+  <div class="dots" id="dots"></div>
+  <div class="cards" id="cards"></div>
+  <div class="ticker"><div id="tick"></div></div>
+</div></div>
+<script>
+(function(){
+  const q=new URLSearchParams(location.search), v=(k,d)=>q.get(k)||d, frame=document.getElementById('frame');
+  const T=new Date(); T.setHours(0,0,0,0);
+  const add=n=>{const d=new Date(T); d.setDate(d.getDate()+n); return d;};
+  const W=(dow,wk)=>add(((dow-T.getDay()+7)%7||7)+7*wk);
+  const md=d=>(d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear();
+  // sample: the church's whole imported calendar, with a Group column
+  const sample=[[W(3,0),'6:30 PM','Wednesday Night Supper','Fellowship Hall','','Everyone'],[W(5,0),'6:00 PM','Youth Night','Youth Room','Pizza and games','Youth'],
+    [W(2,1),'10:00 AM','Ladies’ Bible Study','Room 104','','Ladies'],[W(6,1),'7:00 PM','Lock-In','Gym','Bring a sleeping bag','Youth'],
+    [W(5,1),'6:00 PM','Youth Night','Youth Room','Game night','Youth'],[W(0,2),'4:00 PM','Bowling Trip','Newnan Lanes','$10, van leaves at 3:30','Youth'],
+    [W(6,2),'8:00 AM','Men’s Prayer Breakfast','Fellowship Hall','','Men'],[W(5,2),'6:00 PM','Youth Night','Youth Room','Worship night','Youth'],
+    [W(6,3),'9:00 AM','Car Wash Fundraiser','Front Lot','Camp money','Youth'],[W(4,3),'11:00 AM','Senior Adult Luncheon','Fellowship Hall','','Seniors']]
+    .map(r=>[md(r[0])].concat(r.slice(1)).join('|')).join(';');
+  const group=v('group','Youth').toLowerCase();
+  // dates come as 1/15/2027 or 2027-01-15; times as 6:30 PM or 18:30
+  const pd=s=>{ s=String(s||'').trim(); let m;
+    if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return new Date(+m[1],m[2]-1,+m[3]);
+    if((m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/))) return new Date(+m[3]<100?2000+ +m[3]:+m[3],m[1]-1,+m[2]);
+    return null; };
+  const pt=s=>{ s=String(s||'').trim(); const m=s.match(/^(\d{1,2}):(\d{2})$/); if(!m) return s; const h=+m[1]; return (h%12||12)+':'+m[2]+(h<12?' AM':' PM'); };
+  const ev=v('events',sample).split(';').map(s=>s.split('|')).map(([d,t,e,p,n,g])=>({d:pd(d),t:pt(t),e:(e||'').trim(),p:(p||'').trim(),n:(n||'').trim(),g:(g||'').trim()||'Everyone'}))
+    .filter(o=>o.d&&!isNaN(o.d)&&o.d>=T&&o.e&&o.g.toLowerCase()===group).sort((a,b)=>a.d-b.d||a.t.localeCompare(b.t));
+  const words=v('title','Youth Up Next').toUpperCase().split(/\s+/);
+  const big=document.getElementById('big');
+  const lines=words.length>2?[words[0],words.slice(1).join(' ')]:words;
+  lines.forEach((w,i)=>{const d=document.createElement('div');d.className=i%2?'f':'o';d.textContent=w;d.style.animationDelay=(.2+i*.25)+'s';big.appendChild(d);});
+  document.getElementById('line').textContent=v('line',"Grades 6–12 · Everybody's welcome");
+  const DN=['SUN','MON','TUE','WED','THU','FRI','SAT'], MN=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const COL=[['#ff4fa3','#fff'],['#3df5c4','#12081f'],['#ffe14d','#12081f'],['#8a5cff','#fff'],['#ff8a3d','#12081f']];
+  const ROT=[-2.5,2,-1.5], TOP=[0,35.5,71];
+  const pages=[]; for(let i=0;i<ev.length;i+=3) pages.push(ev.slice(i,i+3));
+  const box=document.getElementById('cards'), dots=document.getElementById('dots');
+  dots.innerHTML=pages.length>1?pages.map(()=>'<i></i>').join(''):'';
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let pg=0, n=0;
+  // shrink any line that would run past the card, never cut words off
+  function fit(c){ const wh=c.querySelector('.what'), w=wh.clientWidth;
+    wh.querySelectorAll('p').forEach(el=>{ let f=parseFloat(getComputedStyle(el).fontSize); for(let k=0;k<30&&el.scrollWidth>w;k++){ f*=.95; el.style.fontSize=f+'px'; } });
+    const room=c.clientHeight*.86; for(let k=0;k<30&&wh.scrollHeight>room;k++) wh.querySelectorAll('h3,p').forEach(el=>{ el.style.fontSize=(parseFloat(getComputedStyle(el).fontSize)*.95)+'px'; }); }
+  function show(first){
+    const p=pages[pg]; box.innerHTML='';
+    p.forEach((o,i)=>{const c=document.createElement('div'); c.className='card'; const col=COL[(n++)%COL.length];
+      c.style.top=TOP[i]+'%'; c.style.background=col[0]; c.style.color=col[1]; c.style.setProperty('--r',ROT[i]+'deg');
+      c.style.animationDelay=((first?1:.2)+i*.25)+'s, '+(i*.5)+'s';
+      const days=Math.round((o.d-T)/864e5);
+      c.innerHTML='<div class="date"><b>'+o.d.getDate()+'</b><small>'+DN[o.d.getDay()]+' · '+MN[o.d.getMonth()]+'</small></div>'+
+        '<div class="what"><h3>'+esc(o.e)+'</h3><p>'+esc([o.t,o.p].filter(Boolean).join(' · '))+'</p>'+(o.n?'<p class="n">'+esc(o.n)+'</p>':'')+'</div>'+
+        (days<=7?'<div class="tag">'+(days===0?'Today!':days===1?'Tomorrow':'This week')+'</div>':'');
+      box.appendChild(c); fit(c);});
+    [...dots.children].forEach((d,i)=>d.classList.toggle('on',i===pg));
+  }
+  if(!pages.length){ const f=new URLSearchParams(); if(q.get('line')) f.set('line',q.get('line')); location.replace('youth-night.html'+(f+''?'?'+f:'')); return; }
+  // "Play until it finishes": tell the Whisper Screens player when one full pass is over
+  let once=false; const tell=m=>{ if(parent!==window) try{ parent.postMessage({whisper:m},'*'); }catch(e){} };
+  addEventListener('message',e=>{ if(e.source===parent && e.data && e.data.whisper==='once') once=true; });
+  const finished=()=>{ tell('done'); return once; };
+  tell('willfinish');
+  (document.fonts?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2500))]):Promise.resolve()).then(()=>{ show(true);
+    if(pages.length<2) setTimeout(finished,20000);
+    let turns=0, held=false;
+    if(pages.length>1) setInterval(()=>{ if(held||(++turns%pages.length===0&&(held=finished()))) return; [...box.children].forEach((c,i)=>{c.style.animationDelay=(i*.1)+'s';c.classList.add('out');});
+      setTimeout(()=>{pg=(pg+1)%pages.length; show(false);},800); },10000);
+  });
+  const seg=(ev.length?ev.map(o=>o.e+' · '+MN[o.d.getMonth()]+' '+o.d.getDate()):['Youth Night','Bring a friend']).map(s=>s.toUpperCase()).join('  ★  ')+'  ★  ';
+  document.getElementById('tick').textContent=seg+seg;
+  // drifting color blobs (same as Youth Night)
+  const c=document.getElementById('blobs'),D=Math.min(devicePixelRatio||1,2),x=c.getContext('2d');let Wd,H;
+  const rs=()=>{Wd=frame.clientWidth;H=frame.clientHeight;c.width=Wd*D;c.height=H*D;x.setTransform(D,0,0,D,0,0);};addEventListener('resize',rs);rs();
+  const B=[['#ff4fa3',.2,.3],['#8a5cff',.75,.25],['#3df5c4',.6,.85],['#ff8a3d',.15,.9],['#4f7dff',.9,.7]].map(([c,x0,y0],i)=>({c,x0,y0,p:i*1.7}));
+  (function f(now){const t=now/1000;x.fillStyle='#12081f';x.fillRect(0,0,Wd,H);x.globalCompositeOperation='lighter';
+    B.forEach(b=>{const X=(b.x0+Math.sin(t*.13+b.p)*.12)*Wd,Y=(b.y0+Math.cos(t*.11+b.p)*.12)*H,R=Wd*.32;
+      const g=x.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,b.c+'88');g.addColorStop(1,b.c+'00');x.fillStyle=g;x.fillRect(0,0,Wd,H);});
+    x.globalCompositeOperation='source-over';requestAnimationFrame(f);})(0);
+})();
+</script>
+</body>
+</html>
