@@ -2,9 +2,9 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 12.1: TV hours and controls for each screen (needs screen.html 9.16 and rules version 7). Version 12.0: day buttons, so a slide or a playlist can be set for one day or any mix of days (needs screen.html 9.15). Version 11.9: Schedules page has an All schedules choice that shows what one screen really plays, hour by hour. Version 11.8: works at the new web address (whisperscreens.pages.dev) as well as on GitHub. Version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
+<!-- Client dashboard, version 12.2: made to fit a phone (page buttons at the bottom, one day at a time, one-tap Sold out); the computer layout is unchanged. Version 12.1: TV hours and controls for each screen (needs screen.html 9.16 and rules version 7). Version 12.0: day buttons, so a slide or a playlist can be set for one day or any mix of days (needs screen.html 9.15). Version 11.9: Schedules page has an All schedules choice that shows what one screen really plays, hour by hour. Version 11.8: works at the new web address (whisperscreens.pages.dev) as well as on GitHub. Version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -438,6 +438,96 @@
   .cgbox p { margin:4px 0 8px; color:var(--muted); } .cghit { display:table; margin:8px 0 2px; border:3px solid #F59E0B; border-radius:8px; padding:5px 12px; background:#fff; font-weight:700; }
   .nav { overflow-x:auto; scrollbar-width:none; } .nav button { white-space:nowrap; flex:none; }
   @media (max-width:1040px) { .nav button { padding-left:13px; padding-right:13px; } }
+  /* ---- version 12.2: phones. Nothing here touches the computer layout. ---- */
+  .ponly { display:none; }
+  .wdh.di { cursor:default; }
+  @media (max-width:640px) {
+    .ponly { display:block; }
+    body { font-size:16px; -webkit-text-size-adjust:100%; }
+    input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size:16px !important; min-height:46px; }
+    button, .btn, .mini, .ebtn, .icon { touch-action:manipulation; }
+    .btn, .mini, .ebtn, .icon, .arrow { min-height:44px; font-size:15px; }
+    .icon, .arrow { min-width:46px; font-size:18px; margin-right:0; }
+    .btn.small { min-height:44px; padding:8px 16px; font-size:15px; }
+    .note { font-size:14px; }
+    /* one slim bar at the top */
+    header { position:sticky; top:0; z-index:15; padding:calc(8px + env(safe-area-inset-top)) 14px 8px; }
+    .hdr { gap:10px; min-height:40px; } .hdr .mid { text-align:left; order:2; } .logo-r { order:3; }
+    .hdr h1 { font-size:19px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .hdr img { max-height:34px; max-width:102px; }
+    body.in header .sub, body.in header .who { display:none; }
+    main { padding:12px 14px calc(96px + env(safe-area-inset-bottom)); } #catalog { padding:6px 14px calc(96px + env(safe-area-inset-bottom)); }
+    /* the pages, within reach of a thumb */
+    .nav { position:fixed; left:0; right:0; bottom:0; z-index:16; margin:0; max-width:none; gap:0; overflow:visible; background:#fff; border-top:1px solid var(--line);
+           box-shadow:0 -4px 18px rgba(20,30,50,.08); padding:4px 4px calc(4px + env(safe-area-inset-bottom)); color:var(--muted); }
+    .nav button { flex:1 1 0; min-width:0; min-height:54px; padding:6px 2px 4px !important; font-size:12.5px; border-radius:10px; opacity:1; display:flex; flex-direction:column; align-items:center; gap:3px; }
+    .nav button svg { width:24px; height:24px; display:block; }
+    .nav button:hover { background:none; } .nav button.on { background:color-mix(in srgb, var(--brand) 10%, white); color:var(--brand); }
+    .nav button[data-p=calendar], .nav button[data-p=info], .nav button[data-p=people], .nav button[data-p=activity] { display:none !important; }
+    .nav button[data-p=menu] { order:3; } .nav button[data-p=screens] { order:2; } .nav button[data-p=catalog] { order:4; } #navMore { order:9; }
+    body.hasmenu .nav button[data-p=catalog] { display:none; }
+    .mlink { display:flex; align-items:center; gap:14px; width:100%; min-height:54px; background:none; border:0; border-bottom:1px solid var(--line); font:inherit; font-size:17px; font-weight:600; color:var(--text); text-align:left; padding:6px 2px; }
+    .mlink svg { width:24px; height:24px; color:var(--brand); flex:none; }
+    .mwho { padding:14px 2px 0; } .mwho .note { word-break:break-word; }
+    #p-playlists > .note, #p-schedules > .note, #p-screens > .note { display:none; }
+    /* playlists */
+    .pcols { gap:12px; } .plist { background:none; border:0; border-radius:0; overflow:visible; } .plist .pl { display:none; }
+    .pmob { display:flex; gap:8px; } .pmob select { flex:1; min-width:0; font-weight:700; } .pmob .btn { flex:none; font-weight:700; color:var(--brand); }
+    .phead { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; } .phead h2 { display:none; } .phead .mini { padding:0 2px; font-size:14px; }
+    .srow { flex-wrap:wrap; gap:10px 12px; padding:12px; } .srow .thumb, .srow .qthumb { order:0; } .srow .info { order:1; } .srow .switch { order:2; margin:0; } .srow .tools { order:3; width:100%; gap:8px; }
+    .srow .title { white-space:normal; font-size:16.5px; line-height:1.25; } .meta { font-size:13.5px; }
+    .srow .ebtn { flex:1; justify-content:center; }
+    .addrow { display:grid; grid-template-columns:1fr 1fr; } .addrow .primary { grid-column:1 / 3; } .addrow .btn { min-height:48px; } #newSched { grid-column:1 / 3; }
+    .check input, .picks input { width:24px; height:24px; margin-top:0; } .picks label { min-height:44px; font-size:16px; } .check { font-size:16px; }
+    label { font-size:14px; } .dayq button, .dayb button { min-height:44px; font-size:14px; }
+    details.more summary { padding:12px 0; font-size:15px; }
+    .editor > .actions, .rowform > .actions { position:sticky; bottom:calc(-18px - env(safe-area-inset-bottom)); background:inherit; padding:10px 0 calc(14px + env(safe-area-inset-bottom)); margin:12px 0 0; z-index:2; }
+    .editor > .actions { bottom:calc(63px + env(safe-area-inset-bottom)); } .pbox .rowform { background:#fff; }
+    .actions .btn { flex:1 1 auto; } .actions .btn.danger { margin-left:0; }
+    /* schedules: one day at a time */
+    #p-schedules.on { display:flex; flex-direction:column; } #p-schedules .addrow { order:2; }
+    .sched { padding:12px; display:flex; flex-wrap:wrap; gap:8px; } .sched > * { flex:1 1 100%; min-width:0; margin:0; } .cinfo, .cbtns { display:contents !important; } .cinfo .note { flex:1 1 100%; order:1; } .cbtns .btn { flex:1 1 40%; order:1; padding:8px 6px; } .cbtns .mini { flex:1 1 40%; order:7; }
+    .ctop { order:0; } .wwrap, .mgrid, .sched > table { order:2; } .clegend { order:3; } .ctip { order:4; } .setbtn { order:5; } .sset { order:6; }
+    .ctop h3 { display:none; } .spick { width:100%; } .vseg { width:100%; } .vseg button { flex:1; min-height:44px; font-size:15px; }
+    .cnav b { font-size:clamp(12.5px,3.7vw,15px); flex:1; white-space:nowrap; } .cnav { gap:3px; } .cnav .mini { padding:6px 7px; font-size:14px; } .cnav .arrow { min-width:40px; width:40px; }
+    .wwrap { overflow:visible; } .wgrid { min-width:0; grid-template-columns:repeat(7,minmax(0,1fr)); } .wgrid > .wdh:first-child { display:none; }
+    .wdh.di { cursor:pointer; padding:7px 0 8px; font-size:12px; border-radius:10px 10px 0 0; } .wdh.di big { font-size:19px; } .wdh.di.sel { background:color-mix(in srgb, var(--brand) 12%, white); color:var(--brand); box-shadow:inset 0 -3px 0 var(--brand); }
+    .wtimes { grid-column:1 / 2; margin-top:10px; } .wtimes div { padding-right:4px; white-space:nowrap; font-size:12px; } .wcol { display:none; margin-top:10px; } .wcol.sel { display:block; grid-column:2 / -1; }
+    .wev { font-size:15px; padding:7px 10px; } .wev small { font-size:13px; } .wev span { white-space:normal; }
+    .setbtn { display:flex; justify-content:space-between; align-items:center; font-weight:700; } .sset.shut { display:none; }
+    .srow2 { gap:3px; } .srow2 .side .ebtn { width:100%; justify-content:center; }
+    .mday { min-height:62px; padding:4px; } .mday .chip { font-size:0; height:7px; padding:0; }
+    table.rows, table.rows tbody { display:block; } table.rows tr { display:flex; flex-wrap:wrap; gap:4px 12px; padding:12px 0; border-top:1px solid var(--line); } table.rows tr:first-child { border-top:0; }
+    table.rows th { display:none; } table.rows tr:has(th) { display:none; } table.rows td { border:0; padding:0; font-size:15px; } table.rows td:first-child { flex:1 1 100%; font-weight:700; font-size:16.5px; }
+    table.rows td:last-child:not(:first-child) { flex:1 1 100%; display:flex; gap:8px; margin-top:6px; } table.rows td:last-child .ebtn { flex:1; justify-content:center; } table.rows .hide-s:not(:empty) { display:block; }
+    /* screens: what is happening first, settings after */
+    .scrs { grid-template-columns:minmax(0,1fr); } .scr { display:flex; flex-direction:column; padding:14px; } .scr > * { order:3; } .scr .top { order:0; font-size:18px; } .scr .st { font-size:13px; } .scr > .ln { order:1; font-size:14.5px; } .scr > .tvbox { order:2; font-size:15px; } .scr > .btn.primary { order:2; }
+    .scr .btn { font-size:15px; } .scr .acts .btn { flex:1 1 auto; padding:8px 10px; white-space:nowrap; margin-left:0 !important; } .limitbar .btn { width:100%; min-height:48px; } .meter { flex:1; }
+    .tvday { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .tvtime input { min-width:0; padding:8px 4px !important; } .tvtick, .tvway { font-size:16px; } .tvnow .btn { width:100%; min-height:52px; font-size:17px; } .tvpic { max-width:none !important; }
+    /* menu boards: a short line for each item, opened to change it */
+    #p-menu .mboard { padding:14px 12px; } .pmrow { display:block !important; border:1px solid var(--line); border-radius:12px; background:#fff; padding:0 10px; }
+    .pmhead { display:flex; align-items:center; gap:10px; min-height:58px; } .pmname { flex:1; min-width:0; min-height:54px; background:none; border:0; padding:4px 0; text-align:left; font:inherit; font-size:16.5px; font-weight:700; color:var(--text); }
+    .pmname small { display:block; font-weight:400; font-size:14px; color:var(--muted); margin-top:1px; } .pmname::after { content:"✎ Edit"; float:right; color:var(--brand); font-size:14.5px; margin-top:-18px; } .pmrow:not(.shut) .pmname::after { content:"Done"; }
+    .pmso { flex:none; min-height:44px; border:2px solid var(--line); background:#fff; color:var(--text); border-radius:10px; font:inherit; font-size:14px; font-weight:700; padding:0 12px; } .pmso.on { background:var(--bad); border-color:var(--bad); color:#fff; }
+    .pmrow.out .pmname { text-decoration:line-through; opacity:.6; }
+    .pmrow.shut > *:not(.pmhead) { display:none !important; } .pmrow > input, .pmrow > select { width:100% !important; text-align:left !important; } .pmrow > input[type=checkbox] { display:none; } .pmrow .plab { display:block; font-size:14px; font-weight:600; color:var(--muted); margin:8px 0 3px; }
+    .pmrow .plab:has(+ input[style*="none"]), .pmrow .plab:has(+ input[type=checkbox]) { display:none; } .pmrow > .x { width:100%; min-height:44px; height:auto !important; margin:12px 0; font-size:0; color:var(--bad) !important; } .pmrow > .x::after { content:"Remove this item"; font-size:15px; }
+    #p-menu .thead, #p-menu .whead { display:none; } #p-menu .wtop { flex-wrap:wrap; } #p-menu .wtop input { flex:1 1 100% !important; } #p-menu .wtop .wtvsel { flex:1; } #p-menu .wprices select { flex:1; }
+    #p-menu .mboard > .actions .btn { flex:1 1 0; padding:8px 6px; } #p-menu .mboard > .actions { position:sticky; bottom:calc(63px + env(safe-area-inset-bottom)); background:var(--card); padding:10px 0; z-index:2; margin-bottom:0; }
+    html { scroll-padding:72px 0 150px; } #p-menu .wlbl { white-space:normal; } #p-menu .wsz { flex:1 1 80px; min-width:0; } #p-menu .wtop .icon { flex:0 0 46px; } #p-menu .wsec { padding:12px 10px; }
+    .trow .x, .tecard .x { min-width:44px; min-height:44px; } .tecard { padding-right:60px; }
+    /* catalog */
+    .cat-title { font-size:24px; } .tabs { flex-wrap:nowrap; overflow-x:auto; margin:10px -14px 14px; padding:0 14px; scrollbar-width:none; } .tab { flex:none; min-height:44px; }
+    .grid { grid-template-columns:1fr 1fr; gap:10px; } .tcard .tag, .tcard .sh { display:none; } .tcard .bd { padding:9px 10px 11px; } .tcard .nm { font-size:15px; line-height:1.25; }
+    .detail .left, .detail .right { flex-basis:100%; } .sw { min-height:46px; }
+    /* boxes slide up from the bottom and fill the width */
+    #panel { padding:0; align-items:flex-end; overflow:hidden; } .pbox, .pbox.wide { width:100%; max-height:92vh; max-height:92dvh; overflow-y:auto; border-radius:18px 18px 0 0; padding:0 16px calc(18px + env(safe-area-inset-bottom)); }
+    .phd { position:sticky; top:0; background:#fff; padding:12px 0 8px; z-index:4; } #ask { padding-top:8vh; }
+    .tform { max-height:none; overflow:visible; padding:0; } .tedit { display:flex; flex-direction:column; align-items:stretch; gap:8px; } .tprev { order:-1; position:sticky; top:64px; z-index:3; background:#fff; padding:0 5px 8px; } .ttv.tall { width:30%; }
+    #toast { bottom:calc(78px + env(safe-area-inset-bottom)); width:calc(100vw - 28px); font-size:15px; }
+    .calstep, .cg { gap:10px; } .calcard { padding:14px; } .pick, .linkbtn { min-height:48px; }
+    #viewer { padding:10px; }
+  }
 </style>
 </head>
 <body>
@@ -1399,6 +1489,7 @@
 
   /* ------------------------------------------------------------- render */
   function render() {
+    document.body.classList.add('in');
     var root = document.documentElement.style;
     root.setProperty('--brand', data.brand);
     root.setProperty('--brandText', data.brandText);
@@ -1428,12 +1519,46 @@
   }
   document.getElementById('nav').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    goPage(b.dataset.p);
+    if (b.id === 'navMore') { moreSheet(); return; }
+    goPage(b.dataset.p); window.scrollTo(0, 0);
   };
+  // Phones (version 12.2): small pictures for the page buttons, and a More button for the pages that don't fit in the bar.
+  var NAV_ICON = { playlists: 'M4 6h11M4 12h11M4 18h7M17 13l4 2.5-4 2.5z', schedules: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', screens: 'M3 5h18v11H3zM8 20h8', catalog: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+    menu: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4', more: 'M5 12h.01M12 12h.01M19 12h.01', calendar: 'M4 6h16v14H4zM4 10h16M8 14h3', info: 'M4 10l2-6h12l2 6M5 10v10h14V10M10 20v-5h4v5', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5a3 3 0 0 1 0 6M17.500 14.500c2.200.700 3.500 2.700 3.500 5.500', activity: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z' };
+  function navIcon(k) {
+    var v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.setAttribute('class', 'ponly'); p.setAttribute('d', NAV_ICON[k]);
+    [['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', k === 'more' ? '3.5' : '1.9'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']].forEach(function (a) { p.setAttribute(a[0], a[1]); });
+    v.appendChild(p); return v;
+  }
+  (function () {
+    var nav = document.getElementById('nav');
+    [].forEach.call(nav.children, function (b) { b.insertBefore(navIcon(b.dataset.p), b.firstChild); });
+    var m = el('button', 'ponly', 'More'); m.id = 'navMore'; m.type = 'button'; m.insertBefore(navIcon('more'), m.firstChild); nav.appendChild(m);
+  })();
+  function moreSheet() {
+    var box = el('div'), nav = document.getElementById('nav');
+    ['catalog', 'calendar', 'info', 'people', 'activity'].forEach(function (p) {
+      var b = nav.querySelector('[data-p="' + p + '"]');
+      if (b.style.display === 'none' || (p === 'catalog' && !document.body.classList.contains('hasmenu'))) return;
+      var l = el('button', 'mlink'); l.type = 'button'; l.appendChild(navIcon(p)); l.appendChild(document.createTextNode(b.textContent));
+      l.onclick = function () { closePanel(); goPage(p); window.scrollTo(0, 0); };
+      box.appendChild(l);
+    });
+    var who = el('div', 'mwho'); who.appendChild(el('p', 'note', 'Signed in as ' + data.signedInAs + (data.role === 'admin' ? ' · location admin' : ' · editor')));
+    if (data.places.length > 1) {
+      var sw = field(who, 'Location', el('select'));
+      data.places.forEach(function (p) { var o = el('option', null, p.name); o.value = p.id; sw.appendChild(o); }); sw.value = CLIENT;
+      sw.onchange = function () { location.href = location.pathname + '?c=' + encodeURIComponent(sw.value); };
+    }
+    var acts = el('div', 'actions'), out = el('button', 'btn', 'Sign out'); out.onclick = fb_signOutNow; acts.appendChild(out); who.appendChild(acts); box.appendChild(who);
+    openPanel('More', box);
+  }
   function goPage(p) {
     var wasCat = PAGE === 'catalog';
     PAGE = p;
     [].forEach.call(document.getElementById('nav').children, function (x) { x.classList.toggle('on', x.dataset.p === PAGE); });
+    document.getElementById('navMore').classList.toggle('on', ['calendar', 'info', 'people', 'activity'].indexOf(PAGE) > -1 || (PAGE === 'catalog' && document.body.classList.contains('hasmenu')));
     if (PAGE === 'catalog') {
       // The Catalog tab: browse everything, then add to any playlist.
       loadCatalog(function () {
@@ -1473,6 +1598,12 @@
       });
     };
     list.appendChild(add);
+    // Phones: one drop-down in place of the list
+    var pm = el('div', 'ponly pmob'), ps = el('select'), pn = el('button', 'btn', '+ New'); ps.setAttribute('aria-label', 'Playlist');
+    data.playlists.forEach(function (p) { var n = slidesOf(p.name).length, o = el('option', null, p.name + ' (' + n + (n === 1 ? ' slide)' : ' slides)')); o.value = p.name; ps.appendChild(o); });
+    if (CUR) ps.value = CUR;
+    ps.onchange = function () { CUR = ps.value; openKey = null; busy = false; renderPlaylists(); }; pn.onclick = add.onclick;
+    if (data.playlists.length) pm.appendChild(ps); pm.appendChild(pn); list.appendChild(pm);
     renderPlaylistBody();
   }
 
@@ -1744,6 +1875,7 @@
   document.getElementById('panelClose').onclick = closePanel;
   document.getElementById('panel').onclick = function (e) { if (e.target === this) closePanel(); };
 
+  var SETOPEN = false;              // phones: is the settings part of a schedule open?
   function renderSchedules() {
     var box = document.getElementById('schedList'); box.textContent = '';
     var sc = curSched();
@@ -1778,7 +1910,7 @@
           (we.getMonth() !== ws.getMonth() ? MONTHS[we.getMonth()].slice(0, 3) + ' ' : '') + we.getDate() + ', ' + we.getFullYear();
       } else label.textContent = MONTHS[ANCHOR.getMonth()] + ' ' + ANCHOR.getFullYear();
       prev.onclick = function () { shift(-1); }; next.onclick = function () { shift(1); };
-      today.onclick = function () { ANCHOR = new Date(); renderSchedules(); };
+      today.onclick = function () { ANCHOR = new Date(); PDAY = (ANCHOR.getDay() + 6) % 7; renderSchedules(); };
       nav.appendChild(prev); nav.appendChild(label); nav.appendChild(next); nav.appendChild(today);
       top.appendChild(nav);
     }
@@ -1786,7 +1918,10 @@
     if (!sc) { card.appendChild(el('div', 'empty', 'No schedules yet. Tap “+ New schedule” to make one.')); box.appendChild(card); return; }
 
     // Schedule settings, like Rise Vision: Distribution, Override, Dates
-    card.appendChild(settingsBlock(sc));
+    var sb = settingsBlock(sc), st = el('button', 'btn ponly setbtn', 'Schedule settings'), sa = el('span', null, SETOPEN ? '▴' : '▾');
+    sb.classList.toggle('shut', !SETOPEN); st.appendChild(sa);
+    st.onclick = function () { SETOPEN = !SETOPEN; sb.classList.toggle('shut', !SETOPEN); sa.textContent = SETOPEN ? '▴' : '▾'; };
+    card.appendChild(st); card.appendChild(sb);
 
     // What's playing, and the schedule's buttons
     var info = el('div', 'cinfo');
@@ -2037,7 +2172,7 @@
     nav.appendChild(prev);
     nav.appendChild(el('b', null, MONTHS[ws.getMonth()].slice(0, 3) + ' ' + ws.getDate() + ' – ' + (we.getMonth() !== ws.getMonth() ? MONTHS[we.getMonth()].slice(0, 3) + ' ' : '') + we.getDate() + ', ' + we.getFullYear()));
     nav.appendChild(next); nav.appendChild(tb); top.appendChild(nav);
-    prev.onclick = function () { shift(-1); }; next.onclick = function () { shift(1); }; tb.onclick = function () { ANCHOR = new Date(); renderSchedules(); };
+    prev.onclick = function () { shift(-1); }; next.onclick = function () { shift(1); }; tb.onclick = function () { ANCHOR = new Date(); PDAY = (ANCHOR.getDay() + 6) % 7; renderSchedules(); };
     card.appendChild(top);
 
     // The schedules this screen follows
@@ -2087,6 +2222,7 @@
       if (ymd(d) === todayStr) { var nl = el('div', 'wnow'); nl.style.top = ((now.getHours() * 60 + now.getMinutes()) / 60 * HH) + 'px'; col.appendChild(nl); }
       grid.appendChild(col);
     })(addDays(ws, i));
+    phoneDays(grid, ws);
     var wrap = el('div', 'wwrap'); wrap.appendChild(grid); card.appendChild(wrap);
     var lg = el('div', 'clegend');
     used.forEach(function (p) { var x = el('span'), sw = el('i'); sw.style.background = color(p); x.appendChild(sw); x.appendChild(document.createTextNode(p)); lg.appendChild(x); });
@@ -2121,6 +2257,14 @@
     return lg;
   }
 
+  // Phones show one day of the week; tapping a day at the top switches to it.
+  var PDAY = (new Date().getDay() + 6) % 7;
+  function phoneDays(grid, ws) {
+    var heads = [].slice.call(grid.querySelectorAll('.wdh')).slice(1), cols = grid.querySelectorAll('.wcol');
+    function pick(i) { PDAY = i; heads.forEach(function (h, k) { h.classList.toggle('sel', k === i); cols[k].classList.toggle('sel', k === i); }); }
+    heads.forEach(function (h, i) { h.classList.add('di'); h.onclick = function () { pick(i); }; });
+    pick(PDAY);
+  }
   // Week: days across, hours down, a colored block for each playlist.
   function weekView(sc) {
     var HH = 36, ws = weekStart(ANCHOR), todayStr = ymd(new Date());
@@ -2138,6 +2282,7 @@
     for (var hr = first; hr < 24; hr++) times.appendChild(el('div', null, hourText(hr)));
     grid.appendChild(times);
     for (i = 0; i < 7; i++) grid.appendChild(dayColumn(sc, addDays(ws, i), first, HH, todayStr));
+    phoneDays(grid, ws);
     var wrap = el('div', 'wwrap'); wrap.appendChild(grid); return wrap;
   }
   function dayColumn(sc, d, first, HH, todayStr) {
@@ -3408,10 +3553,26 @@
     var order = (CATALOG.templates || []).map(function (t) { return t.id; });
     return out.sort(function (a, b) { return order.indexOf(a.t.id) - order.indexOf(b.t.id); });
   }
+  // Phones: each menu item is one short line (name, price, Sold out). Tapping it opens the boxes to change it.
+  function phoneRow(row, labels, open) {
+    var ins = [].slice.call(row.querySelectorAll('input,select')), so = ins.filter(function (x) { return x.type === 'checkbox'; })[0];
+    ins.forEach(function (x, i) { row.insertBefore(el('span', 'ponly plab', labels[i] || ''), x); });
+    var head = el('div', 'ponly pmhead'), nm = el('button', 'pmname'), b = el('button', 'pmso', 'Sold out'); nm.type = b.type = 'button';
+    head.appendChild(nm); if (so) head.appendChild(b); row.insertBefore(head, row.firstChild);
+    row.classList.add('pmrow'); row.classList.toggle('shut', !open);
+    row._phone = function () {
+      var money = ins.slice(1).filter(function (x) { return x.type !== 'checkbox' && x.style.display !== 'none' && /^\$?\d[\d.,]*$/.test(x.value.trim()); }).map(function (x) { return x.value.trim(); }).join(' / ');
+      nm.textContent = ins[0].value || 'New item'; nm.appendChild(el('small', null, money || '\u00a0'));
+      b.classList.toggle('on', !!(so && so.checked)); b.setAttribute('aria-pressed', !!(so && so.checked)); row.classList.toggle('out', !!(so && so.checked));
+    };
+    nm.onclick = function () { row.classList.toggle('shut'); }; b.onclick = function () { so.click(); };
+    row.addEventListener('input', row._phone); row.addEventListener('change', row._phone); row._phone();
+  }
   function renderMenu() {
     var nb = document.querySelector('#nav button[data-p="menu"]');
     var boards = fb_menuBoards();
     if (nb) nb.style.display = boards.length ? '' : 'none';
+    document.body.classList.toggle('hasmenu', !!boards.length);
     if (!boards.length && PAGE === 'menu') goPage('playlists');
     var page = document.getElementById('p-menu'); if (!page) return;
     if (Object.keys(menuDraft).some(function (k) { return menuDraft[k]; }) && page.querySelector('.mboard')) return;
@@ -3576,7 +3737,7 @@
         var x = el('button', 'x', '✕'); x.type = 'button'; x.title = 'Remove'; row.appendChild(x);
         x.onclick = function () { rows.removeChild(row); dirty(); syncItems(); };
         row._get = function () { return [a.value, d.value, ps[0].value, ps[1].value, ps[2].value, so.checked ? '1' : '']; };
-        rows.appendChild(row); showMode(); syncItems();
+        rows.appendChild(row); phoneRow(row, ['Item', 'Description or choices', 'Price', 'Price', 'Price', 'Sold out'], !r.some(Boolean)); showMode(); syncItems();
       }
       function syncItems() { addI.style.display = rows.children.length >= WALL_MAX_ITEMS ? 'none' : ''; }
       addI.onclick = function () { addItem(); dirty(); var f = rows.lastChild && rows.lastChild.querySelector('input'); if (f) f.focus(); };
@@ -3601,7 +3762,7 @@
         var m = +mode.value;
         szIn.forEach(function (x, i) { x.style.display = m >= 2 && i < m ? '' : 'none'; });
         phs.forEach(function (sp, i) { sp.textContent = m === 1 ? (i ? '' : 'Price') : m >= 2 && i < m ? (szIn[i].value || 'Size ' + (i + 1)) : ''; sp.style.display = i < Math.max(m, 0) ? '' : 'none'; });
-        [].forEach.call(rows.children, function (row) { [].forEach.call(row.querySelectorAll('input.wpr'), function (p, i) { p.style.display = i < m ? '' : 'none'; }); });
+        [].forEach.call(rows.children, function (row) { [].forEach.call(row.querySelectorAll('input.wpr'), function (p, i) { p.style.display = i < m ? '' : 'none'; var lb = p.previousSibling; if (lb && lb.className === 'ponly plab') lb.textContent = m === 1 ? 'Price' : phs[i].textContent; }); if (row._phone) row._phone(); });
       }
       mode.addEventListener('change', showMode);
       szIn.forEach(function (x) { x.addEventListener('input', showMode); });
@@ -3736,6 +3897,7 @@
         var rm = el('button', 'x', '✕'); rm.type = 'button'; rm.title = 'Remove';
         rm.onclick = function () { holder.removeChild(row); sync(); };
         row.appendChild(rm); holder.appendChild(row); sync();
+        if (fd.flat && cols.length > 2) phoneRow(row, cols.map(function (c) { return c.label; }), !vals);
       }
       function sync() {
         var n = holder.children.length;
@@ -3857,6 +4019,7 @@
     ['lsign', 'lverify', 'lnone', 'lpick'].forEach(function (x) { document.getElementById(x).style.display = x === id ? '' : 'none'; });
   }
   function showLogin() {
+    document.body.classList.remove('in');
     fb_stopData(); data = null;
     document.getElementById('app').style.display = 'none';
     document.getElementById('nav').style.display = 'none';
