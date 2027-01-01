@@ -1501,7 +1501,7 @@
       "path": "calendar/events-calendar.html",
       "thumb": "thumbs/daily-events-calendar.png",
       "short": "What’s on now, next and all week",
-      "description": "Shows each event in very large type with a colorful picture to match, such as scissors for a haircut, while a calendar page flips to its day and the whole week runs along the bottom. On a busy day it switches to a list of today’s events. Past events drop off by themselves. Type the events yourself, or connect your Google Calendar on the Calendar tab.",
+      "description": "Shows each event in very large type while a calendar page flips to its day, with the whole week along the bottom. On a busy day it switches to a list of today’s events. Past events drop off by themselves. Type the events yourself, or connect your Google Calendar on the Calendar tab.",
       "clock": true,
       "message": false,
       "seconds": 60,
@@ -1614,22 +1614,6 @@
               "Always a list of the day’s events"
             ]
           ]
-        },
-        {
-          "p": "icons",
-          "label": "Event icons",
-          "type": "select",
-          "choices": [
-            [
-              "",
-              "Show a picture for each event"
-            ],
-            [
-              "off",
-              "No pictures"
-            ]
-          ],
-          "hint": "Picked from the words in the event’s name, such as scissors for “Haircut” or a cake for “Birthday.”"
         },
         {
           "p": "theme",
@@ -2570,7 +2554,7 @@
       "path": "church/events.html",
       "thumb": "thumbs/church-events.png",
       "short": "Your church calendar, three events at a time",
-      "description": "Upcoming events with dates and times, shown three at a time in large type.",
+      "description": "Upcoming events with dates and times, shown three at a time in large type. Reads your Events page, so a whole calendar can be imported once and shown here.",
       "clock": false,
       "message": false,
       "seconds": 30,
@@ -2584,12 +2568,66 @@
           "info": "name"
         },
         {
+          "p": "from",
+          "label": "Where the events come from",
+          "type": "select",
+          "always": true,
+          "listNote": true,
+          "def": "list",
+          "defIfHas": [
+            "events",
+            "typed"
+          ],
+          "choices": [
+            [
+              "list",
+              "Your Events page (one list for all your events slides)"
+            ],
+            [
+              "typed",
+              "Typed here, just for this slide"
+            ]
+          ]
+        },
+        {
+          "p": "weeks",
+          "label": "Show on screens",
+          "type": "select",
+          "def": "4",
+          "choices": [
+            [
+              "2",
+              "The next 2 weeks"
+            ],
+            [
+              "4",
+              "The next 4 weeks"
+            ],
+            [
+              "8",
+              "The next 8 weeks"
+            ],
+            [
+              "all",
+              "Everything coming up"
+            ]
+          ],
+          "hint": "If nothing falls in those weeks, the next 3 events still show."
+        },
+        {
+          "p": "groups",
+          "label": "Show on this screen",
+          "type": "groups",
+          "def": "all",
+          "hint": "Pick the groups this slide shows, from the Group column on the Events page."
+        },
+        {
           "p": "events",
-          "label": "Events",
+          "label": "Events typed for this slide",
           "type": "rows",
           "max": 8,
           "item": "event",
-          "hint": "Past events drop off the screen by themselves. If the list is empty, sample events show.",
+          "hint": "Past events drop off the screen by themselves.",
           "cols": [
             {
               "label": "Date",
@@ -2612,10 +2650,20 @@
               "label": "Note (optional)",
               "ph": "All are welcome",
               "w": 2
+            },
+            {
+              "label": "Group",
+              "ph": "Everyone"
             }
-          ]
+          ],
+          "when": {
+            "p": "from",
+            "is": "typed"
+          },
+          "dropHidden": true
         }
-      ]
+      ],
+      "events": true
     },
     {
       "id": "hymnal-events",
@@ -2624,7 +2672,7 @@
       "path": "church/hymnal-events.html",
       "thumb": "thumbs/church-hymnal-events.png",
       "short": "Events styled like a page from a hymnal",
-      "description": "A traditional, printed-page look for upcoming events.",
+      "description": "A traditional, printed-page look for upcoming events. Reads your Events page, so a whole calendar can be imported once and shown here.",
       "clock": false,
       "message": false,
       "seconds": 30,
@@ -2638,12 +2686,66 @@
           "info": "name"
         },
         {
+          "p": "from",
+          "label": "Where the events come from",
+          "type": "select",
+          "always": true,
+          "listNote": true,
+          "def": "list",
+          "defIfHas": [
+            "events",
+            "typed"
+          ],
+          "choices": [
+            [
+              "list",
+              "Your Events page (one list for all your events slides)"
+            ],
+            [
+              "typed",
+              "Typed here, just for this slide"
+            ]
+          ]
+        },
+        {
+          "p": "weeks",
+          "label": "Show on screens",
+          "type": "select",
+          "def": "4",
+          "choices": [
+            [
+              "2",
+              "The next 2 weeks"
+            ],
+            [
+              "4",
+              "The next 4 weeks"
+            ],
+            [
+              "8",
+              "The next 8 weeks"
+            ],
+            [
+              "all",
+              "Everything coming up"
+            ]
+          ],
+          "hint": "If nothing falls in those weeks, the next 3 events still show."
+        },
+        {
+          "p": "groups",
+          "label": "Show on this screen",
+          "type": "groups",
+          "def": "all",
+          "hint": "Pick the groups this slide shows, from the Group column on the Events page."
+        },
+        {
           "p": "events",
-          "label": "Events",
+          "label": "Events typed for this slide",
           "type": "rows",
           "max": 8,
           "item": "event",
-          "hint": "Past events drop off the screen by themselves. If the list is empty, sample events show.",
+          "hint": "Past events drop off the screen by themselves.",
           "cols": [
             {
               "label": "Date",
@@ -2666,10 +2768,20 @@
               "label": "Note (optional)",
               "ph": "All are welcome",
               "w": 2
+            },
+            {
+              "label": "Group",
+              "ph": "Everyone"
             }
-          ]
+          ],
+          "when": {
+            "p": "from",
+            "is": "typed"
+          },
+          "dropHidden": true
         }
-      ]
+      ],
+      "events": true
     },
     {
       "id": "countdown",
@@ -2871,7 +2983,7 @@
       "path": "church/youth-up-next.html",
       "thumb": "thumbs/church-youth-up-next.png",
       "short": "The next youth events, in the bold Youth Night style",
-      "description": "Shows only the church's youth events, three at a time, on bright tilted cards with a scrolling ticker. Past events drop off by themselves; with none coming up it plays the Youth Night promo.",
+      "description": "Shows only the church's youth events (the Group column of the Events page), three at a time, on bright tilted cards with a scrolling ticker. Past events drop off by themselves; with none coming up it plays the Youth Night promo.",
       "clock": false,
       "message": false,
       "seconds": 30,
@@ -2889,19 +3001,66 @@
           "max": 50
         },
         {
-          "p": "group",
-          "label": "Which group's events to show",
+          "p": "from",
+          "label": "Where the events come from",
+          "type": "select",
+          "always": true,
+          "listNote": true,
+          "def": "list",
+          "defIfHas": [
+            "events",
+            "typed"
+          ],
+          "choices": [
+            [
+              "list",
+              "Your Events page (one list for all your events slides)"
+            ],
+            [
+              "typed",
+              "Typed here, just for this slide"
+            ]
+          ]
+        },
+        {
+          "p": "weeks",
+          "label": "Show on screens",
+          "type": "select",
+          "def": "4",
+          "choices": [
+            [
+              "2",
+              "The next 2 weeks"
+            ],
+            [
+              "4",
+              "The next 4 weeks"
+            ],
+            [
+              "8",
+              "The next 8 weeks"
+            ],
+            [
+              "all",
+              "Everything coming up"
+            ]
+          ],
+          "hint": "If nothing falls in those weeks, the next 3 events still show."
+        },
+        {
+          "p": "groups",
+          "label": "Show on this screen",
+          "type": "groups",
           "def": "Youth",
-          "max": 30,
-          "hint": "Matches the Group column of the events list (Youth, Children, Men…)."
+          "hint": "Pick the groups this slide shows, from the Group column on the Events page."
         },
         {
           "p": "events",
-          "label": "Events",
+          "label": "Events typed for this slide",
           "type": "rows",
-          "max": 30,
+          "max": 12,
           "item": "event",
-          "hint": "Past events drop off the screen by themselves. If the list is empty, sample events show.",
+          "hint": "Past events drop off the screen by themselves.",
           "cols": [
             {
               "label": "Date",
@@ -2929,9 +3088,15 @@
               "label": "Group",
               "ph": "Youth"
             }
-          ]
+          ],
+          "when": {
+            "p": "from",
+            "is": "typed"
+          },
+          "dropHidden": true
         }
-      ]
+      ],
+      "events": true
     },
     {
       "id": "would-you-rather",
