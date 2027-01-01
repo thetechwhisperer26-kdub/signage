@@ -3408,6 +3408,30 @@
       ]
     },
     {
+      "id": "turning-the-tassel",
+      "category": "church",
+      "name": "Turning the Tassel (Graduates)",
+      "path": "church/turning-the-tassel.html",
+      "thumb": "thumbs/church-turning-the-tassel.png",
+      "short": "Spotlights every graduate, one at a time",
+      "description": "A tassel in the school colors swings across and turns each kindergarten photo into the graduation photo, then shows the name, school and what is next. Every tassel hangs together at the end. Shows sample names for now.",
+      "clock": false,
+      "message": false,
+      "seconds": 70
+    },
+    {
+      "id": "hanging-tassels",
+      "category": "church",
+      "name": "Hanging Tassels (Graduates)",
+      "path": "church/hanging-tassels.html",
+      "thumb": "thumbs/church-hanging-tassels.png",
+      "short": "Every graduate’s name under their own tassel",
+      "description": "All the graduates on one screen, each under a swaying tassel in their school colors, with names that glow gold one by one. Shows sample names for now.",
+      "clock": false,
+      "message": false,
+      "seconds": 15
+    },
+    {
       "id": "seasons",
       "category": "church",
       "name": "Seasons of the Church Year",
