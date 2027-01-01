@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Screens – Admin</title>
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
@@ -135,6 +135,44 @@
   .gbox { text-align:center; padding:30px; max-width:460px; }
   .glogo { height:90px; max-width:360px; object-fit:contain; }
   .gmsg { color:var(--bad); min-height:1.2em; }
+  /* ---- version 4.2: phones. Nothing here touches the computer layout. ---- */
+  .ponly { display:none; }
+  @media (max-width:640px) {
+    .ponly { display:block; } .donly, a.sbtn.donly { display:none; }
+    html { scroll-padding:72px 0 90px; } body { -webkit-text-size-adjust:100%; }
+    input:not([type=checkbox]), select, textarea { font-size:16px !important; min-height:46px; }
+    .sbtn, .btn { min-height:44px; font-size:15px; padding:10px 12px; touch-action:manipulation; text-align:center; } a.sbtn { display:inline-flex; align-items:center; justify-content:center; } .lk .sbtn { white-space:nowrap; } .lk .u { word-break:normal; overflow-wrap:break-word; }
+    header { position:sticky; top:0; z-index:15; padding:calc(7px + env(safe-area-inset-top)) 14px 7px; }
+    .top { flex-wrap:nowrap; gap:8px; } .top > div:first-child { min-width:0; } .hlogo { height:40px; max-width:calc(100vw - 232px); object-position:left; } header h1 { font-size:18px; } header .sub { display:none; }
+    .top .btn { padding:8px 10px; font-size:14px; white-space:nowrap; } .top .row { flex:none; gap:6px !important; }
+    nav { position:fixed; left:0; right:0; bottom:0; z-index:16; margin:0; gap:0; flex-wrap:nowrap; background:var(--panel); border-top:1px solid var(--line); box-shadow:0 -4px 18px rgba(0,0,0,.14); padding:4px 4px calc(4px + env(safe-area-inset-bottom)); }
+    nav button, html[data-theme=light] nav button { position:relative; flex:1 1 0; min-width:0; min-height:54px; padding:6px 2px 4px; font-size:13px; font-weight:700; border-radius:10px; opacity:1; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:3px; }
+    nav button svg { width:24px; height:24px; } nav button.on, html[data-theme=light] nav button.on { background:color-mix(in srgb, var(--blue) 16%, var(--panel)); color:var(--text); box-shadow:none; }
+    nav .badge { position:absolute; top:2px; left:calc(50% + 7px); margin:0; min-width:20px; }
+    main { padding:14px 14px calc(92px + env(safe-area-inset-bottom)); }
+    /* numbers in one short row */
+    .tiles { grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-bottom:16px; } .tile { padding:9px 4px; text-align:center; } .tile .num { font-size:25px; } .tile .lbl { font-size:12.5px; line-height:1.2; margin-top:2px; }
+    .cfilter, .chips { flex-wrap:nowrap; overflow-x:auto; margin:0 -14px 16px; padding:0 14px; scrollbar-width:none; } .chip { flex:none; min-height:44px; font-size:15px; }
+    .waitbox { padding:14px 12px; margin-bottom:18px; } .waitbox .hint { font-size:14px; margin-top:4px; }
+    .waitbox .row .sbtn { flex:1; min-height:48px; } .code { font-size:30px; }
+    .grid, .links { grid-template-columns:minmax(0,1fr); gap:10px; } .client { margin-bottom:24px; } .card { padding:14px; } .name { font-size:17px; } .state { font-size:13px; } .line { font-size:14.5px; overflow-wrap:anywhere; }
+    .card .btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; } .card .btns .sbtn { margin:0; } .card .btns .sbtn.go { order:-1; grid-column:1 / 3; min-height:48px; }
+    /* clients and links: the address itself is hidden, Open and Copy stay */
+    .hint { font-size:14.5px; } .secbar .btns { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; } .secbar .btns .go { grid-column:1 / 3; }
+    .ccard { padding:14px; } .ccard .client-head { align-items:flex-start; flex-direction:column; } .ccard .btns { width:100%; display:grid; grid-template-columns:1fr 1fr; } .cname { flex-wrap:wrap; } .cname h3 { font-size:18px; flex:1; } .cname .meta { flex-basis:100%; }
+    .steps { padding:12px 14px; font-size:15px; }
+    .lk { padding:12px; } .lk .url { display:none; } .lk .t { font-size:15.5px; } .lk .u { font-size:14px; } .lk .acts .sbtn { flex:1; }
+    .ccard .links { gap:0; border-top:1px solid var(--line); margin-top:12px; } .ccard .lk { flex-direction:row; align-items:center; background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:9px 0; gap:8px; } .ccard .lk:nth-child(2) .acts a { display:none; } .ccard .lk:last-child { border-bottom:0; padding-bottom:0; } .ccard .lk .t { flex:1; min-width:0; } .ccard .lk .acts { flex:none; margin:0; }
+    /* templates, two across */
+    .tbar label { width:100%; } .tbar input { flex:1; min-width:0; } #recat { width:100%; }
+    .tgrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .tbody { padding:9px 10px 10px; } .tbody .n { font-size:15px; flex:1; } .tbody .s { display:none; } .tbody .acts { flex-direction:column; gap:6px; } .tbody .acts .sbtn { margin:0; padding:8px 4px; }
+    /* boxes slide up from the bottom and fill the width */
+    #panel { padding:0; align-items:flex-end; overflow:hidden; } .pbox { width:100%; max-height:92vh; max-height:92dvh; overflow-y:auto; border-radius:18px 18px 0 0; padding:0 16px; border-width:1px 0 0; }
+    .phd { position:sticky; top:0; background:var(--panel); padding:10px 0 8px; z-index:2; gap:10px; } .form .flabel { font-size:15px; } .form .meta { font-size:14px; }
+    .form .btns { position:sticky; bottom:0; background:var(--panel); padding:10px 0 calc(14px + env(safe-area-inset-bottom)); margin-top:12px; z-index:2; } .form .btns .sbtn { flex:1; margin:0; min-height:48px; }
+    #viewer { padding:10px; } .vhead .sp { display:none; } .vhead .t, .vhead .m { flex-basis:100%; } .vhead { gap:6px 10px; } .vhead .sbtn { flex:1; }
+    #toast { bottom:calc(78px + env(safe-area-inset-bottom)); width:calc(100vw - 28px); text-align:center; font-size:15px; z-index:80; } .glogo { max-width:80vw; }
+  }
 </style>
 </head>
 <body>
@@ -147,10 +185,10 @@
     <div class="row" style="gap:10px"><button class="btn" id="theme" title="Switch between light and dark">Look: Auto</button><button class="btn" id="signOut">Sign out</button></div>
   </div>
   <nav id="nav">
-    <button data-p="screens" class="on">Screens<span class="badge" id="waitBadge" style="display:none"></span></button>
-    <button data-p="clients">Clients &amp; links</button>
-    <button data-p="templates">Templates</button>
-    <button data-p="links">My links</button>
+    <button data-p="screens" class="on"><svg class="ponly" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Screens<span class="badge" id="waitBadge" style="display:none"></span></button>
+    <button data-p="clients"><svg class="ponly" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10l2-6h12l2 6M5 10v10h14V10M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="donly">Clients &amp; links</span><span class="ponly">Clients</span></button>
+    <button data-p="templates"><svg class="ponly" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Templates</button>
+    <button data-p="links"><svg class="ponly" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.700 5.700l1.500-1.500" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>My links</button>
   </nav>
 </header>
 <main>
@@ -167,7 +205,8 @@
   </section>
   <section class="page" id="p-templates">
     <h2 class="sec">Template library</h2>
-    <p class="hint">Every template in your catalog. <b>Preview</b> opens it in a new tab &mdash; press F11 there for full screen. Pick a date to see how a seasonal screen looks on that day.</p>
+    <p class="hint donly">Every template in your catalog. <b>Preview</b> opens it in a new tab &mdash; press F11 there for full screen. Pick a date to see how a seasonal screen looks on that day.</p>
+    <p class="hint ponly">Every template in your catalog. <b>Preview</b> opens it in a new tab. Pick a date to see how a seasonal screen looks on that day.</p>
     <div class="tbar">
       <label for="pdate">Preview as of</label>
       <input type="date" id="pdate">
@@ -198,7 +237,7 @@
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
 <script>
-  /* Whisper Screens admin, version 4.1: Remove leaves a TV's key alone if it now belongs to another screen. Version 4: location admins and editors, screens allowed per location, screen count kept right, activity log. Version 3 (Firebase). Only thetechwhisperer26@gmail.com can use it; the locks in Firebase enforce that too. */
+  /* Whisper Screens admin, version 4.2: made to fit a phone (page buttons at the bottom, bigger buttons); the computer layout is unchanged. Version 4.1: Remove leaves a TV's key alone if it now belongs to another screen. Version 4: location admins and editors, screens allowed per location, screen count kept right, activity log. Version 3 (Firebase). Only thetechwhisperer26@gmail.com can use it; the locks in Firebase enforce that too. */
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var ADMIN_EMAIL = 'thetechwhisperer26@gmail.com';
   var SITE = new URL('./', location.href).href;                       // https://thetechwhisperer26-kdub.github.io/signage/
@@ -254,7 +293,7 @@
   function linkBox(title, url, missing) {
     var b = el('div', 'lk'); b.appendChild(el('div', 't', title));
     if (!url) { b.appendChild(el('div', 'u', missing)); return b; }
-    b.appendChild(el('div', 'u', url));
+    b.appendChild(el('div', 'u url', url));
     var acts = el('div', 'acts'); acts.appendChild(openBtn(url));
     var c = el('button', 'sbtn', 'Copy'); c.onclick = function () { copy(url); }; acts.appendChild(c);
     b.appendChild(acts); return b;
@@ -273,11 +312,13 @@
       .filter(function (e, i, a) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && a.indexOf(e) === i; });
   }
 
+  function isPhone() { return !!window.matchMedia && matchMedia('(max-width:640px)').matches; }
   /* tabs */
   document.getElementById('nav').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
     [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
     [].forEach.call(document.querySelectorAll('.page'), function (p) { p.classList.toggle('on', p.id === 'p-' + b.dataset.p); });
+    if (isPhone()) window.scrollTo(0, 0);
   };
 
   /* pop-up box for forms */
@@ -511,7 +552,7 @@
     c.appendChild(el('div', 'line', 'Code ' + s.code + (s.version ? ' · player ' + s.version : '')));
     var btns = el('div', 'btns');
     // Open: brings this screen back up on the computer that runs it (its pairing is kept in that browser).
-    var op = el('a', 'sbtn', 'Open ↗'); op.title = 'Bring this screen back up on the same computer, without pairing again';
+    var op = el('a', 'sbtn donly', 'Open ↗'); op.title = 'Bring this screen back up on the same computer, without pairing again';
     op.href = SITE + 'screen.html' + (s.slot ? '?s=' + encodeURIComponent(s.slot) : ''); op.target = '_blank'; op.rel = 'noopener';
     btns.appendChild(op);
     if (s.online && s.showing) {
@@ -604,11 +645,13 @@
       var steps = el('div', 'steps'); steps.dataset.id = c.id; if (open[c.id]) steps.classList.add('on');
       steps.appendChild(el('b', null, 'Adding a screen for ' + c.name));
       var ol = el('ol');
-      ol.appendChild(el('li', null, 'Testing on this computer? A new tab just opened with a brand-new screen and its 6-character code, even if this browser already runs a screen.'));
+      ol.appendChild(el('li', 'donly', 'Testing on this computer? A new tab just opened with a brand-new screen and its 6-character code, even if this browser already runs a screen.'));
       ol.appendChild(el('li', null, 'For a real TV: on the TV, open the Player link below (Copy, then email or text it to yourself). The TV shows its own code and remembers it after restarts.'));
       ol.appendChild(el('li', null, 'Come back to the Screens page here. The code appears under “New screens waiting for approval.” Pick ' + c.name + ', type a name and click Approve. (A location admin can also pair it from their own dashboard: Screens → Pair a new screen.)'));
       steps.appendChild(ol); k.appendChild(steps);
+      // On a phone, opening the player would turn the phone itself into a screen, so only the steps open there.
       add.onclick = function () {
+        if (isPhone()) { steps.classList.toggle('on'); return; }
         var ln = openBtn(c.player + '?new=1'); ln.style.display = 'none'; document.body.appendChild(ln); ln.click(); ln.remove();
         steps.classList.add('on');
       };
