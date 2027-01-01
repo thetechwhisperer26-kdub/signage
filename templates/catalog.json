@@ -2849,6 +2849,75 @@
       ]
     },
     {
+      "id": "youth-up-next",
+      "category": "church",
+      "name": "Youth Up Next",
+      "path": "church/youth-up-next.html",
+      "thumb": "thumbs/church-youth-up-next.png",
+      "short": "The next youth events, in the bold Youth Night style",
+      "description": "Shows only the church's youth events, three at a time, on bright tilted cards with a scrolling ticker. Past events drop off by themselves; with none coming up it plays the Youth Night promo.",
+      "clock": false,
+      "message": false,
+      "seconds": 30,
+      "fields": [
+        {
+          "p": "title",
+          "label": "Big words at the top",
+          "def": "Youth Up Next",
+          "max": 24
+        },
+        {
+          "p": "line",
+          "label": "Line under it",
+          "def": "Grades 6–12 · Everybody's welcome",
+          "max": 50
+        },
+        {
+          "p": "group",
+          "label": "Which group's events to show",
+          "def": "Youth",
+          "max": 30,
+          "hint": "Matches the Group column of the events list (Youth, Children, Men…)."
+        },
+        {
+          "p": "events",
+          "label": "Events",
+          "type": "rows",
+          "max": 30,
+          "item": "event",
+          "hint": "Past events drop off the screen by themselves. If the list is empty, sample events show.",
+          "cols": [
+            {
+              "label": "Date",
+              "kind": "date"
+            },
+            {
+              "label": "Time",
+              "ph": "6:00 PM"
+            },
+            {
+              "label": "Event",
+              "ph": "Lock-In",
+              "w": 2
+            },
+            {
+              "label": "Place",
+              "ph": "Gym"
+            },
+            {
+              "label": "Note (optional)",
+              "ph": "Bring a sleeping bag",
+              "w": 2
+            },
+            {
+              "label": "Group",
+              "ph": "Youth"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "would-you-rather",
       "category": "church",
       "name": "Would You Rather",
