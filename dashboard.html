@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Screens</title>
-<!-- Client dashboard, version 12.3: Calendar page explains the birthdays choice in calendar helper version 2. Version 12.2: made to fit a phone (page buttons at the bottom, one day at a time, one-tap Sold out); the computer layout is unchanged. Version 12.1: TV hours and controls for each screen (needs screen.html 9.16 and rules version 7). Version 12.0: day buttons, so a slide or a playlist can be set for one day or any mix of days (needs screen.html 9.15). Version 11.9: Schedules page has an All schedules choice that shows what one screen really plays, hour by hour. Version 11.8: works at the new web address (whisperscreens.pages.dev) as well as on GitHub. Version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
+<!-- Client dashboard, version 12.4: Events page, one Events list for all events slides, typed or imported from a spreadsheet, with groups (needs screen.html 9.17 and rules version 8). Version 12.3: Calendar page explains the birthdays choice in calendar helper version 2. Version 12.2: made to fit a phone (page buttons at the bottom, one day at a time, one-tap Sold out); the computer layout is unchanged. Version 12.1: TV hours and controls for each screen (needs screen.html 9.16 and rules version 7). Version 12.0: day buttons, so a slide or a playlist can be set for one day or any mix of days (needs screen.html 9.15). Version 11.9: Schedules page has an All schedules choice that shows what one screen really plays, hour by hour. Version 11.8: works at the new web address (whisperscreens.pages.dev) as well as on GitHub. Version 11.7: "Choose a picture" button in the Edit box; pictures are kept in the business's private area. Version 11.6: Calendar tab (Google Calendar through a helper in the client's own Google account). Version 11.5: Remove works for screens paired before version 11.4, "Taking longer than usual" reload button. Version 11.4: location admins and editors, People and Activity pages, pair and remove screens (up to the number allowed), switch between locations. Version 11.3: Menu page, screens turned sideways, video sliders. Version 11.2: Church info / Business info. Version 11.1: Catalog tab. Version 11 (Firebase): sign in with Google or email and password, live updates. Version 10.1: lasting error messages, move screens before deleting a schedule, "instead of / after" question, play order. Version 10: Rise-style schedule settings (Override, Distribution, Dates), calendar (week, month, list), playlists, screens, catalog -->
 <link rel="icon" href="brand/whisper-icon.png">
 <style>
   :root { --brand:#1F6FEB; --brandText:#FFFFFF; --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
@@ -528,13 +528,36 @@
     .calstep, .cg { gap:10px; } .calcard { padding:14px; } .pick, .linkbtn { min-height:48px; }
     #viewer { padding:10px; }
   }
+  /* Events page and Import box (version 12.4) */
+  #p-events .mboard { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin:14px 0; }
+  .evbar { margin:8px 0 4px; } .evtag { display:inline-block; border-radius:999px; padding:2px 10px; font-size:13px; font-weight:700; white-space:nowrap; }
+  .evgroups { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:4px 0 10px; }
+  .evchip { font:inherit; font-weight:600; font-size:15px; border:2px solid var(--line); background:#fff; color:var(--text); border-radius:999px; padding:7px 14px; cursor:pointer; }
+  .evchip.on { border-color:var(--brand); background:#EEF4FF; } .evnote .linkbtn { margin-left:4px; }
+  .imp .imptabs { display:flex; gap:8px; margin:12px 0; } .imptab { flex:1; font:inherit; font-weight:700; padding:12px 14px; border-radius:12px; border:2px solid var(--line); background:#fff; cursor:pointer; text-align:left; color:var(--text); }
+  .imptab small { display:block; font-weight:400; color:var(--muted); margin-top:3px; } .imptab.on { border-color:var(--brand); background:#EEF4FF; }
+  .impdrop { display:block; border:2px dashed #AFC6F2; border-radius:14px; padding:30px 16px; text-align:center; background:#F8FAFF; cursor:pointer; }
+  .impdrop.over { background:#EEF4FF; border-color:var(--brand); } .impdrop b { display:block; font-size:17px; margin-bottom:6px; }
+  .imppaste { width:100%; min-height:160px; font:14px/1.45 Consolas,Menlo,monospace; border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .impfound { display:flex; gap:10px; flex-wrap:wrap; margin:6px 0 12px; } .imppill { border-radius:999px; padding:5px 13px; font-weight:700; font-size:14px; }
+  .imppill.g { background:#DCFCE7; color:#166534; } .imppill.r { background:#FEE2E2; color:#991B1B; } .imppill.y { background:#FEF3C7; color:#92400E; }
+  .impmap { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; background:#F8FAFC; border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:12px; }
+  .impmap label { font-size:13px; color:var(--muted); display:block; margin:0 0 4px; } .impmap select { width:100%; } .impmap small { display:block; font-size:12px; margin-top:3px; }
+  .impmap small.ok { color:var(--good); } .impmap small.no { color:var(--muted); }
+  .impprev { max-height:320px; overflow:auto; border:1px solid var(--line); border-radius:12px; } .impprev table { width:100%; border-collapse:collapse; font-size:14px; }
+  .impprev th { position:sticky; top:0; background:#fff; text-align:left; color:var(--muted); font-size:12px; text-transform:uppercase; padding:7px; border-bottom:1px solid var(--line); }
+  .impprev td { padding:7px; border-bottom:1px solid var(--line); vertical-align:top; } .impprev tr.bad td { background:#FEF2F2; } .impprev tr.past td { color:#9CA3AF; }
+  .impprev td.why { color:var(--bad); font-weight:600; font-size:13px; } .impprev td.pastnote { color:#9CA3AF; font-size:13px; }
+  .imphow { display:flex; gap:10px; margin:14px 0 4px; flex-wrap:wrap; } .imphow label { flex:1; min-width:220px; border:2px solid var(--line); border-radius:12px; padding:10px 12px; cursor:pointer; margin:0; }
+  .imphow label.on { border-color:var(--brand); background:#EEF4FF; } .imphow input { margin-right:8px; } .imphow small { display:block; color:var(--muted); padding-left:24px; }
+  @media (max-width:640px) { .imp .imptabs { flex-direction:column; } #p-events .thead { display:none !important; } }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap hdr"><div class="logo-l"><img id="wsLogo" alt="Whisper Screens"><span id="wsText">Whisper Screens</span></div><div class="mid"><h1 id="biz">Your screens</h1><div class="sub" id="sub">Loading&hellip;</div><div class="who" id="who"></div></div><div class="logo-r"><img id="clLogo" alt=""></div></div>
   <div class="nav" id="nav" style="display:none">
-    <button data-p="playlists" class="on">Playlists</button><button data-p="schedules">Schedules</button><button data-p="screens">Screens</button><button data-p="catalog">Catalog</button><button data-p="menu" style="display:none">Menu</button><button data-p="calendar">Calendar</button><button data-p="info">Business info</button><button data-p="people" style="display:none">People</button><button data-p="activity">Activity</button>
+    <button data-p="playlists" class="on">Playlists</button><button data-p="schedules">Schedules</button><button data-p="screens">Screens</button><button data-p="catalog">Catalog</button><button data-p="menu" style="display:none">Menu</button><button data-p="events" style="display:none">Events</button><button data-p="calendar">Calendar</button><button data-p="info">Business info</button><button data-p="people" style="display:none">People</button><button data-p="activity">Activity</button>
   </div>
 </header>
 <section id="login" class="login" style="display:none">
@@ -583,6 +606,7 @@
     <div class="scrs" id="screens"></div>
   </section>
   <section class="page" id="p-menu"></section>
+  <section class="page" id="p-events"></section>
   <section class="page" id="p-calendar"></section>
   <section class="page" id="p-info"></section>
   <section class="page" id="p-people"></section>
@@ -662,7 +686,7 @@
   var TRANSITIONS = ['Fade', 'Slide from left', 'Slide from right', 'Wipe', 'Diagonal wipe', 'Circle reveal', 'Zoom in', 'Zoom out', 'None'];
   var OFFLINE_MIN = 12;           // a screen that hasn't reported in this long shows as offline (it reports every 5 minutes)
   var TEMPLATES = window.__EMU && window.__TEMPLATES ? window.__TEMPLATES : new URL('templates/', location.href).href;
-  var C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null, log: [], places: [], feeds: [], pics: [] }; // live copies of this client's data
+  var C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null, list: null, log: [], places: [], feeds: [], pics: [] }; // live copies of this client's data
   var unsub = [], loaded = false, USER = null;
 
   function fb_cref() { return db.collection('clients').doc(CLIENT); }
@@ -750,6 +774,7 @@
     deleteSlide: function (s) { return 'Deleted the slide ' + fb_q(s.name); },
     moveSlide: function (s) { return 'Moved the slide ' + fb_q(s.name); },
     saveSlideLink: function (s) { return 'Edited the words on ' + fb_q(s.name); },
+    saveEventsList: function (l) { return 'Saved the Events list (' + l.length + (l.length === 1 ? ' event)' : ' events)'); },
     saveInfo: function () { return 'Changed the business info'; },
     addUpload: function (x) { return 'Uploaded the picture ' + fb_q(x.name); },
     deleteUpload: function (id, name) { return 'Deleted the uploaded picture ' + fb_q(name); },
@@ -892,6 +917,15 @@
       var b = db.batch();
       list.forEach(function (x, k) { b.update(fb_cref().collection('slides').doc(x.row), { order: k + 1 }); });
       return b.commit();
+    },
+    // The Events list: every event, typed or imported, as one document (rules version 8).
+    saveEventsList: function (rows) {
+      if (!Array.isArray(rows) || rows.length > 500) throw new Error('The Events list holds up to 500 events.');
+      var text = JSON.stringify(rows.map(function (o) {
+        return { d: String(o.d || '').slice(0, 10), t: String(o.t || '').slice(0, 40), e: String(o.e || '').slice(0, 120), p: String(o.p || '').slice(0, 90), n: String(o.n || '').slice(0, 160), g: String(o.g || '').slice(0, 40) };
+      }));
+      if (text.length > 300000) throw new Error('That list is too long to save. Remove past events or shorten some notes.');
+      return fb_cref().collection('lists').doc('events').set({ events: text, count: rows.length, by: fb_me(), at: FV.serverTimestamp() }).then(function () { return true; });
     },
     // New words for a catalog screen (from the Edit box). Only the same template, only on your own site.
     saveSlideLink: function (s) {
@@ -1225,7 +1259,7 @@
   }
 
   /* ---------- live data ---------- */
-  function fb_stopData() { unsub.forEach(function (u) { try { u(); } catch (e) {} }); unsub = []; loaded = false; C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null, log: [], places: [], feeds: [], pics: [] }; }
+  function fb_stopData() { unsub.forEach(function (u) { try { u(); } catch (e) {} }); unsub = []; loaded = false; C = { client: null, slides: {}, playlists: {}, schedules: {}, screens: {}, info: null, list: null, log: [], places: [], feeds: [], pics: [] }; }
   var pendingRender = false;
   function fb_refresh() {
     if (!loaded) return;
@@ -1233,7 +1267,7 @@
     if (busy || document.querySelector('#newBox *')) {
       pendingRender = true;
       // A form is open on the Playlists or Schedules page: leave those alone, but keep the Screens page current.
-      try { renderScreens(); renderMenu(); renderInfo(); renderCalendar(); } catch (e) {}
+      try { renderScreens(); renderMenu(); renderEvents(); renderInfo(); renderCalendar(); } catch (e) {}
       return;
     }
     pendingRender = false;
@@ -1280,6 +1314,11 @@
       if (!loaded && d.metadata.fromCache) return;
       C.info = d.exists ? d.data() : null; fb_refresh();
     }, function () { C.info = null; }));
+    // The Events list (Events page, rules version 8). It never blocks the page.
+    unsub.push(fb_cref().collection('lists').doc('events').onSnapshot(function (d) {
+      if (!loaded && d.metadata.fromCache) return;
+      C.list = d.exists ? d.data() : null; if (loaded) { data = fb_buildData(); renderEvents(); }
+    }, function () { C.list = null; }));
     // Google Calendar events. They never block the page.
     unsub.push(db.collection('calendarFeeds').where('clientId', '==', CLIENT).onSnapshot(function (qs) {
       if (qs.metadata.fromCache && !qs.metadata.hasPendingWrites) return;
@@ -1501,7 +1540,7 @@
     pb.style.display = data.role === 'admin' ? '' : 'none';
     if (PAGE === 'people' && data.role !== 'admin') goPage('playlists');
     if (!CUR || !data.playlists.some(function (p) { return p.name === CUR; })) CUR = data.playlists.length ? data.playlists[0].name : null;
-    renderPlaylists(); renderSchedules(); renderScreens(); renderInfo(); renderMenu(); renderCalendar(); renderPeople(); renderActivity();
+    renderPlaylists(); renderSchedules(); renderScreens(); renderInfo(); renderMenu(); renderEvents(); renderCalendar(); renderPeople(); renderActivity();
   }
   function renderWho() {
     var who = document.getElementById('who');
@@ -1524,7 +1563,7 @@
   };
   // Phones (version 12.2): small pictures for the page buttons, and a More button for the pages that don't fit in the bar.
   var NAV_ICON = { playlists: 'M4 6h11M4 12h11M4 18h7M17 13l4 2.5-4 2.5z', schedules: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', screens: 'M3 5h18v11H3zM8 20h8', catalog: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
-    menu: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4', more: 'M5 12h.01M12 12h.01M19 12h.01', calendar: 'M4 6h16v14H4zM4 10h16M8 14h3', info: 'M4 10l2-6h12l2 6M5 10v10h14V10M10 20v-5h4v5', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5a3 3 0 0 1 0 6M17.500 14.500c2.200.700 3.500 2.700 3.500 5.500', activity: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z' };
+    menu: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4', more: 'M5 12h.01M12 12h.01M19 12h.01', calendar: 'M4 6h16v14H4zM4 10h16M8 14h3', events: 'M4 6h16v14H4zM4 10h16M8 14h2M12 14h2M16 14h2M8 17h2M12 17h2', info: 'M4 10l2-6h12l2 6M5 10v10h14V10M10 20v-5h4v5', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5a3 3 0 0 1 0 6M17.500 14.500c2.200.700 3.500 2.700 3.500 5.500', activity: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z' };
   function navIcon(k) {
     var v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.setAttribute('class', 'ponly'); p.setAttribute('d', NAV_ICON[k]);
@@ -1538,7 +1577,7 @@
   })();
   function moreSheet() {
     var box = el('div'), nav = document.getElementById('nav');
-    ['catalog', 'calendar', 'info', 'people', 'activity'].forEach(function (p) {
+    ['catalog', 'events', 'calendar', 'info', 'people', 'activity'].forEach(function (p) {
       var b = nav.querySelector('[data-p="' + p + '"]');
       if (b.style.display === 'none' || (p === 'catalog' && !document.body.classList.contains('hasmenu'))) return;
       var l = el('button', 'mlink'); l.type = 'button'; l.appendChild(navIcon(p)); l.appendChild(document.createTextNode(b.textContent));
@@ -1558,7 +1597,7 @@
     var wasCat = PAGE === 'catalog';
     PAGE = p;
     [].forEach.call(document.getElementById('nav').children, function (x) { x.classList.toggle('on', x.dataset.p === PAGE); });
-    document.getElementById('navMore').classList.toggle('on', ['calendar', 'info', 'people', 'activity'].indexOf(PAGE) > -1 || (PAGE === 'catalog' && document.body.classList.contains('hasmenu')));
+    document.getElementById('navMore').classList.toggle('on', ['events', 'calendar', 'info', 'people', 'activity'].indexOf(PAGE) > -1 || (PAGE === 'catalog' && document.body.classList.contains('hasmenu')));
     if (PAGE === 'catalog') {
       // The Catalog tab: browse everything, then add to any playlist.
       loadCatalog(function () {
@@ -3554,7 +3593,7 @@
     return out.sort(function (a, b) { return order.indexOf(a.t.id) - order.indexOf(b.t.id); });
   }
   // Phones: each menu item is one short line (name, price, Sold out). Tapping it opens the boxes to change it.
-  function phoneRow(row, labels, open) {
+  function phoneRow(row, labels, open, nameFn) {
     var ins = [].slice.call(row.querySelectorAll('input,select')), so = ins.filter(function (x) { return x.type === 'checkbox'; })[0];
     ins.forEach(function (x, i) { row.insertBefore(el('span', 'ponly plab', labels[i] || ''), x); });
     var head = el('div', 'ponly pmhead'), nm = el('button', 'pmname'), b = el('button', 'pmso', 'Sold out'); nm.type = b.type = 'button';
@@ -3562,7 +3601,8 @@
     row.classList.add('pmrow'); row.classList.toggle('shut', !open);
     row._phone = function () {
       var money = ins.slice(1).filter(function (x) { return x.type !== 'checkbox' && x.style.display !== 'none' && /^\$?\d[\d.,]*$/.test(x.value.trim()); }).map(function (x) { return x.value.trim(); }).join(' / ');
-      nm.textContent = ins[0].value || 'New item'; nm.appendChild(el('small', null, money || '\u00a0'));
+      if (nameFn) { var nmv = nameFn(ins); nm.textContent = nmv[0]; nm.appendChild(el('small', null, nmv[1] || '\u00a0')); }
+      else { nm.textContent = ins[0].value || 'New item'; nm.appendChild(el('small', null, money || '\u00a0')); }
       b.classList.toggle('on', !!(so && so.checked)); b.setAttribute('aria-pressed', !!(so && so.checked)); row.classList.toggle('out', !!(so && so.checked));
     };
     nm.onclick = function () { row.classList.toggle('shut'); }; b.onclick = function () { so.click(); };
@@ -3818,6 +3858,270 @@
     return card;
   }
 
+  /* ---------------------------------------------------------- Events page (version 12.4) */
+  // One Events list for the whole location, typed here or imported from a spreadsheet. Every events slide
+  // (Upcoming Events, Hymnal Page Events, Youth Up Next) reads it through the player, so a church enters its calendar once.
+  // It lives in Firebase at clients/<location>/lists/events (rules version 8), never in a slide's link, so it can hold hundreds of events.
+  var EV_COLS = [{ label: 'Date', kind: 'date', w: 1.45 }, { label: 'Time', ph: '6:30 PM' }, { label: 'Event', ph: 'Wednesday Night Supper', w: 2 },
+    { label: 'Place', ph: 'Fellowship Hall', w: 1.3 }, { label: 'Note (optional)', ph: '', w: 2 }, { label: 'Group', ph: 'Everyone' }];
+  var EV_MAX = 500, evDraft = false;
+  function evList() { try { var l = JSON.parse((C.list && C.list.events) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function evToday() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function evNice(ymd) { var d = calDay(ymd); return d ? d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined }) : ymd; }
+  function evMins(t) { var m = String(t || '').match(/^(\d{1,2}):(\d{2})\s*([AaPp])?/); if (!m) return 0; var h = +m[1] % 12; if (m[3] ? /p/i.test(m[3]) : +m[1] >= 12) h += 12; return h * 60 + +m[2]; }
+  function evSort(l) { return l.slice().sort(function (a, b) { return (a.d || '9').localeCompare(b.d || '9') || evMins(a.t) - evMins(b.t); }); }
+  function evKey(o) { return [o.d, evMins(o.t), String(o.e || '').toLowerCase().trim()].join('|'); }
+  function evGroups() {
+    var s = {}; evList().forEach(function (o) { var g = String(o.g || '').trim() || 'Everyone'; s[g.toLowerCase()] = s[g.toLowerCase()] || g; });
+    return Object.keys(s).sort().map(function (k) { return s[k]; });
+  }
+  // Slides that show the Events list.
+  function evSlides() { return (data ? data.slides : []).filter(function (s) { var t = s.type === 'Presentation' && templateForLink(s.link); return t && t.events; }); }
+  // Does this events slide read the Events list (rather than its own typed events)? Same rule as the slides themselves.
+  function evUsesList(s) { try { var q = new URL(s.link).searchParams; return (q.get('from') || (q.get('events') || q.get('data') ? 'typed' : 'list')) === 'list'; } catch (e) { return false; } }
+  var GROUP_COLORS = { youth: ['#FCE7F3', '#9D174D'], children: ['#DCFCE7', '#166534'], men: ['#DBEAFE', '#1E40AF'], ladies: ['#EDE9FE', '#5B21B6'], women: ['#EDE9FE', '#5B21B6'], seniors: ['#FEF3C7', '#92400E'] };
+  function groupTag(g) { g = String(g || '').trim() || 'Everyone'; var c = GROUP_COLORS[g.toLowerCase()] || ['#F1F5F9', '#334155']; var s = el('span', 'evtag', g); s.style.background = c[0]; s.style.color = c[1]; return s; }
+
+  function renderEvents() {
+    var nb = document.querySelector('#nav button[data-p="events"]'), all = evSlides(), slides = all.filter(evUsesList), list = evList();
+    if (nb) nb.style.display = all.length || list.length ? '' : 'none';
+    var page = document.getElementById('p-events'); if (!page || !data) return;
+    if (evDraft && page.querySelector('.evform')) return; // someone is typing: don't wipe it
+    page.textContent = '';
+    page.appendChild(el('h1', 'calh', 'Your events'));
+    page.appendChild(el('p', 'note', 'One list for all your events slides. Import the calendar you already have, or type events here. Each events slide picks which groups and how many weeks ahead it shows (✎ Edit the words on that slide). Past events drop off the screens by themselves.'));
+    var today = evToday(), up = list.filter(function (o) { return o.d >= today; }).length;
+    var card = el('div', 'mboard'), head = el('div', 'mhead');
+    head.appendChild(el('h2', null, list.length ? list.length + (list.length === 1 ? ' event' : ' events') + ' · ' + up + ' coming up' : 'No events yet'));
+    head.appendChild(el('span', 'note', slides.length ? 'Used by ' + slides.map(function (s) { return s.name + ' (' + s.playlist + ')'; }).join(', ') :
+      (all.length ? 'Your events slides use their own typed events right now. To use this list, open one, choose ✎ Edit the words, and pick “Your Events page”.' : 'No events slide yet. Add Upcoming Events, Hymnal Page Events or Youth Up Next from the Catalog.')));
+    card.appendChild(head);
+    var bar = el('div', 'actions evbar'), imp = el('button', 'btn primary', '⬆ Import events from a file'), past = el('button', 'btn', 'Remove past events');
+    imp.type = past.type = 'button'; bar.appendChild(imp); if (list.length > up) bar.appendChild(past); card.appendChild(bar);
+    imp.onclick = function () { if (evDraft) { toastErr('Please save or undo your changes below first, then import.'); return; } openImport(); };
+    confirmBtn(past, 'Tap again to remove ' + (list.length - up) + ' past ' + (list.length - up === 1 ? 'event' : 'events'), function () {
+      evSave(list.filter(function (o) { return o.d >= today; }), 'Past events removed.');
+    });
+    if (C.list && C.list.by) card.appendChild(el('p', 'note', 'Last changed by ' + C.list.by + (C.list.at ? ' · ' + new Date(fb_ms(C.list.at)).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '')));
+    // The list itself, one card per event (the same boxes as the Edit box), sorted by date.
+    var form = el('div', 'tform mform evform'), enc = evSort(list).map(function (o) { return [o.d, o.t, o.e, o.p, o.n, o.g].map(function (v) { return clean(v, ['|', ';']); }).join('|'); }).join(';');
+    var get = buildField(form, { p: 'ev', label: 'Events', type: 'rows', item: 'event', max: EV_MAX, cols: EV_COLS, flat: true,
+      phoneName: function (ins) { return [ins[2].value || 'New event', [ins[0].value ? evNice(ins[0].value) : 'No date yet', ins[1].value, ins[5].value].filter(Boolean).join(' · ')]; } }, new URLSearchParams(enc ? { ev: enc } : {}));
+    ['input', 'change'].forEach(function (k) { form.addEventListener(k, function () { evDraft = true; }); });
+    form.addEventListener('click', function (e) { if (e.target.closest('button')) evDraft = true; });
+    card.appendChild(form);
+    var acts = el('div', 'actions'), save = el('button', 'btn primary', 'Save events'), undo = el('button', 'btn', 'Undo changes');
+    acts.appendChild(save); acts.appendChild(undo); card.appendChild(acts);
+    undo.onclick = function () { evDraft = false; renderEvents(); };
+    save.onclick = function () {
+      var rows = (get() || '').split(';').filter(Boolean).map(function (r) { var v = r.split('|'); return { d: v[0] || '', t: v[1] || '', e: v[2] || '', p: v[3] || '', n: v[4] || '', g: v[5] || '' }; });
+      var bad = rows.filter(function (o) { return !o.d || !o.e; })[0];
+      if (bad) { toastErr('Every event needs a date and a name. ' + (bad.e ? '“' + bad.e + '” has no date.' : 'One event has no name.')); return; }
+      save.disabled = true; save.textContent = 'Saving…';
+      evSave(rows, null, function () { save.disabled = false; save.textContent = 'Save events'; });
+    };
+    page.appendChild(card);
+  }
+  function evSave(rows, msg, fail, ok) {
+    rows = evSort(rows).map(function (o) { return { d: o.d, t: o.t || '', e: o.e, p: o.p || '', n: o.n || '', g: o.g || '' }; });
+    if (rows.length > EV_MAX) { toastErr('That’s ' + rows.length + ' events. The list holds up to ' + EV_MAX + '. Remove past events or split the file.'); if (fail) fail(); return; }
+    call('saveEventsList', [rows], function () {
+      evDraft = false; if (ok) ok(); toast(msg || 'Events saved. Your events slides show them within a few seconds.'); renderEvents();
+    }, fail);
+  }
+
+  /* --- Import box: a spreadsheet (Excel or .csv), or rows copied and pasted --- */
+  var xlsxLoading = null;
+  function needXLSX() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (!xlsxLoading) xlsxLoading = new Promise(function (ok, no) {
+      var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      s.onload = function () { window.XLSX ? ok(window.XLSX) : no(); }; s.onerror = function () { xlsxLoading = null; no(); };
+      document.head.appendChild(s);
+    });
+    return xlsxLoading;
+  }
+  var IMP_FIELDS = [
+    { k: 'd', label: 'Date', need: true, words: ['date', 'day', 'when', 'event date', 'start date', 'start'] },
+    { k: 't', label: 'Time', words: ['time', 'start time', 'starts', 'begins', 'hour'] },
+    { k: 'e', label: 'Event', need: true, words: ['event', 'title', 'name', 'what', 'event name', 'activity', 'subject'] },
+    { k: 'p', label: 'Place', words: ['place', 'location', 'where', 'room', 'venue'] },
+    { k: 'n', label: 'Note', words: ['note', 'notes', 'details', 'description', 'info', 'comments', 'more info'] },
+    { k: 'g', label: 'Group', words: ['group', 'ministry', 'audience', 'category', 'who', 'for'] }];
+  var IMP_MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, sept: 8, oct: 9, nov: 10, dec: 11 };
+  function impDate(v) {
+    var T = new Date(); T.setHours(0, 0, 0, 0);
+    function mk(y, mo, d, guess) {
+      if (mo < 0 || mo > 11 || d < 1 || d > 31) return null; var x = new Date(y, mo, d); if (x.getMonth() !== mo) return null;
+      if (guess) [y - 1, y + 1].forEach(function (yy) { var c = new Date(yy, mo, d); if (c.getMonth() === mo && Math.abs(c - T) < Math.abs(x - T)) x = c; }); // no year written: the nearest one
+      return x;
+    }
+    function yr(s) { if (!s) return T.getFullYear(); s = +s; return s < 100 ? 2000 + s : s; }
+    if (v === null || v === undefined || v === '') return null;
+    if (v instanceof Date && !isNaN(v)) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
+    if (typeof v === 'number' && v > 20000 && v < 80000) { var u = new Date(Math.round((v - 25569) * 864e5)); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()); }
+    var s = String(v).trim().toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g, '$1').replace(/^(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)[a-z]*\.?,?\s+/, ''), m;
+    if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return mk(+m[1], m[2] - 1, +m[3]);
+    if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/))) return mk(yr(m[3]), m[1] - 1, +m[2], !m[3]);
+    if ((m = s.match(/^([a-z]{3,9})\.?\s+(\d{1,2}),?(?:\s+(\d{4}))?$/))) { var k = m[1].indexOf('sept') === 0 ? 'sept' : m[1].slice(0, 3); if (IMP_MON[k] !== undefined) return mk(yr(m[3]), IMP_MON[k], +m[2], !m[3]); }
+    if ((m = s.match(/^(\d{1,2})\s+([a-z]{3,9})\.?,?(?:\s+(\d{4}))?$/)) && IMP_MON[m[2].slice(0, 3)] !== undefined) return mk(yr(m[3]), IMP_MON[m[2].slice(0, 3)], +m[1], !m[3]);
+    return null;
+  }
+  function impFmt(h, mi) { return (h % 12 || 12) + ':' + pad(mi) + ' ' + (h >= 12 ? 'PM' : 'AM'); }
+  function impTime(v) {
+    if (v === null || v === undefined || v === '') return { t: '' };
+    if (v instanceof Date) return { t: impFmt(v.getHours(), v.getMinutes()) };
+    if (typeof v === 'number' && v >= 0 && v < 1) { var mins = Math.round(v * 1440); return { t: impFmt(Math.floor(mins / 60), mins % 60) }; }
+    var raw = String(v).trim(), s = raw.toLowerCase();
+    if (/^(all day|tba|tbd|varies)$/.test(s)) return { t: s === 'all day' ? 'All day' : s.toUpperCase() };
+    if (s === 'noon') return { t: '12:00 PM' };
+    var m = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?|a|p)?/);
+    if (!m) return { t: raw, bad: true };
+    var h = +m[1], mi = +(m[2] || 0), ap = m[3] ? m[3][0] : null;
+    if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0;
+    if (!ap && h < 7) h += 12;             // "6:30" with no AM or PM: evening
+    if (h > 23 || mi > 59) return { t: raw, bad: true };
+    var rest = raw.slice(m[0].length).trim();
+    return { t: impFmt(h, mi) + (rest ? ' ' + rest : '') };
+  }
+  function impMap(head) {
+    var used = {}, map = {};
+    IMP_FIELDS.forEach(function (f) {
+      var best = -1;
+      head.forEach(function (h, i) { if (used[i] || best > -1) return; if (f.words.indexOf(String(h).trim().toLowerCase()) > -1) best = i; });
+      if (best < 0) head.forEach(function (h, i) { if (used[i] || best > -1) return; var x = String(h).trim().toLowerCase(); if (f.words.some(function (w) { return w.length > 2 && x.indexOf(w) > -1; })) best = i; });
+      if (best > -1) { map[f.k] = best; used[best] = true; }
+    });
+    return map;
+  }
+  function openImport() {
+    var box = el('div', 'imp'), s1 = el('div'), s2 = el('div'); s2.style.display = 'none';
+    box.appendChild(s1); box.appendChild(s2);
+    s1.appendChild(el('p', 'note', 'Bring in the events you already have. You’ll see everything before it’s saved. The file needs a row of headings at the top, like Date · Time · Event · Place · Group.'));
+    var tabs = el('div', 'imptabs'), tF = el('button', 'imptab on'), tP = el('button', 'imptab'); tF.type = tP.type = 'button';
+    tF.appendChild(document.createTextNode('📄 Upload a file')); tF.appendChild(el('small', null, 'Excel, or a Google Sheet downloaded as Excel (.xlsx) or .csv'));
+    tP.appendChild(document.createTextNode('📋 Copy and paste')); tP.appendChild(el('small', null, 'From Excel, Google Sheets, or a table in a Word document'));
+    tabs.appendChild(tF); tabs.appendChild(tP); s1.appendChild(tabs);
+    var pf = el('div'), pp = el('div'); pp.style.display = 'none'; s1.appendChild(pf); s1.appendChild(pp);
+    var drop = el('label', 'impdrop'), fin = el('input'); fin.type = 'file'; fin.accept = '.xlsx,.xls,.csv,.ods'; fin.style.display = 'none';
+    drop.appendChild(el('b', null, 'Drop your file here, or click to choose it')); drop.appendChild(el('span', 'note', 'Only the first tab of a workbook is read.')); drop.appendChild(fin); pf.appendChild(drop);
+    var ta = el('textarea', 'imppaste'); ta.placeholder = 'Highlight your events (with the headings row), copy, then click here and paste.'; pp.appendChild(ta);
+    var rd = el('button', 'btn primary', 'Read what I pasted'); rd.type = 'button'; var rda = el('div', 'actions'); rda.appendChild(rd); pp.appendChild(rda);
+    tF.onclick = function () { tF.className = 'imptab on'; tP.className = 'imptab'; pf.style.display = ''; pp.style.display = 'none'; };
+    tP.onclick = function () { tP.className = 'imptab on'; tF.className = 'imptab'; pp.style.display = ''; pf.style.display = 'none'; ta.focus(); };
+    ['dragover', 'dragenter'].forEach(function (k) { drop.addEventListener(k, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+    drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+    drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
+    fin.addEventListener('change', function () { if (fin.files[0]) readFile(fin.files[0]); fin.value = ''; });
+    function readFile(f) {
+      if (f.size > 8e6) { toastErr('That file is too big. Save just the events as Excel (.xlsx) or .csv and try again.'); return; }
+      drop.querySelector('b').textContent = 'Reading ' + f.name + '…';
+      needXLSX().then(function (X) {
+        var r = new FileReader();
+        r.onload = function () {
+          drop.querySelector('b').textContent = 'Drop your file here, or click to choose it';
+          try { var wb = X.read(r.result, { type: 'array', cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]]; fromGrid(X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }), f.name); }
+          catch (e) { toastErr('We couldn’t open that file. Save it as Excel (.xlsx) or .csv and try again.'); }
+        };
+        r.readAsArrayBuffer(f);
+      }, function () { drop.querySelector('b').textContent = 'Drop your file here, or click to choose it'; toastErr('The file reader didn’t load. Check your internet connection and try again, or use Copy and paste.'); });
+    }
+    rd.onclick = function () {
+      var t = ta.value.trim(); if (!t) { toastErr('Paste your events into the box first.'); return; }
+      var lines = t.split(/\r?\n/), sep = lines[0].indexOf('\t') > -1 ? '\t' : ',';
+      fromGrid(lines.map(function (l) { return l.split(sep).map(function (c) { return c.trim().replace(/^"|"$/g, ''); }); }), 'what you pasted');
+    };
+    var sheet = null, map = {}, parsed = [];
+    function fromGrid(grid, name) {
+      grid = grid.map(function (r) { return r.map(function (c) { return c === null || c === undefined ? '' : c; }); });
+      var hi = -1; grid.some(function (r, i) { if (r.filter(function (c) { return String(c).trim() !== ''; }).length >= 2) { hi = i; return true; } return false; });
+      if (hi < 0) { toastErr('We couldn’t find a row of headings. The first row should say what each column is, like Date, Time and Event.'); return; }
+      sheet = { head: grid[hi].map(function (h) { return String(h).trim() || '(no heading)'; }), rows: grid.slice(hi + 1).filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); }), name: name };
+      map = impMap(sheet.head); step2();
+    }
+    function build() {
+      var today = evToday();
+      parsed = sheet.rows.map(function (r) {
+        function g(k) { return map[k] === undefined ? '' : r[map[k]]; }
+        var d = impDate(g('d')), tm = impTime(g('t')), e = String(g('e')).trim();
+        var o = { d: d ? d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) : '', t: tm.t, e: e, p: String(g('p')).trim(), n: String(g('n')).trim(), g: String(g('g')).trim(), raw: g('d') };
+        if (!e) o.why = 'No event name';
+        else if (!d) o.why = String(g('d')).trim() ? 'Can’t read the date “' + String(g('d')).trim() + '”' : 'No date';
+        else if (tm.bad) o.why = 'Can’t read the time “' + tm.t + '”';
+        else if (o.d < today) o.past = true;
+        return o;
+      });
+    }
+    function step2() {
+      s1.style.display = 'none'; s2.style.display = ''; s2.textContent = '';
+      var p = el('p', 'note'); p.appendChild(document.createTextNode('From ')); p.appendChild(el('b', null, sheet.name));
+      p.appendChild(document.createTextNode('. We matched your columns below. If one is wrong, change it and the preview updates.')); s2.appendChild(p);
+      build();
+      var good = parsed.filter(function (o) { return !o.why && !o.past; }).length, pastN = parsed.filter(function (o) { return o.past; }).length, bad = parsed.filter(function (o) { return o.why; }).length;
+      var found = el('div', 'impfound');
+      found.appendChild(el('span', 'imppill g', '✓ ' + good + (good === 1 ? ' event' : ' events') + ' ready'));
+      if (pastN) found.appendChild(el('span', 'imppill y', pastN + ' already past (kept off the screens)'));
+      if (bad) found.appendChild(el('span', 'imppill r', '✕ ' + bad + (bad === 1 ? ' row needs' : ' rows need') + ' a fix'));
+      s2.appendChild(found);
+      var mp = el('div', 'impmap');
+      IMP_FIELDS.forEach(function (f) {
+        var c = el('div'), sel = el('select'), none = el('option', null, '— none —'); none.value = ''; sel.appendChild(none);
+        c.appendChild(el('label', null, f.label + (f.need ? ' (needed)' : '')));
+        sheet.head.forEach(function (h, i) { var o = el('option', null, 'Your column “' + h + '”'); o.value = String(i); sel.appendChild(o); });
+        sel.value = map[f.k] === undefined ? '' : String(map[f.k]);
+        sel.onchange = function () { if (sel.value === '') delete map[f.k]; else map[f.k] = +sel.value; step2(); };
+        c.appendChild(sel); c.appendChild(el('small', map[f.k] === undefined ? 'no' : 'ok', map[f.k] === undefined ? (f.k === 'g' ? 'not in your file: every event counts as Everyone' : 'not in your file') : '✓ matched'));
+        mp.appendChild(c);
+      });
+      s2.appendChild(mp);
+      var wrapT = el('div', 'impprev'), tb = el('table'), th = el('tr');
+      ['Date', 'Time', 'Event', 'Place', 'Note', 'Group', ''].forEach(function (h) { th.appendChild(el('th', null, h)); });
+      var thead = el('thead'); thead.appendChild(th); tb.appendChild(thead); var body = el('tbody'); tb.appendChild(body);
+      parsed.slice().sort(function (a, b) { return (!!a.why - !!b.why) || (a.d + String(evMins(a.t)).padStart(4, '0')).localeCompare(b.d + String(evMins(b.t)).padStart(4, '0')); }).forEach(function (o) {
+        var tr = el('tr', o.why ? 'bad' : o.past ? 'past' : '');
+        tr.appendChild(el('td', null, o.d ? evNice(o.d) : String(o.raw || ''))); tr.appendChild(el('td', null, o.t));
+        var te = el('td'); te.appendChild(el('b', null, o.e)); tr.appendChild(te);
+        tr.appendChild(el('td', null, o.p)); tr.appendChild(el('td', null, o.n)); var tg = el('td'); tg.appendChild(groupTag(o.g)); tr.appendChild(tg);
+        tr.appendChild(el('td', o.why ? 'why' : 'pastnote', o.why ? '✕ ' + o.why : o.past ? 'past' : ''));
+        body.appendChild(tr);
+      });
+      if (!parsed.length) { var er = el('tr'), ed = el('td', 'note', 'No rows found under the headings.'); ed.colSpan = 7; er.appendChild(ed); body.appendChild(er); }
+      wrapT.appendChild(tb); s2.appendChild(wrapT);
+      var have = evList(), how = el('div', 'imphow'), how1 = el('label', 'on'), how2 = el('label'), r1 = el('input'), r2 = el('input');
+      r1.type = r2.type = 'radio'; r1.name = r2.name = 'imphow'; r1.checked = true;
+      how1.appendChild(r1); how1.appendChild(el('b', null, 'Replace my list')); how1.appendChild(el('small', null, have.length ? 'Use only the events from this file (your ' + have.length + ' events now are replaced)' : 'Use the events from this file'));
+      how2.appendChild(r2); how2.appendChild(el('b', null, 'Add to my list')); how2.appendChild(el('small', null, 'Keep my ' + have.length + ' events and add these (exact repeats are skipped)'));
+      how.appendChild(how1); if (have.length) how.appendChild(how2);
+      [how1, how2].forEach(function (l) { l.onclick = function () { how1.classList.toggle('on', r1.checked); how2.classList.toggle('on', r2.checked); }; });
+      s2.appendChild(how);
+      var acts = el('div', 'actions'), back = el('button', 'btn', '◀ Choose a different file'), save = el('button', 'btn primary', good + pastN ? 'Save ' + (good + pastN) + ((good + pastN) === 1 ? ' event' : ' events') : 'Save events');
+      back.type = save.type = 'button'; save.disabled = !(good + pastN);
+      acts.appendChild(back); acts.appendChild(save); s2.appendChild(acts);
+      if (bad) s2.appendChild(el('p', 'note', 'Rows in red are skipped. Fix them in your file and import again, or add them by hand on the Events page.'));
+      back.onclick = function () { s2.style.display = 'none'; s1.style.display = ''; };
+      save.onclick = function () {
+        if (map.d === undefined || map.e === undefined) { toastErr('Please pick which of your columns is the Date and which is the Event.'); return; }
+        var keep = parsed.filter(function (o) { return !o.why; }).map(function (o) { return { d: o.d, t: o.t, e: o.e, p: o.p, n: o.n, g: o.g }; });
+        var out = keep, skipped = 0;
+        if (r2.checked) { var seen = {}; have.forEach(function (o) { seen[evKey(o)] = 1; }); out = have.slice(); keep.forEach(function (o) { if (seen[evKey(o)]) skipped++; else { seen[evKey(o)] = 1; out.push(o); } }); }
+        save.disabled = true; save.textContent = 'Saving…';
+        var added = keep.length - skipped;
+        evSave(out, !added ? 'Nothing new: all ' + skipped + (skipped === 1 ? ' event was' : ' events were') + ' already on your list.' :
+          '✓ ' + added + (added === 1 ? ' event' : ' events') + ' saved' + (skipped ? ' (' + skipped + ' already on your list, skipped)' : '') + '. Your events slides show them within a few seconds.', function () { save.disabled = false; save.textContent = 'Save events'; }, closePanel);
+      };
+    }
+    openPanel('Import events', box);
+    document.querySelector('#panel .pbox').classList.add('wide');
+  }
+
+  // Previews of the events slides ask for the Events list, the same way they do on a TV. Only our own slides get an answer.
+  window.addEventListener('message', function (e) {
+    if (!e.data || e.data.whisper !== 'list?' || e.origin !== location.origin || !loaded) return;
+    [].forEach.call(document.querySelectorAll('iframe'), function (f) {
+      if (f.contentWindow === e.source) e.source.postMessage({ whisper: 'list', events: C.list ? evList() : null }, location.origin);
+    });
+  });
+
   /* ---------------------------------------------------------- edit the words on a catalog screen */
   // Each template lists its words in catalog.json ("fields"). The words are saved in the slide's link,
   // which the template reads, so nothing in the template itself changes.
@@ -3860,11 +4164,37 @@
       rw.appendChild(rg); rw.appendChild(rv); rw.appendChild(center); form.appendChild(rw);
       if (fd.tallPreview) { rw.setAttribute('data-tall', '1'); lab.setAttribute('data-tall', '1'); }
       get = function () { return String(rg.value) === def ? null : String(rg.value); };
+    } else if (type === 'groups') {
+      // Which groups of the Events list this slide shows (Events page, version 12.4). "All groups", or any mix.
+      var gw = el('div', 'evgroups'); form.appendChild(gw);
+      var cur = (has ? raw : (fd.def || 'all')).split(',').map(function (g) { return g.trim(); }).filter(Boolean);
+      function gpaint() {
+        gw.textContent = '';
+        var names = evGroups(), low = names.map(function (n) { return n.toLowerCase(); });
+        cur.forEach(function (c) { if (c.toLowerCase() !== 'all' && low.indexOf(c.toLowerCase()) < 0) { names.push(c); low.push(c.toLowerCase()); } });
+        var all = cur.some(function (c) { return c.toLowerCase() === 'all'; }) || !cur.length;
+        ['All groups'].concat(names).forEach(function (n, i) {
+          var b = el('button', 'evchip', n); b.type = 'button';
+          var on = i === 0 ? all : !all && cur.some(function (c) { return c.toLowerCase() === n.toLowerCase(); });
+          b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+          b.onclick = function () {
+            if (i === 0) cur = ['all'];
+            else { cur = cur.filter(function (c) { return c.toLowerCase() !== 'all'; }); var k = cur.map(function (c) { return c.toLowerCase(); }).indexOf(n.toLowerCase()); if (k > -1) cur.splice(k, 1); else cur.push(n); if (!cur.length) cur = ['all']; }
+            gpaint(); form.dispatchEvent(new Event('change', { bubbles: true }));
+          };
+          gw.appendChild(b);
+        });
+        if (names.length <= 1) gw.appendChild(el('span', 'note', names.length ? ' Give events a Group on the Events page (Youth, Men…) to pick some here.' : ' Groups come from the Group column on the Events page.'));
+      }
+      gpaint();
+      get = function () { var all = !cur.length || cur.some(function (c) { return c.toLowerCase() === 'all'; }), v = all ? 'all' : cur.join(','); return v.toLowerCase() === String(fd.def || 'all').toLowerCase() ? null : v; };
     } else if (type === 'select') {
       var sel = el('select');
       fd.choices.forEach(function (c) { var o = el('option', null, c[1]); o.value = c[0]; sel.appendChild(o); });
-      sel.value = raw || ''; form.appendChild(sel);
-      get = function () { return sel.value || null; };
+      var sdef = fd.defIfHas && P.has(fd.defIfHas[0]) ? fd.defIfHas[1] : (fd.def || '');
+      sel.value = raw || sdef; if (sel.selectedIndex < 0) sel.selectedIndex = 0; form.appendChild(sel);
+      if (fd.listNote) { var ln = el('p', 'note evnote'); form.appendChild(ln); fd._note = ln; }
+      get = function () { return sel.value ? (fd.always || sel.value !== (fd.def || '') ? sel.value : null) : null; };
     } else {
       // A list of items (one box each), or rows with several boxes each.
       var sep = fd.sep || ';', join = fd.join || '|', cols = type === 'list' ? [{ label: fd.item, ph: '' }] : fd.cols;
@@ -3897,7 +4227,7 @@
         var rm = el('button', 'x', '✕'); rm.type = 'button'; rm.title = 'Remove';
         rm.onclick = function () { holder.removeChild(row); sync(); };
         row.appendChild(rm); holder.appendChild(row); sync();
-        if (fd.flat && cols.length > 2) phoneRow(row, cols.map(function (c) { return c.label; }), !vals);
+        if (fd.flat && cols.length > 2) phoneRow(row, cols.map(function (c) { return c.label; }), !vals, fd.phoneName);
       }
       function sync() {
         var n = holder.children.length;
@@ -3945,12 +4275,26 @@
       var g = buildField(bx, fd, P); boxes[fd.p] = g; if (fd.when) conds.push([bx, fd.when]);
       return g;
     });
-    function showWhen() { conds.forEach(function (c) { c[0].style.display = (boxes[c[1].p]() || '') === c[1].is ? '' : 'none'; }); }
+    function showWhen() {
+      conds.forEach(function (c) { c[0].style.display = (boxes[c[1].p]() || '') === c[1].is ? '' : 'none'; });
+      t.fields.forEach(function (fd) {
+        if (!fd.listNote || !fd._note) return;
+        var on = (boxes[fd.p]() || '') === 'list', n = fd._note; n.textContent = ''; n.style.display = on ? '' : 'none'; if (!on) return;
+        var l = evList(), up = l.filter(function (o) { return o.d >= evToday(); }).length;
+        n.appendChild(document.createTextNode(l.length ? 'Your Events page has ' + up + (up === 1 ? ' event' : ' events') + ' coming up. ' : 'Your Events page is empty, so this slide shows sample events for now. '));
+        var go = el('button', 'linkbtn', l.length ? 'Open the Events page ›' : 'Add or import your events ›'); go.type = 'button';
+        go.onclick = function () { closePanel(); goPage('events'); window.scrollTo(0, 0); }; n.appendChild(go);
+      });
+    }
     showWhen(); form.addEventListener('change', showWhen);
     function linkNow() {
       var q = new URLSearchParams(P.toString());
       t.fields.forEach(function (f) { q.delete(f.p); });
-      getters.forEach(function (g) { var v = g(); if (v !== null) q.set(g.p, v); });
+      getters.forEach(function (g, i) {
+        var fd = t.fields[i];
+        if (fd.when && fd.dropHidden && (boxes[fd.when.p]() || '') !== fd.when.is) return; // typed events aren't kept while the Events list is chosen
+        var v = g(); if (v !== null) q.set(g.p, v);
+      });
       var qs = q.toString();
       return fb_markOwn(base + (qs ? '?' + qs : ''), t); // words that differ from Church/Business info make this screen "own words"
     }
