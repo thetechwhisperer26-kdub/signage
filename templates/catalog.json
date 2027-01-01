@@ -1501,7 +1501,7 @@
       "path": "calendar/events-calendar.html",
       "thumb": "thumbs/daily-events-calendar.png",
       "short": "What’s on now, next and all week",
-      "description": "Shows each event in very large type while a calendar page flips to its day, with the whole week along the bottom. On a busy day it switches to a list of today’s events. Past events drop off by themselves. Type the events yourself, or connect your Google Calendar on the Calendar tab.",
+      "description": "Shows each event in very large type with a colorful picture to match, such as scissors for a haircut, while a calendar page flips to its day and the whole week runs along the bottom. On a busy day it switches to a list of today’s events. Past events drop off by themselves. Type the events yourself, or connect your Google Calendar on the Calendar tab.",
       "clock": true,
       "message": false,
       "seconds": 60,
@@ -1614,6 +1614,22 @@
               "Always a list of the day’s events"
             ]
           ]
+        },
+        {
+          "p": "icons",
+          "label": "Event icons",
+          "type": "select",
+          "choices": [
+            [
+              "",
+              "Show a picture for each event"
+            ],
+            [
+              "off",
+              "No pictures"
+            ]
+          ],
+          "hint": "Picked from the words in the event’s name, such as scissors for “Haircut” or a cake for “Birthday.”"
         },
         {
           "p": "theme",
