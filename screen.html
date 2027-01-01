@@ -122,7 +122,7 @@
   'use strict';
 
   /* ------------------------------------------------------------ settings */
-  var VERSION = '9.16'; // 9.16: TV hours, and working with the helper on a Raspberry Pi · 9.15: slides and playlists can be set for any days of the week · 9.14: slides stay full size during transitions on a Chromebook in tablet mode · 9.12: works at the new web address (whisperscreens.pages.dev) as well as on GitHub · 9.11: starts by itself when paired again to the same business, replaces a dead waiting code within seconds, deletes its own old codes · 9.10: keeps its pairing when the browser clears its storage, and says why when it does ask for a code · 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
+  var VERSION = '9.17'; // 9.17: hands the church's Events list (Events page in the dashboard) to the events slides, and no black flash when Zoom out or a slide follows a None transition · 9.16: TV hours, and working with the helper on a Raspberry Pi · 9.15: slides and playlists can be set for any days of the week · 9.14: slides stay full size during transitions on a Chromebook in tablet mode · 9.12: works at the new web address (whisperscreens.pages.dev) as well as on GitHub · 9.11: starts by itself when paired again to the same business, replaces a dead waiting code within seconds, deletes its own old codes · 9.10: keeps its pairing when the browser clears its storage, and says why when it does ask for a code · 9.9: a client's private pictures (chosen in the dashboard) for slides that use them · 9.8: keeps its pairing after a sleep or a dropped connection, and asks the device to stay awake · 9.7: Google Calendar events for the Events Calendar slide · 9.6: starts and plays with no internet, from a copy saved on the player · 9.5: "Play until it finishes" really ends on every catalog slide · 9.4: pairing steps for location admins · 9.3: turns the picture for TVs hung sideways · 9.2: skips a presentation that says it has nothing to show · 9.1: reports what it's showing right after approval · 9: Firebase — live updates, one player link for every client, the screen reports in every 5 minutes
   var FB_CONFIG = {"apiKey":"AIzaSyB_QNB0kpCUTDmUxNar201aOQ95gxy3wM4","authDomain":"whisper-screens.firebaseapp.com","projectId":"whisper-screens","storageBucket":"whisper-screens.firebasestorage.app","messagingSenderId":"221838396345","appId":"1:221838396345:web:3c9dd3d679074489300468"};
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
   var REPORT_MINUTES = 5;
@@ -332,7 +332,7 @@
   // Follow the client's playlists, slides and schedules. Changes reach the screen in seconds.
   function watchClient(cid) {
     stopAll(clientWatch);
-    state.clientId = cid; state.live = {}; store.set('cid', cid);
+    state.clientId = cid; state.live = {}; state.listHeard = false; store.set('cid', cid);
     var c = db.collection('clients').doc(cid), retried = false;
     function failed() {
       // Right after approval the permission can take a moment to arrive: try again shortly.
@@ -340,7 +340,7 @@
       stopAll(clientWatch); state.clientId = null;
       setTimeout(function () { if (state.screen && state.screen.clientId === cid) watchClient(cid); }, 5000);
     }
-    watchCalendar(cid);
+    watchCalendar(cid); watchList(cid);
     clientWatch.push(c.onSnapshot(SURE, function (d) { if (d.metadata.fromCache) return; state.live.client = d.exists ? d.data() : {}; rebuild(); }, failed));
     ['slides', 'playlists', 'schedules'].forEach(function (name) {
       clientWatch.push(c.collection(name).onSnapshot(SURE, function (qs) {
@@ -366,6 +366,27 @@
       store.set('cal', JSON.stringify({ c: cid, e: text }));
       [].forEach.call(stage.querySelectorAll('iframe'), function (f) { if (f._cal) giveEvents(f.contentWindow); });
     }, function () {}));
+  }
+  // The Events list (typed or imported on the dashboard's Events page), for Upcoming Events, Hymnal Page Events and Youth Up Next.
+  // Kept on the player too, so it still shows with no internet. No list yet = the slide shows its sample events.
+  function listSaved() { try { var x = JSON.parse(store.get('evl')); return x && x.c === state.clientId ? x : null; } catch (e) { return null; } }
+  function watchList(cid) {
+    try { var old = JSON.parse(store.get('evl')); if (old && old.c !== cid) store.del('evl'); } catch (e) { store.del('evl'); }
+    clientWatch.push(db.collection('clients').doc(cid).collection('lists').doc('events').onSnapshot(SURE, function (d) {
+      if (d.metadata.fromCache) return;
+      var x = d.exists ? d.data() : null, text = x && typeof x.events === 'string' ? x.events : '', was = listSaved();
+      state.listHeard = true;
+      if (was && was.e === text) { answerWaiting(); return; }
+      store.set('evl', JSON.stringify({ c: cid, e: text }));
+      answerWaiting();
+    }, function () { state.listHeard = true; answerWaiting(); }));
+  }
+  function answerWaiting() {
+    [].forEach.call(stage.querySelectorAll('iframe'), function (f) { if (f._listWait) { f._listWait = false; giveList(f.contentWindow); } });
+  }
+  function giveList(w) {
+    var c = listSaved(), l = c && c.e ? calList(c.e) : null;
+    try { w.postMessage({ whisper: 'list', events: l }, location.origin); } catch (e) {}
   }
   function giveEvents(w) {
     var c = calSaved(); if (!c || !w) return;
@@ -743,7 +764,11 @@
           state.current = layer;
           state.showing = item.name;
           if (old) {
+            // 9.17: an item that came in with None can't animate out (it has no transition), so it would vanish at once
+            // and leave the screen black while the new one arrives. It stays put instead and the new one covers it.
+            var still = old.classList.contains('t-none');
             if (tr === 'None') { old.classList.add('cut'); old.classList.remove('show'); }
+            else if (still && (tr === 'Slide from left' || tr === 'Slide from right' || tr === 'Zoom out')) { /* stays underneath */ }
             else if (tr === 'Slide from left') old.classList.add('out-right');
             else if (tr === 'Slide from right') old.classList.add('out-left');
             else if (tr === 'Zoom out') old.classList.add('out-zoom');
@@ -792,6 +817,15 @@
     if (d && typeof d === 'object' && d.whisper === 'events?') {
       if (e.origin !== location.origin) return;
       [].forEach.call(stage.querySelectorAll('iframe'), function (f) { if (f.contentWindow === e.source) { f._cal = true; giveEvents(e.source); } });
+      return;
+    }
+    // An events slide asks for the church's Events list. Only our own slides get an answer. If the list hasn't arrived yet, it waits for it.
+    if (d && typeof d === 'object' && d.whisper === 'list?') {
+      if (e.origin !== location.origin) return;
+      [].forEach.call(stage.querySelectorAll('iframe'), function (f) {
+        if (f.contentWindow !== e.source) return;
+        if (listSaved() || state.listHeard) giveList(e.source); else f._listWait = true;
+      });
       return;
     }
     // A slide asks for one of the client's private pictures. Again, only our own slides get an answer.
