@@ -9,7 +9,8 @@
   (rows whose Group is Youth), 3 at a time, in the bold Youth Night style. Past events drop off by themselves.
   Options:
     ?title=Youth            big word at the top
-    &group=Youth            which group's events to show
+    &groups=Youth          which groups (comma list, or all); &weeks=2|4|8|all how far ahead (default 4)
+    &from=list|typed         the church Events list (default) or the typed &events=
     &events=1/8/2027|6:00 PM|Youth Night|Youth Room|Pizza and games|Youth;...   (Date | Time | Event | Place | Note | Group)
     Plays until it finishes: one pass through all its pages.
     &line=Grades 6–12 · Everybody's welcome
@@ -85,15 +86,37 @@
     [W(6,2),'8:00 AM','Men’s Prayer Breakfast','Fellowship Hall','','Men'],[W(5,2),'6:00 PM','Youth Night','Youth Room','Worship night','Youth'],
     [W(6,3),'9:00 AM','Car Wash Fundraiser','Front Lot','Camp money','Youth'],[W(4,3),'11:00 AM','Senior Adult Luncheon','Fellowship Hall','','Seniors']]
     .map(r=>[md(r[0])].concat(r.slice(1)).join('|')).join(';');
-  const group=v('group','Youth').toLowerCase();
+  // drifting color blobs (same as Youth Night)
+  const c=document.getElementById('blobs'),D=Math.min(devicePixelRatio||1,2),x=c.getContext('2d');let Wd,H;
+  const rs=()=>{Wd=frame.clientWidth;H=frame.clientHeight;c.width=Wd*D;c.height=H*D;x.setTransform(D,0,0,D,0,0);};addEventListener('resize',rs);rs();
+  const B=[['#ff4fa3',.2,.3],['#8a5cff',.75,.25],['#3df5c4',.6,.85],['#ff8a3d',.15,.9],['#4f7dff',.9,.7]].map(([c,x0,y0],i)=>({c,x0,y0,p:i*1.7}));
+  (function f(now){const t=now/1000;x.fillStyle='#12081f';x.fillRect(0,0,Wd,H);x.globalCompositeOperation='lighter';
+    B.forEach(b=>{const X=(b.x0+Math.sin(t*.13+b.p)*.12)*Wd,Y=(b.y0+Math.cos(t*.11+b.p)*.12)*H,R=Wd*.32;
+      const g=x.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,b.c+'88');g.addColorStop(1,b.c+'00');x.fillStyle=g;x.fillRect(0,0,Wd,H);});
+    x.globalCompositeOperation='source-over';requestAnimationFrame(f);})(0);
   // dates come as 1/15/2027 or 2027-01-15; times as 6:30 PM or 18:30
   const pd=s=>{ s=String(s||'').trim(); let m;
     if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return new Date(+m[1],m[2]-1,+m[3]);
     if((m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/))) return new Date(+m[3]<100?2000+ +m[3]:+m[3],m[1]-1,+m[2]);
     return null; };
   const pt=s=>{ s=String(s||'').trim(); const m=s.match(/^(\d{1,2}):(\d{2})$/); if(!m) return s; const h=+m[1]; return (h%12||12)+':'+m[2]+(h<12?' AM':' PM'); };
-  const ev=v('events',sample).split(';').map(s=>s.split('|')).map(([d,t,e,p,n,g])=>({d:pd(d),t:pt(t),e:(e||'').trim(),p:(p||'').trim(),n:(n||'').trim(),g:(g||'').trim()||'Everyone'}))
-    .filter(o=>o.d&&!isNaN(o.d)&&o.d>=T&&o.e&&o.g.toLowerCase()===group).sort((a,b)=>a.d-b.d||a.t.localeCompare(b.t));
+  // Where the events come from: "list" = the church's one Events list (Events page in the dashboard), handed over by the player;
+  // "typed" = typed in this slide's own Edit box (&events=). Which groups (default Youth) and how many weeks ahead (default 4).
+  const FROM=q.get('from')||(q.get('events')?'typed':'list');
+  const GROUPS=(q.get('groups')||q.get('group')||'Youth').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+  const WEEKS=(x=>x==='all'?0:(+x>0?+x:4))(q.get('weeks')||'4');
+  const rowsOf=str=>str.split(';').map(s=>s.split('|')).map(([d,t,e,p,n,g])=>({d:pd(d),t:pt(t),e:(e||'').trim(),p:(p||'').trim(),n:(n||'').trim(),g:(g||'').trim()||'Everyone'}));
+  function fromPlayer(){ return new Promise(res=>{ if(parent===window){res(null);return;} let done=false;
+    addEventListener('message',e=>{ if(done||e.source!==parent||e.origin!==location.origin||!e.data||e.data.whisper!=='list')return; done=true; res(Array.isArray(e.data.events)?e.data.events:null); });
+    try{ parent.postMessage({whisper:'list?'},location.origin); }catch(_){}
+    setTimeout(()=>{ if(!done){done=true;res(null);} },4000); }); }
+  function getEvents(){
+    if(FROM==='typed') return Promise.resolve(rowsOf(q.get('events')||''));
+    return fromPlayer().then(l=>l===null?rowsOf(sample):l.map(x=>({d:pd(x.d),t:pt(x.t),e:String(x.e||'').trim(),p:String(x.p||'').trim(),n:String(x.n||'').trim(),g:String(x.g||'').trim()||'Everyone'})));
+  }
+  function pick(all){ let l=all.filter(o=>o.d&&!isNaN(o.d)&&o.d>=T&&o.e&&(GROUPS.indexOf('all')>-1||GROUPS.indexOf(o.g.toLowerCase())>-1)).sort((a,b)=>a.d-b.d||a.t.localeCompare(b.t));
+    if(!WEEKS) return l; const end=add(WEEKS*7), inw=l.filter(o=>o.d<end); return inw.length?inw:l.slice(0,3); }
+  getEvents().then(all=>{ const ev=pick(all);
   const words=v('title','Youth Up Next').toUpperCase().split(/\s+/);
   const big=document.getElementById('big');
   const lines=words.length>2?[words[0],words.slice(1).join(' ')]:words;
@@ -137,14 +160,7 @@
   });
   const seg=(ev.length?ev.map(o=>o.e+' · '+MN[o.d.getMonth()]+' '+o.d.getDate()):['Youth Night','Bring a friend']).map(s=>s.toUpperCase()).join('  ★  ')+'  ★  ';
   document.getElementById('tick').textContent=seg+seg;
-  // drifting color blobs (same as Youth Night)
-  const c=document.getElementById('blobs'),D=Math.min(devicePixelRatio||1,2),x=c.getContext('2d');let Wd,H;
-  const rs=()=>{Wd=frame.clientWidth;H=frame.clientHeight;c.width=Wd*D;c.height=H*D;x.setTransform(D,0,0,D,0,0);};addEventListener('resize',rs);rs();
-  const B=[['#ff4fa3',.2,.3],['#8a5cff',.75,.25],['#3df5c4',.6,.85],['#ff8a3d',.15,.9],['#4f7dff',.9,.7]].map(([c,x0,y0],i)=>({c,x0,y0,p:i*1.7}));
-  (function f(now){const t=now/1000;x.fillStyle='#12081f';x.fillRect(0,0,Wd,H);x.globalCompositeOperation='lighter';
-    B.forEach(b=>{const X=(b.x0+Math.sin(t*.13+b.p)*.12)*Wd,Y=(b.y0+Math.cos(t*.11+b.p)*.12)*H,R=Wd*.32;
-      const g=x.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,b.c+'88');g.addColorStop(1,b.c+'00');x.fillStyle=g;x.fillRect(0,0,Wd,H);});
-    x.globalCompositeOperation='source-over';requestAnimationFrame(f);})(0);
+  });
 })();
 </script>
 </body>

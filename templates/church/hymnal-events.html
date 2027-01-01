@@ -10,6 +10,10 @@
     ?name=Grace Fellowship Church
     &events=12/15/2026|5:30 PM|Ladies Bible Study|Upper Room|note;...   (events typed into the link)
     &data=<Google Sheet "Publish to web" CSV link>   columns: Date | Time | Event | Place | Note
+    Without &data= or &events= it uses the church's Events list (the Events page in the dashboard), or sample events.
+    &from=list | typed                the Events list (default) or the typed &events=
+    &weeks=2 | 4 | 8 | all            how far ahead to show (default 4)
+    &groups=all | Youth,Men           which groups (the 6th column of &events=, or the Group column of the Events list)
   Shows 5 events per page; past events drop off by themselves.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -97,8 +101,25 @@ function makeCanvas(frame,before){const c=document.createElement('canvas');c.cla
     if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)) return new Date(+m[1],m[2]-1,+m[3]);
     if(m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/)) return new Date(+m[3]<100?2000+ +m[3]:+m[3],m[1]-1,+m[2]);
     const d=new Date(s); return isNaN(d)?null:d; }
+  // Where the events come from (version 2, Jan 2027): "list" = the church's one Events list (the Events page in the dashboard),
+  // handed over by the player; "typed" = typed in this slide's own Edit box. Old slides with typed events keep working.
+  const FROM=q.get('from')||((q.get('events')||q.get('data'))?'typed':'list');
+  const WEEKS=(v=>v==='all'?0:(+v>0?+v:4))(q.get('weeks')||'4');
+  const GROUPS=(q.get('groups')||'all').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+  function fromPlayer(){ return new Promise(res=>{ if(parent===window){res(null);return;} let done=false;
+    addEventListener('message',e=>{ if(done||e.source!==parent||e.origin!==location.origin||!e.data||e.data.whisper!=='list')return; done=true; res(Array.isArray(e.data.events)?e.data.events:null); });
+    try{ parent.postMessage({whisper:'list?'},location.origin); }catch(_){}
+    setTimeout(()=>{ if(!done){done=true;res(null);} },4000); }); }
+  // Only the picked groups, and only the next few weeks (if nothing falls in those weeks, the next 3 events still show).
+  function pick(up){ let l=up.filter(e=>GROUPS.indexOf('all')>-1||GROUPS.indexOf(String(e.group||'Everyone').trim().toLowerCase())>-1);
+    if(!WEEKS) return l; const t=new Date(); t.setHours(0,0,0,0); const end=new Date(t); end.setDate(end.getDate()+WEEKS*7);
+    const inw=l.filter(e=>e.date<end); return inw.length?inw:l.slice(0,3); }
   async function load(){
-    if(q.get('events')) return q.get('events').split(';').map(r=>r.split('|')).map(r=>({date:parseDate(r[0]),time:r[1]||'',event:r[2]||'',place:r[3]||'',note:r[4]||''})).filter(e=>e.date&&e.event);
+    if(FROM==='list'){ const l=await fromPlayer(); if(l===null) return sample();
+      return l.map(x=>({date:parseDate(x.d),time:x.t||'',event:x.e||'',place:x.p||'',note:x.n||'',group:x.g||''})).filter(e=>e.date&&e.event); }
+    return loadTyped(); }
+  async function loadTyped(){
+    if(q.get('events')) return q.get('events').split(';').map(r=>r.split('|')).map(r=>({date:parseDate(r[0]),time:r[1]||'',event:r[2]||'',place:r[3]||'',note:r[4]||'',group:r[5]||''})).filter(e=>e.date&&e.event);
     const url=q.get('data'); if(!url) return sample();
     try{ const r=await fetch(url,{cache:'no-store'}); const rows=parseCSV(await r.text());
       const head=rows.shift().map(h=>h.trim().toLowerCase()); const col=n=>head.indexOf(n);
@@ -119,7 +140,7 @@ function makeCanvas(frame,before){const c=document.createElement('canvas');c.cla
   tell('willfinish');
   load().then(all=>{
     const today=new Date();today.setHours(0,0,0,0);
-    const ev=all.filter(e=>e.date>=today).sort((a,b)=>a.date-b.date);
+    const ev=pick(all.filter(e=>e.date>=today).sort((a,b)=>a.date-b.date));
     if(!ev.length){list.innerHTML='<div class="row2">Check back soon for upcoming events.</div>';setTimeout(finished,12000);return;}
     const np=Math.ceil(ev.length/4),per=Math.ceil(ev.length/np),pages=[];for(let i=0;i<ev.length;i+=per)pages.push(ev.slice(i,i+per));let p=0;
     function show(delay){list.innerHTML='';pages[p].forEach((e,i)=>{const d=document.createElement('div');d.className='line';
