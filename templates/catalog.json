@@ -3414,10 +3414,363 @@
       "path": "church/turning-the-tassel.html",
       "thumb": "thumbs/church-turning-the-tassel.png",
       "short": "Spotlights every graduate, one at a time",
-      "description": "A tassel in the school colors swings across and turns each kindergarten photo into the graduation photo, then shows the name, school and what is next. Every tassel hangs together at the end. Shows sample names for now.",
+      "description": "A tassel in the school’s colors swings across as each graduate is featured, with their name, school, honors and what’s next. Every tassel hangs together at the end.",
       "clock": false,
       "message": false,
-      "seconds": 70
+      "seconds": "done",
+      "canFinish": true,
+      "fields": [
+        {
+          "p": "yr",
+          "label": "Class of (year)",
+          "def": "",
+          "max": 4,
+          "ph": "Leave empty for this year’s class"
+        },
+        {
+          "p": "schools",
+          "label": "Your schools",
+          "type": "rows",
+          "max": 9,
+          "item": "school",
+          "hint": "Type each school once and pick its two tassel colors. Their order matters: the graduates below pick “1st school”, “2nd school” and so on.",
+          "def": "Oakridge High School|royal|gold;Pine Hollow High School|purple|orange;Maple Creek High School|dkgreen|white;Riverbend Academy|black|orange;Cedar Valley High School|red|white",
+          "cols": [
+            {
+              "label": "School name",
+              "ph": "Oakridge High School",
+              "w": 2
+            },
+            {
+              "label": "First color",
+              "kind": "select",
+              "choices": [
+                [
+                  "",
+                  "Pick a color"
+                ],
+                [
+                  "navy",
+                  "Navy"
+                ],
+                [
+                  "royal",
+                  "Royal blue"
+                ],
+                [
+                  "ltblue",
+                  "Light blue"
+                ],
+                [
+                  "teal",
+                  "Teal"
+                ],
+                [
+                  "kelly",
+                  "Kelly green"
+                ],
+                [
+                  "dkgreen",
+                  "Dark green"
+                ],
+                [
+                  "red",
+                  "Red"
+                ],
+                [
+                  "maroon",
+                  "Maroon"
+                ],
+                [
+                  "orange",
+                  "Orange"
+                ],
+                [
+                  "gold",
+                  "Gold"
+                ],
+                [
+                  "vegas",
+                  "Vegas gold"
+                ],
+                [
+                  "yellow",
+                  "Yellow"
+                ],
+                [
+                  "purple",
+                  "Purple"
+                ],
+                [
+                  "pink",
+                  "Pink"
+                ],
+                [
+                  "brown",
+                  "Brown"
+                ],
+                [
+                  "black",
+                  "Black"
+                ],
+                [
+                  "silver",
+                  "Silver"
+                ],
+                [
+                  "white",
+                  "White"
+                ]
+              ]
+            },
+            {
+              "label": "Second color",
+              "kind": "select",
+              "choices": [
+                [
+                  "",
+                  "Pick a color"
+                ],
+                [
+                  "navy",
+                  "Navy"
+                ],
+                [
+                  "royal",
+                  "Royal blue"
+                ],
+                [
+                  "ltblue",
+                  "Light blue"
+                ],
+                [
+                  "teal",
+                  "Teal"
+                ],
+                [
+                  "kelly",
+                  "Kelly green"
+                ],
+                [
+                  "dkgreen",
+                  "Dark green"
+                ],
+                [
+                  "red",
+                  "Red"
+                ],
+                [
+                  "maroon",
+                  "Maroon"
+                ],
+                [
+                  "orange",
+                  "Orange"
+                ],
+                [
+                  "gold",
+                  "Gold"
+                ],
+                [
+                  "vegas",
+                  "Vegas gold"
+                ],
+                [
+                  "yellow",
+                  "Yellow"
+                ],
+                [
+                  "purple",
+                  "Purple"
+                ],
+                [
+                  "pink",
+                  "Pink"
+                ],
+                [
+                  "brown",
+                  "Brown"
+                ],
+                [
+                  "black",
+                  "Black"
+                ],
+                [
+                  "silver",
+                  "Silver"
+                ],
+                [
+                  "white",
+                  "White"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "p": "grads",
+          "label": "Your graduates",
+          "type": "rows",
+          "max": 16,
+          "item": "graduate",
+          "hint": "Every graduate is featured every time. Leave a box empty to skip that line.",
+          "def": "Emma|Whitfield|1|High school graduate|Honor graduate, Beta Club|Nursing at Lakeview State;Marcus|Delgado|2|High school graduate|Marching band, drum captain|Starting work at Hartley Steel;Hannah|Sutton|3|High school graduate|Softball, All-Region|Dental hygiene school;Will|Pruitt|4|High school graduate|FFA chapter president|Working the family farm;Grace|Okafor|1|High school graduate|Valedictorian|Pre-med at Lakeview State;Jordan|Price|5|High school graduate|Baseball team captain|United States Air Force",
+          "cols": [
+            {
+              "label": "First name",
+              "ph": "Emma"
+            },
+            {
+              "label": "Last name",
+              "ph": "Whitfield"
+            },
+            {
+              "label": "School",
+              "kind": "select",
+              "choices": [
+                [
+                  "",
+                  "Pick a school"
+                ],
+                [
+                  "1",
+                  "1st school"
+                ],
+                [
+                  "2",
+                  "2nd school"
+                ],
+                [
+                  "3",
+                  "3rd school"
+                ],
+                [
+                  "4",
+                  "4th school"
+                ],
+                [
+                  "5",
+                  "5th school"
+                ],
+                [
+                  "6",
+                  "6th school"
+                ],
+                [
+                  "7",
+                  "7th school"
+                ],
+                [
+                  "8",
+                  "8th school"
+                ],
+                [
+                  "9",
+                  "9th school"
+                ]
+              ]
+            },
+            {
+              "label": "Graduate of",
+              "ph": "High school graduate"
+            },
+            {
+              "label": "Honors or activities",
+              "ph": "Honor graduate, Beta Club",
+              "w": 2
+            },
+            {
+              "label": "What’s next",
+              "ph": "Nursing at Lakeview State",
+              "w": 2
+            }
+          ]
+        },
+        {
+          "p": "msg",
+          "label": "Big words at the end",
+          "def": "Way to go, graduates!",
+          "max": 30
+        },
+        {
+          "p": "sub",
+          "label": "Line under it at the end",
+          "def": "We are so proud of every one of you.",
+          "max": 60,
+          "blank": "hide"
+        },
+        {
+          "p": "logo",
+          "label": "Your logo (optional)",
+          "type": "picture",
+          "kind": "logo"
+        },
+        {
+          "p": "back",
+          "label": "Behind the logo",
+          "type": "select",
+          "def": "",
+          "choices": [
+            [
+              "",
+              "Nothing"
+            ],
+            [
+              "white",
+              "White, for a dark logo"
+            ]
+          ]
+        },
+        {
+          "p": "ls",
+          "label": "Logo size",
+          "type": "range",
+          "min": 80,
+          "max": 350,
+          "step": 5,
+          "def": 150
+        },
+        {
+          "p": "lx",
+          "label": "Logo left or right (graduate screens)",
+          "type": "range",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "def": 100,
+          "unit": "%"
+        },
+        {
+          "p": "ly",
+          "label": "Logo up or down (graduate screens)",
+          "type": "range",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "def": 0,
+          "unit": "%"
+        },
+        {
+          "p": "ex",
+          "label": "Logo left or right (opening and ending)",
+          "type": "range",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "def": 100,
+          "unit": "%"
+        },
+        {
+          "p": "ey",
+          "label": "Logo up or down (opening and ending)",
+          "type": "range",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "def": 100,
+          "unit": "%"
+        }
+      ]
     },
     {
       "id": "hanging-tassels",
@@ -3426,10 +3779,323 @@
       "path": "church/hanging-tassels.html",
       "thumb": "thumbs/church-hanging-tassels.png",
       "short": "Every graduate’s name under their own tassel",
-      "description": "All the graduates on one screen, each under a swaying tassel in their school colors, with names that glow gold one by one. Shows sample names for now.",
+      "description": "All the graduates on one screen, each under a swaying tassel in their school’s colors, with names that glow gold one by one.",
       "clock": false,
       "message": false,
-      "seconds": 15
+      "seconds": "done",
+      "canFinish": true,
+      "fields": [
+        {
+          "p": "yr",
+          "label": "Class of (year)",
+          "def": "",
+          "max": 4,
+          "ph": "Leave empty for this year’s class"
+        },
+        {
+          "p": "schools",
+          "label": "Your schools",
+          "type": "rows",
+          "max": 9,
+          "item": "school",
+          "hint": "Type each school once and pick its two tassel colors. Their order matters: the graduates below pick “1st school”, “2nd school” and so on.",
+          "def": "Oakridge High School|royal|gold;Pine Hollow High School|purple|orange;Maple Creek High School|dkgreen|white;Riverbend Academy|black|orange;Cedar Valley High School|red|white",
+          "cols": [
+            {
+              "label": "School name",
+              "ph": "Oakridge High School",
+              "w": 2
+            },
+            {
+              "label": "First color",
+              "kind": "select",
+              "choices": [
+                [
+                  "",
+                  "Pick a color"
+                ],
+                [
+                  "navy",
+                  "Navy"
+                ],
+                [
+                  "royal",
+                  "Royal blue"
+                ],
+                [
+                  "ltblue",
+                  "Light blue"
+                ],
+                [
+                  "teal",
+                  "Teal"
+                ],
+                [
+                  "kelly",
+                  "Kelly green"
+                ],
+                [
+                  "dkgreen",
+                  "Dark green"
+                ],
+                [
+                  "red",
+                  "Red"
+                ],
+                [
+                  "maroon",
+                  "Maroon"
+                ],
+                [
+                  "orange",
+                  "Orange"
+                ],
+                [
+                  "gold",
+                  "Gold"
+                ],
+                [
+                  "vegas",
+                  "Vegas gold"
+                ],
+                [
+                  "yellow",
+                  "Yellow"
+                ],
+                [
+                  "purple",
+                  "Purple"
+                ],
+                [
+                  "pink",
+                  "Pink"
+                ],
+                [
+                  "brown",
+                  "Brown"
+                ],
+                [
+                  "black",
+                  "Black"
+                ],
+                [
+                  "silver",
+                  "Silver"
+                ],
+                [
+                  "white",
+                  "White"
+                ]
+              ]
+            },
+            {
+              "label": "Second color",
+              "kind": "select",
+              "choices": [
+                [
+                  "",
+                  "Pick a color"
+                ],
+                [
+                  "navy",
+                  "Navy"
+                ],
+                [
+                  "royal",
+                  "Royal blue"
+                ],
+                [
+                  "ltblue",
+                  "Light blue"
+                ],
+                [
+                  "teal",
+                  "Teal"
+                ],
+                [
+                  "kelly",
+                  "Kelly green"
+                ],
+                [
+                  "dkgreen",
+                  "Dark green"
+                ],
+                [
+                  "red",
+                  "Red"
+                ],
+                [
+                  "maroon",
+                  "Maroon"
+                ],
+                [
+                  "orange",
+                  "Orange"
+                ],
+                [
+                  "gold",
+                  "Gold"
+                ],
+                [
+                  "vegas",
+                  "Vegas gold"
+                ],
+                [
+                  "yellow",
+                  "Yellow"
+                ],
+                [
+                  "purple",
+                  "Purple"
+                ],
+                [
+                  "pink",
+                  "Pink"
+                ],
+                [
+                  "brown",
+                  "Brown"
+                ],
+                [
+                  "black",
+                  "Black"
+                ],
+                [
+                  "silver",
+                  "Silver"
+                ],
+                [
+                  "white",
+                  "White"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "p": "grads",
+          "label": "Your graduates",
+          "type": "rows",
+          "max": 32,
+          "item": "graduate",
+          "hint": "More than 16 graduates split over two screens by themselves.",
+          "def": "Emma|Whitfield|1;Marcus|Delgado|2;Hannah|Sutton|3;Will|Pruitt|4;Grace|Okafor|1;Jordan|Price|5",
+          "cols": [
+            {
+              "label": "First name",
+              "ph": "Emma"
+            },
+            {
+              "label": "Last name",
+              "ph": "Whitfield"
+            },
+            {
+              "label": "School",
+              "kind": "select",
+              "choices": [
+                [
+                  "",
+                  "Pick a school"
+                ],
+                [
+                  "1",
+                  "1st school"
+                ],
+                [
+                  "2",
+                  "2nd school"
+                ],
+                [
+                  "3",
+                  "3rd school"
+                ],
+                [
+                  "4",
+                  "4th school"
+                ],
+                [
+                  "5",
+                  "5th school"
+                ],
+                [
+                  "6",
+                  "6th school"
+                ],
+                [
+                  "7",
+                  "7th school"
+                ],
+                [
+                  "8",
+                  "8th school"
+                ],
+                [
+                  "9",
+                  "9th school"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "p": "sub",
+          "label": "Line at the bottom",
+          "def": "We are so proud of every one of you.",
+          "max": 60,
+          "blank": "hide"
+        },
+        {
+          "p": "logo",
+          "label": "Your logo (optional)",
+          "type": "picture",
+          "kind": "logo"
+        },
+        {
+          "p": "back",
+          "label": "Behind the logo",
+          "type": "select",
+          "def": "",
+          "choices": [
+            [
+              "",
+              "Nothing"
+            ],
+            [
+              "white",
+              "White, for a dark logo"
+            ]
+          ]
+        },
+        {
+          "p": "ls",
+          "label": "Logo size",
+          "type": "range",
+          "min": 80,
+          "max": 350,
+          "step": 5,
+          "def": 150
+        },
+        {
+          "p": "lx",
+          "label": "Logo left or right",
+          "type": "range",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "def": 100,
+          "unit": "%"
+        },
+        {
+          "p": "ly",
+          "label": "Logo up or down",
+          "type": "range",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "def": 100,
+          "unit": "%"
+        }
+      ]
     },
     {
       "id": "seasons",
